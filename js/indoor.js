@@ -11,6 +11,14 @@ vec3 room(vec3 a,vec3 p,vec3 n,vec3 V,float r){
   vec2 d=p.xz-uRc.xy,l=vec2(d.x*uRc.z-d.y*uRc.w,d.x*uRc.w+d.y*uRc.z);float y=p.y-uRy;vec3 R=reflect(-V,n);float F=.04+.96*pow(1.-max(dot(n,V),0.),5.),g=clamp(1.-r*1.2,0.,1.);
   if(uRoom<1.5){float k=abs(fract((l.x+6.6)/3.2+.5)-.5)*3.2;float E=.50+.42*max(n.y,0.)+.16*max(-n.y,0.);E*=.70+.30*smoothstep(0.,1.5,y);E+=.34*exp(-k*k*1.1)*(n.y*.5+.5);vec3 c=a*E*vec3(1.,.985,.95)*uIx*.98;
    if(R.y>.05&&g>.02){vec2 rl=vec2(R.x*uRc.z-R.z*uRc.w,R.x*uRc.w+R.z*uRc.z),h=l+rl*(3.2-y)/R.y;float s=.10+r*.55,q=abs(fract((h.x+6.6)/3.2+.5)-.5)*3.2;c+=uIx*F*g*(.35+2.6*smoothstep(s+.09,.02,q));}return c;}
+  // towers with windows one above the other (uRw: first window, distance between, how many, radius. uRt: middle, windows round, angle), and the living room at Grønningen
+  if(uRoom>2.5){vec3 q=vec3(l.x,y,l.y),N=vec3(n.x*uRc.z-n.z*uRc.w,n.y,n.x*uRc.w+n.z*uRc.z),skl=uSH[0]*6.6+uSunCol*.04;float day=0.,lam=0.;vec3 warm=vec3(1.,.74,.46);q+=N*.04;
+   if(uRoom>3.5&&l.x>-3.3){day=opn(q,N,vec3(3.4,1.65,4.55),vec3(0,0,-1),1.2)+opn(q,N,vec3(0.,1.65,4.55),vec3(0,0,-1),1.2)+opn(q,N,vec3(3.4,1.65,-4.55),vec3(0,0,1),1.2)+opn(q,N,vec3(5.55,1.65,-2.6),vec3(-1,0,0),1.2)+opn(q,N,vec3(5.55,1.65,2.6),vec3(-1,0,0),1.2)+.045;
+    lam=lmp(q,N,vec3(2.7,1.66,2.65),1.0)+lmp(q,N,vec3(-2.42,.5,3.3),.42)+lmp(q,N,vec3(-2.6,2.3,-1.4),.35)+.05;warm=vec3(1.,.62,.32);}
+   else if(y>uRo){day=.12+.16*max(N.y,0.)+.10*max(dot(n,uSunDir),0.);lam=lmp(q,N,vec3(uRt.x,uRo+1.2,uRt.y),.4)+.03;}
+   else{vec3 p=q-vec3(uRt.x,0.,uRt.y);float k=clamp(floor((y-uRw.x)/uRw.y+.5),0.,uRw.z-1.);for(int i=0;i<2;i++){float kk=clamp(k+(i==0?0.:(y>uRw.x+k*uRw.y?1.:-1.)),0.,uRw.z-1.);for(int j=0;j<3;j++){if(float(j)>uRt.z-.5)break;float a=uRt.w+float(j)*1.5708;vec3 w=vec3(sin(a),0.,-cos(a));day+=opn(p,N,w*(uRw.w+.12)+vec3(0.,uRw.x+kk*uRw.y,0.),-w,.42)*(i==0||kk!=k?1.:0.);}}
+    day+=.045;float sp=uRt.z>1.5?uRw.y:uRw.y*2.,h=uRw.x+.55+floor(max(y-uRw.x+1.4,0.)/sp)*sp,a=uRt.z>1.5?2.4:uRt.w+1.1;lam=lmp(p,N,vec3(sin(a)*uRw.w*.8,h,-cos(a)*uRw.w*.8),.95)+lmp(p,N,vec3(sin(a)*uRw.w*.8,h-sp,-cos(a)*uRw.w*.8),.95)+.07;}
+   vec3 c=a*(skl*day*(uRoom>3.5&&l.x<=-3.3?.55:.80)+warm*(lam*(uRoom>3.5&&l.x<=-3.3?.85:1.25)+.055+.06*max(N.y,0.)+.05*max(N.x*.6+N.z*.8,0.))*uIx*(.95+.2*uLamp));vec3 R2=reflect(-V,n);c+=F*g*(sky(normalize(vec3(R2.x,max(R2.y,.06),R2.z)),4.)*.18*day+warm*uIx*.05);return c;}
   vec3 L=vec3(0.,2.42,0.)-vec3(l.x,y,l.y);float q=dot(L,L);float E=1.5*(max(dot(n,L)/sqrt(q),0.)*.75+.25)/(q+.75)+.10;return a*E*vec3(1.,.80,.55)*uIx+F*g*.05*uIx*vec3(1.,.8,.55);}
 vec3 indoor(vec3 a,vec3 p,vec3 n,vec3 V,float r){
   if(uRoom>.5)return room(a,p,n,V,r);
