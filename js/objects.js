@@ -50,7 +50,7 @@ void main(){
   a*=mix(1.,.72,uWet*step(float(id),2.5));if(id!=3)r=mix(r,min(r,.42),uWet*.7);
  // weather-worn foot of anything that stands in the sea
  float ft=vW.y+(dirt-.5)*.5*uDet; a=mix(a,vec3(.03,.034,.02),smoothstep(mix(.5,.72,uDet),mix(0.,.18,uDet),ft)*mix(.8,.92,uDet)*step(float(id),7.5));
- ao*=.62+.38*sat(n.y*.5+.65); float vis=sunVis(vW.xz+n.xz*1.2*uDet,max(vW.y-hTex(vW.xz),0.)*mix(1.6,1.,uDet));
+ ao*=.62+.38*sat(n.y*.5+.65); float vis=sunVis(vW.xz+n.xz*1.2*uDet,max(vW.y-hTex(vW.xz),0.)*mix(1.6,1.,uDet)); vis*=shm(vW,normalize(vN)*(gl_FrontFacing?1.:sign(dot(vN,V))));
  vec3 c=shade(a,n,V,r,met,ao,vis)+em+a*.3183*beam(vW,n); o=vec4(min(haze(c,-V,dist),60.),1.);
 }`;
 const rgb = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
@@ -172,6 +172,6 @@ void main(){vec3 d=iP.xyz-uCam;float L=length(d.xz);vec3 f=vec3(-d.x,0.,-d.z)/ma
 in vec3 vW,vR,vF; in vec2 vU; in float vS; out vec4 o; uniform sampler2D tC,tN; uniform float uClip;
 void main(){vec4 t=texture(tN,vU);float lod=log2(max(length(fwidth(vU*vec2(2048.,1024.))),1.));float a=t.g*(1.+lod*.28);${a2c ? 'a=(a-.42)/max(fwidth(a),.001)+.5;if(a<.02)discard;' : 'if(a<.42||vW.y<uClip)discard;'}
  vec3 V=uCam-vW;float dist=length(V);V/=dist;vec3 k=pow(texture(tC,vU,-.4).rgb,vec3(2.2))*(.44+.30*vS)*mix(1.,1.65,uDet);vec2 q=t.rb*2.-1.;vec3 n=normalize(vR*q.x+vec3(0,1,0)*(q.y+.12)+vF*sqrt(max(.05,1.-dot(q,q))));
- float vis=mix(sunVis(vW.xz,3.5),.25+.75*sunVis(vW.xz+uSunDir.xz*2.,3.2),uDet);float nl=dot(n,uSunDir);vec3 c=k*.3183*(irr(n)*1.05+uSunCol*vis*(max(nl*.75+.25,0.)));c+=k*.3183*beam(vW,normalize(-vF+n*.4));c+=k*uSunCol*vis*.16*pow(max(dot(-V,uSunDir),0.),3.)*vec3(1.1,1.2,.5);c*=mix(1.,.72,uWet);o=vec4(haze(c,-V,dist),${a2c ? 'clamp(a,0.,1.)' : '1.'});}` }));
+ float vis=mix(sunVis(vW.xz,3.5),.25+.75*sunVis(vW.xz+uSunDir.xz*2.,3.2),uDet)*mix(1.,shs(vW+uLit*3.5,vec3(0.)),.72);float nl=dot(n,uLit);vec3 c=k*.3183*(irr(n)*1.05+uSunCol*vis*(max(nl*.75+.25,0.)));c+=k*.3183*beam(vW,normalize(-vF+n*.4));c+=k*uSunCol*vis*.16*pow(max(dot(-V,uSunDir),0.),3.)*vec3(1.1,1.2,.5);c*=mix(1.,.72,uWet);o=vec4(haze(c,-V,dist),${a2c ? 'clamp(a,0.,1.)' : '1.'});}` }));
   m.frustumCulled = false; m.renderOrder = 4; m.userData.n = n; return m;
 }

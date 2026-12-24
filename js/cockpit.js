@@ -25,7 +25,7 @@ void main(){
   // beads of water
   float wet=max(uWet,uSpray*.8); if(uIn>1.5)wet=ty==1&&(vO.z<-1.98||vO.z>1.8)?uWet:0.;else if(uIn>.5)wet=ty==1&&(vO.z<-.95||abs(vO.x)>.86)?uWet:0.;
   if(wet>.02&&(ty==1||ty==3||ty==5)&&vL.y>-.2){vec2 g=q*vec2(118.,118.);for(int i=0;i<2;i++){vec2 c=floor(g),f=fract(g)-.5;float h=hash(c+float(i)*31.),h2=hash(c+5.7+float(i));vec2 d=f-(vec2(h,h2)-.5)*.5;float R=.10+.30*h2*h2;float l=length(d);if(h<wet*.62&&l<R){vec3 t=vec3(d.x,0.,d.y)/R;n=normalize(n+t*1.1);r=.06;clr=1.;nc=n;a*=.8;}g=g*.47+13.1;}}
-  float sh=shad(vS+0.); vec3 wp=uCam-vV; float vis=sunVis(wp.xz,1.)*sh; float ao=sat(vC.a);
+  float sh=shad(vS+0.); vec3 wp=uCam-vV; float vis=sunVis(wp.xz,1.)*sh*shs(wp+uLit*1.2,vec3(0.)); float ao=sat(vC.a);
   vec3 c=shade(a,n,V,clamp(r,.05,1.),met,ao,vis);
   if(clr>.5){float f=.04+.96*pow(1.-max(dot(nc,V),0.),5.);vec3 R=reflect(-V,nc);float up=smoothstep(-.12,.04,R.y);vec3 e=mix(uSH[0]*.045+teal0(),sky(normalize(vec3(R.x,max(R.y,.01),R.z)),1.6),up);vec3 H=normalize(V+uSunDir);float nh=max(dot(nc,H),0.);f*=.34;c=c*(1.-f)+e*f*mix(ao,1.,.2)+uSunCol*vis*ggx(nh,.0045)*.012*step(0.,dot(nc,uSunDir));}
   // light bounced up from the sea under chin, arms and bars
@@ -41,7 +41,7 @@ void main(){vec3 n=normalize(vN),V=normalize(vV);
  else if(uKind>2.5){vec3 R=reflect(-V,n);vec3 c=R.y>0.?sky(normalize(vec3(R.x,R.y+.005,R.z)),2.):mix(fogc(R)*.6,vec3(.050,.056,.046)*uSH[0]*1.3,sat(-R.y*7.));float az=atan(R.x,R.z),tl=.045+.022*sin(az*9.)+.016*sin(az*23.+2.)+.010*sin(az*61.);c=mix(vec3(.020,.028,.013)*uSH[0]*2.2+fogc(R)*.12,c,max(smoothstep(tl-.008,tl+.008,R.y),smoothstep(-.03,-.05,R.y)));vec2 e=abs(vU-.5);o=vec4(c*.72*smoothstep(.5,.47,max(e.x,e.y)),0.);}
  else {vec2 q=vU*2.-1.;float r=length(q);if(r>1.)discard;float an=atan(q.x,q.y);float tk=smoothstep(.30,.22,abs(fract(an/6.2831853*12.+.5)-.5)*12.*r*.5)*step(.76,r)*step(r,.92);float H=uClock.x,M=uClock.y;vec2 hd=vec2(sin(H),cos(H)),md=vec2(sin(M),cos(M)),sd=vec2(sin(floor(uTime)*.1047),cos(floor(uTime)*.1047));
   float hn=step(0.,dot(q,hd))*step(dot(q,hd),.5)*smoothstep(.07,.04,abs(q.x*hd.y-q.y*hd.x)),mn=step(0.,dot(q,md))*step(dot(q,md),.74)*smoothstep(.055,.03,abs(q.x*md.y-q.y*md.x)),sn=step(-.15,dot(q,sd))*step(dot(q,sd),.8)*smoothstep(.025,.01,abs(q.x*sd.y-q.y*sd.x));
-  vec3 a=mix(vec3(.010,.013,.020),vec3(.75),max(tk,max(hn,mn)));a=mix(a,vec3(.8,.18,.02),sn);float f=.04+.96*pow(1.-max(dot(n,V),0.),5.);vec3 R=reflect(-V,n);vec3 c=a*.3183*(irr(n)+uSunCol*max(dot(n,uSunDir),0.)*.8)+sky(normalize(vec3(R.x,abs(R.y)+.01,R.z)),1.5)*f;o=vec4(c,0.);}
+  vec3 a=mix(vec3(.010,.013,.020),vec3(.75),max(tk,max(hn,mn)));a=mix(a,vec3(.8,.18,.02),sn);float f=.04+.96*pow(1.-max(dot(n,V),0.),5.);vec3 R=reflect(-V,n);vec3 c=a*.3183*(irr(n)+uSunCol*max(dot(n,uLit),0.)*.8)+sky(normalize(vec3(R.x,abs(R.y)+.01,R.z)),1.5)*f;o=vec4(c,0.);}
 }`;
 // a flat pane with rounded corners
 const plate = (w, h, r) => { const P = [[0, 0]], I = [], n = 6; for (let c = 0; c < 4; c++) for (let i = 0; i <= n; i++) { const a = (c + i / n) * Math.PI / 2, sx = c === 0 || c === 3 ? 1 : -1, sy = c < 2 ? 1 : -1; P.push([sx * (w / 2 - r) + Math.cos(a) * r, sy * (h / 2 - r) + Math.sin(a) * r]); } const m = P.length - 1; for (let i = 1; i <= m; i++) I.push(0, i, i % m + 1); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P.flatMap(p => [p[0], p[1], 0]), 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(P.flatMap(() => [0, 0, 1]), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(P.flatMap(p => [p[0] / w + .5, p[1] / h + .5]), 2)); g.setIndex(I); return g; };
@@ -90,7 +90,7 @@ export class Cockpit {
       t.copy(this.WR); t.x *= s; t.applyQuaternion(this.bars.quaternion); t.x *= s; a.subVectors(this.EL, this.WR).normalize(); b.subVectors(this.EL, t).normalize(); q.setFromUnitVectors(a, b); grp.quaternion.copy(q); grp.position.copy(this.WR).applyQuaternion(q).multiplyScalar(-1).add(t); }
   }
   shadow(r, cam) {
-    const c = this.sh.cam, o = (this.rigs[this.kind].at || new THREE.Vector3()).clone().applyMatrix4(this.root.matrixWorld).sub(cam.position), d = U.uSunDir.value; // everything relative to the eye
+    const c = this.sh.cam, o = (this.rigs[this.kind].at || new THREE.Vector3()).clone().applyMatrix4(this.root.matrixWorld).sub(cam.position), d = U.uLit.value; // everything relative to the eye
     c.position.copy(o).addScaledVector(d, 2); c.up.set(0, 1, 0); c.lookAt(o); c.updateMatrixWorld(); c.matrixWorldInverse.copy(c.matrixWorld).invert(); this.uni.uShM.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse);
     const inv = new THREE.Matrix4().makeTranslation(-cam.position.x, -cam.position.y, -cam.position.z); this.meshes.forEach(m => { const s = m.userData.sh; if (s) { let p = m, on = true; while (p) { on &&= p.visible; p = p.parent; } s.visible = on; if (!on) return; s.matrix.multiplyMatrices(inv, m.matrixWorld); s.matrixWorldNeedsUpdate = true; } });
     r.setRenderTarget(this.sh.rt); r.setClearColor(0xffffff, 1); r.clear(); r.render(this.sh.scene, c); r.setRenderTarget(null);

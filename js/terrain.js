@@ -29,6 +29,7 @@ void main(){ float s=uOrg.z; vec2 w=uOrg.xy+position*s; vec2 d=abs(w-uCam.xz)/(u
   float far=length(w-uCam.xz); q.y+=uDet*aY.w*smoothstep(uTF*.62,uTF*.98,far); q.y-=far*far*3.2e-7; vW=q; gl_Position=projectionMatrix*viewMatrix*vec4(q,1.); }`;
 const FS = COMMON + DET + /* glsl */`
 in vec3 vW; out vec4 o; uniform sampler2D tRock,tHeath; uniform float uQ,uClip;
+float swA(vec2 p){return uAmp*.42;}
 void main(){
   if(vW.y<-1.6&&uUw.x<.5||vW.y<uClip||(uCut.z>0.&&vW.y>uCut.w&&distance(vW.xz,uCut.xy)<uCut.z))discard;
   vec2 cu=clamp(vW.xz,uMO.xy+3.,uMO.xy+WS-3.); vec2 fx=dFdx(vW.xz),fy=dFdy(vW.xz); float px=sqrt(max(dot(fx,fx),dot(fy,fy))); vec3 V=uCam-vW; float dist=length(V); V/=dist;
@@ -42,7 +43,7 @@ void main(){
   if(w.x>.04){vec3 t=texture(tRockN,ux).rgb,t2=texture(tRockN,ux*4.7+.2).rgb;a+=w.x*texture(tRock,ux).rgb*(.55+.9*texture(tRock,ux*5.1+.4).g);vec2 d=(t.xy-.5)*3.6+(t2.xy-.5)*2.;n+=w.x*vec3(0.,d.y,-d.x);hh+=w.x*t.b;}
   if(w.z>.04){vec3 t=texture(tRockN,uz).rgb,t2=texture(tRockN,uz*4.7+.2).rgb;a+=w.z*texture(tRock,uz).rgb*(.55+.9*texture(tRock,uz*5.1+.4).g);vec2 d=(t.xy-.5)*3.6+(t2.xy-.5)*2.;n+=w.z*vec3(-d.x,d.y,0.);hh+=w.z*t.b;}
   float nd=smoothstep(60.,8.,dist); if(nd>.01){vec2 k=w.y>.5?vW.xz:w.x>w.z?vW.zy:vW.xy;vec3 t=texture(tRockN,k*.9).rgb-.5;float c=texture(tRock,k*.62+.3).g;a*=mix(1.,.62+.95*c+t.b*.5,nd);n+=nd*.8*(w.y>.5?vec3(-t.x,0.,-t.y):w.x>w.z?vec3(0.,-t.y,-t.x):vec3(-t.x,-t.y,0.));}
-  a=pow(a*1.04,vec3(2.45))*mix(vec3(1.02,1.04,1.05),vec3(.60,.63,.625),uDet); n=normalize(nm+n*.85);
+  a=pow(a*1.04,vec3(2.45))*mix(vec3(1.02,1.04,1.05),vec3(.60,.63,.625),uDet); n=normalize(nm+n*.74);
   // stains: rust streaks and dark lichen running down steep faces
   float big=texture(tRockN,vW.xz/173.).b, big2=texture(tRockN,vW.xz/83.+.4).b; float st=texture(tRockN,vec2((vW.x+vW.z)*.045,vW.y*.006)).b;
   a*=mix(vec3(1.),vec3(1.12,.93,.80),sat(big*2.4-.9)); a*=mix(1.,.60,smoothstep(.50,.63,texture(tRockN,vW.xz/47.+.13).b+(hh-.5)*.35)*smoothstep(3.,8.,vW.y)); a*=mix(vec3(1.),vec3(.58,.56,.55),smoothstep(.50,.66,st)*(1.-w.y)*.8);
@@ -75,9 +76,14 @@ void main(){
     vec3 sa=mix(vec3(.40,.375,.31),vec3(.27,.26,.215),sat(D/16.))*(.55+.62*s1)*(.78+.32*rip)*(.75+.5*s2); sa=mix(sa,vec3(.50,.47,.40),smoothstep(.74,.80,texture(tRock,vW.xz*2.3).g)*.5);
     vec3 ro=mix(vec3(.062,.060,.038),vec3(.150,.132,.098),sat(hh*1.5-.2))*(.55+.95*s1); ro=mix(ro,vec3(.230,.090,.100)*(.5+s1),smoothstep(.53,.66,co)*smoothstep(1.5,6.,D)*.85); ro=mix(ro,vec3(.050,.064,.018)*(.5+1.4*al),smoothstep(.32,.6,al)*smoothstep(11.,3.,D));
     a=mix(a,mix(ro,sa,fl),sea); rough=mix(rough,.92,sea); n=normalize(mix(n,normalize(nm+(n-nm)*mix(.6,.10,fl)+vec3(rip-.5,0.,(rip-.5)*.65)*.22*fl),sea)); hh=mix(hh,.58,sea*fl); }
+  // the last of each wave runs up the rock, turns and drains off, with a rim of foam
+  float wsh=0.; if(uDet>.5&&uUw.x<.5&&vW.y<1.5&&vW.y>-.9&&dist<240.){float A=swA(vW.xz),q=fract(brp(vW.xz,0.)),k=.45+.55*hash(vec2(floor(brp(vW.xz,0.)),floor(shz(vW.xz*.6)*2.)+3.)),up=smoothstep(.16,.40,q)*(1.-smoothstep(.40,1.,q)),L=.05+min(A*1.25,1.1)*k*.80*up+(hh-.5)*.22,e=L-vW.y,in1=smoothstep(-.02,.05,e)*smoothstep(240.,150.,dist);
+   float la=texture(tRockN,vW.xz*.83+uTime*vec2(.010,.006)).b*.6+texture(tRockN,vW.xz*2.9-uTime*vec2(.012,.0)).b*.5; wsh=in1*sat(smoothstep(.13,.0,e)*(.25+1.1*la)*(.5+.6*up)+smoothstep(.50,.72,la)*(.22+.55*up)*smoothstep(-.1,.3,A))*smoothstep(.03,.14,A);
+   float wt=max(in1,smoothstep(.95,.35,(vW.y-.1)/(.12+min(A,.9)*1.0)));a=mix(a,a*.42,wt*.8);rough=mix(rough,.16,wt*.85);a=mix(a,vec3(.70,.73,.74),wsh*.92);rough=mix(rough,.8,wsh);}
   float vis=sunVisL(vW.xz-uSunDir.xz*mix(3.,.6,uDet),max(vW.y-hTex(cu),0.),px);
   // a rock face turned from the sun gets none of it, not even on the edges of its cracks
-  vis*=smoothstep(-.10,.05,dot(nm,uSunDir));
+  vis*=smoothstep(-.10,.05,dot(nm,uLit));
+  if(uShK.x>.01&&dist<900.)vis*=shm(vW,nb);
   vis=mix(vis,max(vis,.75),sea);
   ao*=.50+.95*sat(hh);
   // and it cannot mirror a sky that lies behind the rock itself: such a glance is turned back out along the face
@@ -89,12 +95,12 @@ void main(){
   o=vec4(min(haze(c,-V,dist),60.),1.);
 }`;
 // the same with fewer pictures at once: only the sheet round you, plain cover beyond it
-const LEAN = s => s.replace(/#define MAPF[^\n]*/, `#define MAPF(N,T,I) vec4 N(vec2 p,float px){float n=float(textureSize(T,0).x);if(uMO.z<.5)return textureLod(T,wuv(p),log2(max(px*n/WS.x,1.)));return mix(I,textureLod(T,tuv(p),log2(max(px*n/uGr.x,1.))),winW(p));}`).replace('MAPF(nTx,tNormal,iNormal)', 'MAPF(nTx,tNormal,vec4(.5,.5,0.,0.))').replace('MAPF(lTex,tLight,iLight)', 'MAPF(lTex,tLight,vec4(0.,1.,0.,0.))').replace('MAPF(mTex,tMats,iMats)', 'MAPF(mTex,tMats,vec4(0.,.55,.15,0.))').replace(/float hTex\(vec2 p\)\{[^\n]*/, 'float hTex(vec2 p){return 9e3;}' /* the ground is never above itself: a low figure here lit it as if it hung in the air, with no shadow */);
+const LEAN = s => s.replace('float swA(vec2 p){return uAmp*.42;}', 'float swA(vec2 p){return texture(tSea,wuv(p)).r*1.6*uAmp;}').replace(/#define MAPF[^\n]*/, `#define MAPF(N,T,I) vec4 N(vec2 p,float px){float n=float(textureSize(T,0).x);if(uMO.z<.5)return textureLod(T,wuv(p),log2(max(px*n/WS.x,1.)));return mix(I,textureLod(T,tuv(p),log2(max(px*n/uGr.x,1.))),winW(p));}`).replace('MAPF(nTx,tNormal,iNormal)', 'MAPF(nTx,tNormal,vec4(.5,.5,0.,0.))').replace('MAPF(lTex,tLight,iLight)', 'MAPF(lTex,tLight,vec4(0.,1.,0.,0.))').replace('MAPF(mTex,tMats,iMats)', 'MAPF(mTex,tMats,vec4(0.,.55,.15,0.))').replace(/float hTex\(vec2 p\)\{[^\n]*/, 'float hTex(vec2 p){return 9e3;}' /* the ground is never above itself: a low figure here lit it as if it hung in the air, with no shadow */);
 // and the plainest of all, should everything else fail: rock, heath and shade, no maps
 const FS3 = COMMON + /* glsl */`
 in vec3 vW; out vec4 o; uniform float uClip; void main(){ if(vW.y<-1.6&&uUw.x<.5||vW.y<uClip)discard; vec3 V=uCam-vW;float d=length(V);V/=d;vec3 n=normalize(cross(dFdx(vW),dFdy(vW)));if(n.y<0.)n=-n;
   float g=hash(floor(vW.xz*3.))*.25+hash(floor(vW.xz*.7))*.25,he=smoothstep(.80,.93,n.y+g*.12)*smoothstep(1.2,3.,vW.y);vec3 a=mix(vec3(.30,.29,.28)*(.7+g),mix(vec3(.09,.10,.035),vec3(.15,.12,.06),g*2.),he);a=mix(a,vec3(.03),smoothstep(1.1,.3,vW.y));if(uUw.x>.5)a=mix(a,mix(vec3(.10,.09,.065),vec3(.27,.255,.21),smoothstep(.88,.96,n.y))*(.7+g*1.2),smoothstep(.3,-.4,vW.y));
-  vec3 c=a*.3183*(irr(n)+uSunCol*max(dot(n,uSunDir),0.))+a*.3183*beam(vW,n);o=vec4(min(haze(c,-V,d),60.),1.);}`;
+  vec3 c=a*.3183*(irr(n)+uSunCol*max(dot(n,uLit),0.))+a*.3183*beam(vW,n);o=vec4(min(haze(c,-V,d),60.),1.);}`;
 export class Terrain {
   // 0: the card finds the heights. 1: the page does (land.js). 2: and fewer pictures. 3: and no maps at all
   setMode(m, e) {

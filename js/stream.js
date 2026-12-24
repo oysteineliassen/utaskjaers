@@ -37,7 +37,7 @@ void main(){
     else{a=mix(a,trim,max(fr,mu));float g=s*(1.-mu);a=mix(a,vec3(.012,.016,.02),g);r=mix(r,.07,g);em=vec3(1.,.52,.20)*step(.62,hash(floor(c)*3.1+vK.w))*uLamp*.55*g;}
     float cb=min(u.x,L-u.x); a=mix(a,trim,smoothstep(.13+px,.13-px,cb)*step(u.y,h)*step(vK.z,1.5)); a=mix(a,vec3(.20,.19,.18),smoothstep(.22,.16,u.y)*.9);
   } else if(k==2){float f=smoothstep(.16,.05,px);if(vK.z>1.5)a=vec3(.10,.10,.105);else{float e=fract(vU.y/.34);n=normalize(n+vT*(fract(vU.x/.24)-.5)*.9*f);a*=mix(1.,.66+.40*smoothstep(0.,.22,e),f);} r=.62;}
-  a*=mix(1.,.72,uWet); r=mix(r,min(r,.42),uWet*.6); float ao=.62+.38*sat(n.y*.5+.65); float vis=sunVis(vW.xz+n.xz*1.6,max(vW.y-hTex(vW.xz),0.));
+  a*=mix(1.,.72,uWet); r=mix(r,min(r,.42),uWet*.6); float ao=.62+.38*sat(n.y*.5+.65); float vis=sunVis(vW.xz+n.xz*1.6,max(vW.y-hTex(vW.xz),0.))*shs(vW,n);
   vec3 c=shade(a,n,V,r,0.,ao,vis)+em+a*.3183*beam(vW,n); o=vec4(min(haze(c,-V,dist),60.),1.);
 }`;
 function block() { const P = [], I = []; const q = (a, b, c, d) => { const i = P.length / 4; P.push(...a, ...b, ...c, ...d); I.push(i, i + 1, i + 2, i, i + 2, i + 3); }, t = (a, b, c) => { const i = P.length / 4; P.push(...a, ...b, ...c); I.push(i, i + 1, i + 2); };

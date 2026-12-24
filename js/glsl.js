@@ -7,16 +7,16 @@ const v3 = () => new THREE.Vector3();
 export const U = {
   uTime: { value: 0 }, uCam: { value: v3() },
   tSkyA: { value: null }, tSkyB: { value: null }, uSkyMix: { value: 0 },
-  uSunDir: { value: v3() }, uSunCol: { value: v3() }, uSunTan: { value: .1 },
+  uSunDir: { value: v3() }, uSunCol: { value: v3() }, uSunTan: { value: .1 }, uLit: { value: v3() }, uLitT: { value: .1 },
   uSH: { value: Array.from({ length: 9 }, v3) },
   uFog: { value: new THREE.Vector2(.0002, 1) }, uWet: { value: 0 }, uStorm: { value: 0 }, uAmp: { value: 1 },
   tHeight: { value: null }, tNormal: { value: null }, tLight: { value: null }, tMats: { value: null }, tSea: { value: null }, iHeight: { value: null }, iNormal: { value: null }, iLight: { value: null }, iMats: { value: null }, uMO: { value: new THREE.Vector4(0, 0, 0, 0) }, uTF: { value: 1e5 }, uWin: { value: new THREE.Vector4(0, 0, -1, -1) }, uGr: { value: new THREE.Vector4(5120, 12.5, 0, 0) }, uFn: { value: new THREE.Vector4(0, 0, -1, -1) }, uRW: { value: new THREE.Vector4(0, 0, -1, -1) },
-  uLamp: { value: 0 }, tRoad: { value: null }, uRO: { value: new THREE.Vector4(0, 0, 1, 0) }, uNr: { value: 0 }, uHLp: { value: v3() }, uHLd: { value: new THREE.Vector4(0, 0, -1, 0) }, uWS: { value: new THREE.Vector2(WORLD.sx, WORLD.sz) }, uDet: { value: 0 }, uEve: { value: 0 }, uNight: { value: 0 }, uRoom: { value: 0 }, uRc: { value: new THREE.Vector4(0, 0, 1, 0) }, uRy: { value: 0 }, uRo: { value: 0 }, uRw: { value: new THREE.Vector4() }, uRt: { value: new THREE.Vector4() }, uIx: { value: 1 }, uCut: { value: new THREE.Vector4(0, 0, 0, 0) }, uPn: { value: 0 }, uPL: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uSkR: { value: new THREE.Vector3(0, 1, 0) }, uWk: { value: new THREE.Vector4(0, 0, 0, 1) }, uWl: { value: new THREE.Vector4() }, uSw: { value: new THREE.Vector4(0, 0, 1, 0) }, uUw: { value: new THREE.Vector4(0, 0, 1, 0) },
+  uLamp: { value: 0 }, tRoad: { value: null }, uRO: { value: new THREE.Vector4(0, 0, 1, 0) }, uNr: { value: 0 }, uHLp: { value: v3() }, uHLd: { value: new THREE.Vector4(0, 0, -1, 0) }, uWS: { value: new THREE.Vector2(WORLD.sx, WORLD.sz) }, uDet: { value: 0 }, uEve: { value: 0 }, uNight: { value: 0 }, uRoom: { value: 0 }, uRc: { value: new THREE.Vector4(0, 0, 1, 0) }, uRy: { value: 0 }, uRo: { value: 0 }, uRw: { value: new THREE.Vector4() }, uRt: { value: new THREE.Vector4() }, uIx: { value: 1 }, uCut: { value: new THREE.Vector4(0, 0, 0, 0) }, uPn: { value: 0 }, uPL: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uSkR: { value: new THREE.Vector3(0, 1, 0) }, uWk: { value: new THREE.Vector4(0, 0, 0, 1) }, uWl: { value: new THREE.Vector4() }, uSw: { value: new THREE.Vector4(0, 0, 1, 0) }, uUw: { value: new THREE.Vector4(0, 0, 1, 0) }, tShS: { value: null }, tShD: { value: null }, uShN: { value: new THREE.Matrix4() }, uShF: { value: new THREE.Matrix4() }, uShD: { value: new THREE.Matrix4() }, uShK: { value: new THREE.Vector4(0, 0, 0, 0) },
 };
 export const COMMON = /* glsl */`
-precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray;
+precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; precision highp sampler2DShadow;
 uniform vec4 uPL[4],uRc,uCut,uRw,uRt,uUw,uHLd; uniform vec3 uHLp; uniform float uNight,uPn,uRoom,uRy,uRo,uIx;
-uniform float uTime,uSkyMix,uSunTan,uWet,uStorm,uAmp,uLamp,uDet,uEve; uniform vec3 uSkR; uniform vec2 uWS; uniform vec3 uCam,uSunDir,uSunCol,uSH[9]; uniform vec2 uFog;
+uniform vec3 uLit; uniform float uTime,uSkyMix,uSunTan,uLitT,uWet,uStorm,uAmp,uLamp,uDet,uEve; uniform vec3 uSkR; uniform vec2 uWS; uniform vec3 uCam,uSunDir,uSunCol,uSH[9]; uniform vec2 uFog;
 uniform vec4 uMO; uniform float uTF; uniform sampler2D tSkyA,tSkyB,tHeight,tNormal,tLight,tMats,tSea,iHeight,iNormal,iLight,iMats;
 #define WS uWS
 float sat(float x){return clamp(x,0.,1.);}
@@ -39,8 +39,15 @@ MAPF(nTx,tNormal,iNormal)
 vec3 nTex(vec2 p,float px){vec2 n=nTx(p,px).rg*2.-1.;return normalize(vec3(n.x,sqrt(max(1.-dot(n,n),.02)),n.y));}
 MAPF(lTex,tLight,iLight)
 MAPF(mTex,tMats,iMats)
-float sunVisL(vec2 p,float y,float px){vec3 l=lTex(p,px).rgb;float h=mix(l.r,l.b,uDet*uEve)*.8;h-=max(y,0.)*mix(.012,.045,uDet);float w=.018+max(h,0.)*.10;return smoothstep(h-w,h+w,uSunTan);}
+float sunVisL(vec2 p,float y,float px){vec3 l=lTex(p,px).rgb;float h=mix(l.r,l.b,uDet*uEve)*.8;h-=max(y,0.)*mix(.012,.045,uDet);float w=.018+max(h,0.)*.10;return smoothstep(h-w,h+w,uLitT);}
 float sunVis(vec2 p,float y){return sunVisL(p,y,0.);}
+// shadows thrown by houses, trees, cars and boats (skygge.js). shs: only what stands still
+uniform sampler2DShadow tShS,tShD; uniform mat4 uShN,uShF,uShD; uniform vec4 uShK;
+float shs(vec3 p,vec3 n){if(uShK.x<.01)return 1.;vec3 a=(uShN*vec4(p+n*uShK.y,1.)).xyz;vec2 e=abs(vec2(a.x*2.-.5,a.y-.5));float m=max(e.x,e.y),v=1.;
+ if(m<.492){vec2 t=.8/vec2(textureSize(tShS,0));a.z-=.0004;v=(textureLod(tShS,vec3(a.xy+t*vec2(.4,1.),a.z),0.)+textureLod(tShS,vec3(a.xy+t*vec2(-1.,.4),a.z),0.)+textureLod(tShS,vec3(a.xy+t*vec2(-.4,-1.),a.z),0.)+textureLod(tShS,vec3(a.xy+t*vec2(1.,-.4),a.z),0.))*.25;}
+ if(m>.44){vec3 b=(uShF*vec4(p+n*uShK.z,1.)).xyz;e=abs(vec2(b.x*2.-1.5,b.y-.5));float q=max(e.x,e.y);if(q<.495){float f=mix(textureLod(tShS,vec3(b.xy,b.z-.0007),0.),1.,smoothstep(.40,.49,q));v=mix(v,f,smoothstep(.44,.49,m));}}
+ return mix(1.,v,uShK.x);}
+float shm(vec3 p,vec3 n){if(uShK.x<.01)return 1.;float v=shs(p,n);vec3 d=(uShD*vec4(p+n*uShK.w,1.)).xyz;vec2 e=abs(d.xy-.5);float m=max(e.x,e.y);if(m<.495&&v>.01){vec2 t=.7/vec2(textureSize(tShD,0));d.z-=.0005;float q=(textureLod(tShD,vec3(d.xy+t*vec2(.5,1.),d.z),0.)+textureLod(tShD,vec3(d.xy+t*vec2(-1.,.0),d.z),0.)+textureLod(tShD,vec3(d.xy+t*vec2(.5,-1.),d.z),0.))/3.;v*=mix(1.,mix(q,1.,smoothstep(.42,.49,m)),uShK.x);}return v;}
 vec3 fogc(vec3 d){return sky(normalize(vec3(d.x,max(d.y,0.)*.8+.03,d.z)),5.)*uFog.y;}
 // Below the surface. uUw: 1 when the eye is under, the level of the sea above it, how murky it is, the torch
 // uwc: the colour of the water itself in a direction. uwf: how it swallows what lies far off, red first. caus: the net of light on the bottom
@@ -52,7 +59,7 @@ vec3 haze(vec3 c,vec3 d,float dist){if(uUw.x>.5)return uwh(c,d,dist);float f=1.-
 float ggx(float nh,float a){float a2=a*a,d=nh*nh*(a2-1.)+1.;return a2/(3.14159*d*d);}
 // one lighting model for solid things. rough 0..1, met 0/1
 vec3 shade(vec3 alb,vec3 n,vec3 v,float rough,float met,float ao,float vis){
-  float nv=max(dot(n,v),1e-3),nl=max(dot(n,uSunDir),0.);vec3 h=normalize(v+uSunDir);float nh=max(dot(n,h),0.),vh=max(dot(v,h),0.);
+  float nv=max(dot(n,v),1e-3),nl=max(dot(n,uLit),0.);vec3 h=normalize(v+uLit);float nh=max(dot(n,h),0.),vh=max(dot(v,h),0.);
   vec3 f0=mix(vec3(.04),alb,met);float a=max(rough*rough,.02);
   vec3 F=f0+(1.-f0)*pow(1.-vh,5.);float k=a*.5+.01;float G=1./((nv*(1.-k)+k)*(nl*(1.-k)+k)*4.);
   vec3 dif=alb*(1.-met)*.31831;
@@ -72,6 +79,9 @@ vec3 lamps(vec3 p,vec3 n){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec3 d=uPL[i].xyz
 vec3 beam0(vec3 p,vec3 n);
 vec3 beam(vec3 p,vec3 n){vec3 c=beam0(p,n);if(uPn>.5)c+=lamps(p,n);return c;}
 vec3 beam0(vec3 p,vec3 n){if(uHLd.w<.01)return vec3(0.);if(uUw.x>.5){vec3 q=p-uHLp;float l=length(q);q/=l;return vec3(1.,.95,.86)*uHLd.w*smoothstep(.84,.975,dot(q,uHLd.xyz))/(1.+l*l*.07)*(max(dot(n,-q),0.)*.9+.12);}vec3 d=p-uHLp;float L=length(d);d/=L;vec3 f=uHLd.xyz;float lat=dot(d,normalize(vec3(-f.z,0.,f.x))),up=d.y-f.y,fw=dot(d,f);if(fw<.2)return vec3(0.);float c=smoothstep(.62,.10,abs(lat))*smoothstep(.045,-.02,up)+.05*smoothstep(.5,.1,abs(lat))*smoothstep(.4,.0,up);return vec3(1.,.95,.86)*uHLd.w*c*smoothstep(1.,5.,L)*smoothstep(110.,25.,L)/(1.+L*L*.0042)*(max(dot(n,-d),0.)*1.6+.10);}
+// waves coming in to the shore. shz: what makes them arrive unevenly. brk: s metres from the edge -> phase; the crest is at .30
+float shz(vec2 p){return (sin(p.x*.11+1.7*sin(p.y*.07))+.6*sin(p.y*.19+1.3*sin(p.x*.13+2.)))*.55+.18*sin(p.x*.61+p.y*.47);}
+float brp(vec2 p,float s){return s/7.+uTime*.27+shz(p);}
 float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 `;
 // smooth (B-spline) height lookup, four bilinear taps

@@ -33,10 +33,15 @@ void main(){
    vec3 I=-V,m=normalize(vec3(-S.x*1.15,1.,-S.y*1.15));if(dot(I,m)<.03)m=normalize(m+I*(.03-dot(I,m))*1.02);vec3 r=refract(I,-m,1.33);float ct=dot(r,r)<.01?0.:max(dot(r,m),0.),T=1.-(.02+.98*pow(1.-ct,5.));T*=step(.001,ct);
    vec3 sk=T>0.?sky(normalize(r+vec3(0.,.004,0.)),1.2)*vec3(.80,.97,.96):vec3(0.);if(T>0.){float q=max(dot(r,uSunDir),0.);sk+=uSunCol*(smoothstep(.9975,.9997,q)*18.+pow(q,260.)*1.1);}
    vec3 q=reflect(I,-m);vec3 c=mix(uwc(q)*(.75+.5*sat(S.x*2.+.5)),sk,T);float f=sat(tr.r*1.3+tr.g*.35);c=mix(c,uSH[0]*.30+uSunCol*.02,f*.55);o=vec4(clamp(uwf(c,I,dist),0.,80.),1.);return;}
-  vec3 n=normalize(vec3(-S.x,1.,-S.y)); float nv=dot(n,V); if(nv<.02){n=normalize(n+V*(.02-nv)*1.02);nv=.02;}
   float bed=hTex(vW.xz); if(any(greaterThan(abs(wuv(vW.xz)-.5),vec2(.5))))bed=-26.;
-  float depth=max(vW.y-bed,0.);
-  float vis=sunVis(vW.xz,vW.y);
+  float depth=max(vW.y-bed,0.); vec3 br=vec3(0.);
+  if(uDet>.5&&depth<6.&&bed>-7.&&dist<320.&&vA>.04){ // breakers: a steep front toward land, a long back, foam on the crest and lace left behind
+   vec2 gd=vec2(hTex(vW.xz+vec2(1.6,0.))-hTex(vW.xz-vec2(1.6,0.)),hTex(vW.xz+vec2(0.,1.6))-hTex(vW.xz-vec2(0.,1.6)))/3.2;float gl=max(length(gd),.03),s=max(-bed,0.)/max(gl,.11);vec2 to=gd/gl;
+   float q=brp(vW.xz,s),f=fract(q),k=.45+.55*hash(vec2(floor(q),floor(shz(vW.xz*.6)*2.)+3.)),A2=min(vA*1.25,1.1)*k,en=smoothstep(13.,5.,s)*smoothstep(-.2,.8,s)*smoothstep(320.,200.,dist),fr=smoothstep(.14,.30,f),bk=exp(-max(f-.30,0.)*5.5),pr=fr*bk;
+   float dp=(f<.30?(fr*(1.-fr)*6.)/.16:-5.5*bk)/7.;S-=to*dp*A2*.42*en;
+   br=vec3(sat(pr*1.5-.25)*en*smoothstep(8.5,3.5,s)*A2,pr*en*A2,en*A2*smoothstep(.26,.36,f)*exp(-max(f-.30,0.)*2.2)*smoothstep(7.,1.5,s));}
+  vec3 n=normalize(vec3(-S.x,1.,-S.y)); float nv=dot(n,V); if(nv<.02){n=normalize(n+V*(.02-nv)*1.02);nv=.02;}
+  float vis=sunVis(vW.xz,vW.y); if(uShK.x>.01&&dist<500.)vis*=shm(vec3(vW.x,max(vW.y,0.)+.05,vW.z)-vec3(S.x,0.,S.y)*.6,vec3(0.));
   // fresnel, softened by roughness
   float sg=sqrt(var); float F=.02+.98*pow(1.-nv,5.*exp(-2.69*sg))/(1.+22.7*pow(var,.75));
   vec3 R=reflect(-V,n); R.y=abs(R.y)+sg*.28; R=normalize(R);
@@ -46,7 +51,7 @@ void main(){
   // light from inside the water
   vec3 E=uSH[0]*2.6+uSunCol*max(uSunDir.y,.05)*vis*.9;
   vec3 deep=mix(vec3(.0040,.0190,.0215),vec3(.0055,.0170,.0205),uStorm);
-  float crest=sat(((s0.z-.5)*2.4*2.*A+(s1.z-.5)*.5*2.*a1)*.55+.30+.42*max(sW.z,0.));
+  float crest=sat(((s0.z-.5)*2.4*2.*A+(s1.z-.5)*.5*2.*a1)*.55+.30+.42*max(sW.z,0.)+br.y*.9);
   float back=pow(sat(dot(-V,normalize(uSunDir*vec3(1,.4,1)))*.5+.5),3.);
   vec3 teal=mix(vec3(.010,.105,.088),vec3(.008,.070,.072),uDet);
   vec3 body=deep*E*1.35+teal*(crest*crest*(.35+1.7*back)*(1.-nv*.5))*(uSunCol*.115*vis+uSH[0]*.30);
@@ -62,11 +67,11 @@ void main(){
   vec3 f1=texture(tFoam,vP*.115+S*.05).rgb,f2=texture(tFoam,vP*.031-uTime*.004).rgb,f3=texture(tFoam,vP*.43+S*.08).rgb;
   float cap=smoothstep(.62,1.05,s0.a*A*1.10+s1.a*.42*a1-.16+(f2.b-.5)*.55)*smoothstep(.30,.75,A);
   float wash=sin(uTime*.9-depth*3.2+f2.b*7.)*.5+.5; float shore=smoothstep(1.5+A*1.7,.05,depth+(f2.b-.5)*1.2)*(.40+.6*wash)*smoothstep(.02,.3,A+.12)+smoothstep(.30,.0,depth)*.45;
-  shore*=mix(1.,.30+.70*smoothstep(.16,.42,A),uDet);
+  shore*=mix(1.,(.30+.70*smoothstep(.16,.42,A))*.55,uDet); shore=max(shore,sat(br.x*1.9)+br.z*.62);
   float am=sat(cap*.85+shore*.95+smoothstep(.34,.95,wK.z+(f2.b-.5)*.5+(f1.r-.5)*.3)*.75+smoothstep(.50,.98,sW.z+(f2.b-.5)*.55+(f1.r-.5)*.25)*smoothstep(.5,1.4,uSw.w)*.80); float lace=f1.r*.62+f3.r*.42+f2.r*.12;
   float foam=smoothstep(1.02-am,1.42-am*1.05,lace+.12)*step(.01,am); float t2=sat(tr.r); foam=max(foam,smoothstep(1.04-t2,1.35-t2*1.0,lace+.16+f3.g*.10)*step(.01,t2)); foam=max(foam,t2*t2*t2*.72);
   float under=sat(am*.55+tr.g*.75); c=mix(c,c*.72+teal*(uSH[0]*.75+uSunCol*.05*vis),under*.55*(1.-foam));
-  vec3 fn=normalize(n+vec3(f3.g-.5,0.,f3.r-.5)*.5); vec3 fc=vec3(.74,.77,.78)*.3183*(irr(fn)*1.05+uSunCol*(max(dot(fn,uSunDir),0.)*.75+.10)*vis)*(.70+.42*f3.g);
+  vec3 fn=normalize(n+vec3(f3.g-.5,0.,f3.r-.5)*.5); vec3 fc=vec3(.74,.77,.78)*.3183*(irr(fn)*1.05+uSunCol*(max(dot(fn,uLit),0.)*.75+.10)*vis)*(.70+.42*f3.g);
   c=mix(c,fc,foam*.93);
   if(uNight>.01){float gl=sat(tr.r*1.2)*(.35+.9*lace)+sat(tr.g)*.18+foam*am*.05;c+=vec3(.015,.40,.52)*gl*gl*.34*uNight; // sea sparkle where the water is stirred
    if(uPn>.5)for(int i=0;i<4;i++){vec3 d=uPL[i].xyz-vW;float q=dot(d,d);vec3 l=d/sqrt(q),h=normalize(V+l);float sp=ggx(max(dot(n,h),0.),clamp(al*1.1,.05,.6))*(.02+.98*pow(1.-max(dot(V,h),0.),5.))/(4.*max(nv,.12));c+=vec3(1.,.60,.27)*uPL[i].w*(min(sp,14.)*1.4+.006)/(1.+q*.020);}}

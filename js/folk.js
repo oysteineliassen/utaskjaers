@@ -26,10 +26,10 @@ void main(){vec4 t=texture(tMap,vU);bool hair=vP==2,lash=vP==5;if((hair||lash)&&
  bool skin=vP==0;if(skin){a*=vec3(.86,.87,.90);float l=dot(t.rgb,vec3(.333));r=.47+.10*(1.-l);}else if(vP==1)r=1.;else if(vP==3)r=.55;else if(vP==6)r=.95;else if(hair)r=.42;else if(vP==4)r=.10;else r=.8;
  float nv=max(dot(n,V),0.);
  if(uIn>.5){vec3 c=indoor(a,vW,n,V,r)*mix(.45,1.,vA);if(skin)c+=a*vec3(.10,.02,.01)*dot(c,vec3(.5));if(vP==4)c+=.05*pow(max(dot(reflect(-V,n),normalize(vec3(.2,.9,.3))),0.),40.)*uIx;o=vec4(min(c,60.),1.);return;}
- float vis=sunVis(vW.xz,max(vY-hTex(vW.xz),0.)*mix(1.6,1.,uDet)),sh=smoothstep(.10,.62,vA),ndl=dot(n,uSunDir),gl0=dot(g,uSunDir);if(bk)gl0=-gl0;vec3 c;
+ float vis=sunVis(vW.xz,max(vY-hTex(vW.xz),0.)*mix(1.6,1.,uDet))*shm(vW,g),sh=smoothstep(.10,.62,vA),ndl=dot(n,uLit),gl0=dot(g,uLit);if(bk)gl0=-gl0;vec3 c;
  if(skin){vec3 w=vec3(.46,.20,.11);vec3 L=clamp((ndl+w)/(1.+w),0.,1.);L*=L*.35+.65;L*=smoothstep(-.42,.12,gl0);c=a*.31831*(irr(n)*mix(vec3(ao),vec3(1.),vec3(.11,.05,.035))+uSunCol*vis*L*mix(vec3(sh),vec3(1.),vec3(.08,.03,.02)));c+=shade(vec3(0.),n,V,r,0.,ao,vis*sh)*.85;}
- else if(hair){vec3 T=normalize(cross(n,cross(vec3(0,1,0),n))+vec3(1e-4,0,0));vec3 h=normalize(V+uSunDir);float th=dot(T,h),sp=pow(max(1.-th*th,0.),42.),s2=pow(max(1.-(th+.12)*(th+.12),0.),14.);float L=clamp(ndl*.7+.3,0.,1.);c=a*.31831*(irr(n)*ao+uSunCol*vis*sh*L);c+=uSunCol*vis*sh*max(ndl+.15,0.)*(sp*.05*(a+.012)*3.+s2*.16*a)*(.5+t.g)+irr(n)*ao*.012*pow(1.-nv,3.);c+=a*uSunCol*vis*pow(max(dot(-V,uSunDir),0.),6.)*.10;}
- else if(vP==4){vec3 h=normalize(V+uSunDir);c=a*.31831*(irr(n)*ao+uSunCol*vis*sh*clamp(ndl*.8+.2,0.,1.));vec3 R=reflect(-V,n);R.y=abs(R.y);c+=sky(normalize(R),2.5)*(.03+.5*pow(1.-nv,5.))*ao+uSunCol*vis*pow(max(dot(n,h),0.),900.)*1.6*sh;}
+ else if(hair){vec3 T=normalize(cross(n,cross(vec3(0,1,0),n))+vec3(1e-4,0,0));vec3 h=normalize(V+uLit);float th=dot(T,h),sp=pow(max(1.-th*th,0.),42.),s2=pow(max(1.-(th+.12)*(th+.12),0.),14.);float L=clamp(ndl*.7+.3,0.,1.);c=a*.31831*(irr(n)*ao+uSunCol*vis*sh*L);c+=uSunCol*vis*sh*max(ndl+.15,0.)*(sp*.05*(a+.012)*3.+s2*.16*a)*(.5+t.g)+irr(n)*ao*.012*pow(1.-nv,3.);c+=a*uSunCol*vis*pow(max(dot(-V,uSunDir),0.),6.)*.10;}
+ else if(vP==4){vec3 h=normalize(V+uLit);c=a*.31831*(irr(n)*ao+uSunCol*vis*sh*clamp(ndl*.8+.2,0.,1.));vec3 R=reflect(-V,n);R.y=abs(R.y);c+=sky(normalize(R),2.5)*(.03+.5*pow(1.-nv,5.))*ao+uSunCol*vis*pow(max(dot(n,h),0.),900.)*1.6*sh;}
  else if(vP==1||vP==6){c=a*.31831*(irr(n)*ao+uSunCol*vis*sh*max(ndl,0.))+irr(g)*ao*.010*pow(1.-max(dot(g,V),0.),3.);}
  else c=shade(a,n,V,r,0.,ao,vis*sh);
  c+=a*.3183*beam(vW,n);o=vec4(min(haze(c,-V,d),60.),1.);}`;
@@ -39,7 +39,7 @@ const SF = COMMON + `in vec3 vW;in vec2 vL;out vec4 o;uniform vec4 uS[${NS}],uR[
 void main(){float k=1.,c=1.;for(int i=0;i<${NS};i++){vec2 a=uS[i].xy,b=uS[i].zw-a,p=vL-a;float t=clamp(dot(p,b)/max(dot(b,b),1e-6),0.,1.);float d=length(p-b*t),r=mix(uR[i].x,uR[i].y,t),s=.012+mix(uR[i].z,uR[i].w,t)*.085;k*=1.-smoothstep(r+s,r-s,d)*clamp(r/s*1.6,0.,1.);}
  for(int i=0;i<2;i++){vec2 q=vL-(i==0?uFt.xy:uFt.zw);c*=1.-.62*exp(-dot(q,q)*52.);}
  float cut=smoothstep(uC.z,uC.z-.06,dot(vL,uC.xy));if(uIn>.5){o=vec4(0.,0.,0.,(1.-c)*.8);return;}
- float vis=sunVis(vW.xz,max(vW.y-hTex(vW.xz),0.)),S=dot(uSunCol,vec3(.333))*max(uSunDir.y,0.)*vis,A=dot(irr(vec3(0,1,0)),vec3(.333));float f=S/(S+A*.42+1e-6);o=vec4(0.,0.,0.,1.-(1.-(1.-k)*f*cut*uC.w)*mix(1.,c,.75));}`;
+ float vis=sunVis(vW.xz,max(vW.y-hTex(vW.xz),0.)),S=dot(uSunCol,vec3(.333))*max(uLit.y,0.)*vis,A=dot(irr(vec3(0,1,0)),vec3(.333));float f=S/(S+A*.42+1e-6);o=vec4(0.,0.,0.,1.-(1.-(1.-k)*f*cut*uC.w)*mix(1.,c,.75));}`;
 /* ---- shared by all: recordings and people already fetched ---- */
 export class People {
   constructor(base) { this.base = base; this.q = new Map(); this.mov = null; this.t = 0; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, 0, 1, 0, 0, 1, 1, 0, 0, 1, 0], 3)); g.setIndex([0, 2, 1, 0, 3, 2]); this.quad = g; this.tl = new THREE.TextureLoader(); }
@@ -58,7 +58,7 @@ function dress(q) {
   q.su = { uS: { value: new Float32Array(NS * 4) }, uR: { value: new Float32Array(NS * 4) }, uC: { value: new THREE.Vector4(1, 0, 99, 1) }, uQ: { value: new THREE.Vector4() }, uP: { value: new THREE.Vector4() }, uFt: { value: new THREE.Vector4() }, uIn: q.u.uIn }; const s = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, vertexShader: SV, fragmentShader: SF }); s.uniforms = { ...U, ...q.su }; q.sh = new THREE.Mesh(q.P.quad, s); q.sh.frustumCulled = false; q.sh.renderOrder = 4; q.g.add(q.sh);
 }
 function cast(me, o, segs, top, feet) {
-  const u = me.su, { X } = me, g = me.g, q = g.quaternion, sd = U.uSunDir.value, L = qv([-q.x, -q.y, -q.z, q.w], [sd.x, sd.y, sd.z]), pl = o.plane; me.sh.visible = !!pl; if (!pl) return; const f = Math.min(1 / Math.max(L[1], .02), 7), kx = -L[0] * f, kz = -L[2] * f, low = S01((L[1] - .03) / .09), S = u.uS.value, R = u.uR.value, base = pl[0] - g.position.y; let x0 = 9, x1 = -9, z0 = 9, z1 = -9;
+  const u = me.su, { X } = me, g = me.g, q = g.quaternion, sd = U.uLit.value, L = qv([-q.x, -q.y, -q.z, q.w], [sd.x, sd.y, sd.z]), pl = o.plane; me.sh.visible = !!pl; if (!pl) return; const f = Math.min(1 / Math.max(L[1], .02), 7), kx = -L[0] * f, kz = -L[2] * f, low = S01((L[1] - .03) / .09), S = u.uS.value, R = u.uR.value, base = pl[0] - g.position.y; let x0 = 9, x1 = -9, z0 = 9, z1 = -9;
   segs.forEach(([a, b, r0, r1], i) => { const A = X[a], C = b < 0 ? top : X[b], h0 = Math.max(0, A[1] - base), h1 = Math.max(0, C[1] - base), m = i * 4; S[m] = A[0] + kx * h0; S[m + 1] = A[2] + kz * h0; S[m + 2] = C[0] + kx * h1; S[m + 3] = C[2] + kz * h1; R[m] = r0; R[m + 1] = r1; R[m + 2] = h0; R[m + 3] = h1; x0 = Math.min(x0, S[m], S[m + 2]); x1 = Math.max(x1, S[m], S[m + 2]); z0 = Math.min(z0, S[m + 1], S[m + 3]); z1 = Math.max(z1, S[m + 1], S[m + 3]); });
   u.uFt.value.set(...feet); u.uQ.value.set(Math.min(x0, -.4) - .3, Math.min(z0, -.4) - .3, Math.max(x1, .4) + .3, Math.max(z1, .4) + .3); u.uP.value.set(...pl, 0); const l = hyp(kx, kz) || 1; u.uC.value.set(kx / l, kz / l, o.cut ?? 99, low);
 }

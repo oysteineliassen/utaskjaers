@@ -4,8 +4,8 @@ export const SH = {"storm":[[0.2207,0.2495,0.2939],[0.0975,0.1064,0.131],[0.0203
 // weather runs along four painted-in-advance skies: storm, clearing, golden hour, last light
 export const KEYS = [
   { n: 'storm', el: 11, sun: [.10, .10, .11], disc: 0, fog: 1 / 1500, fg: .78, wet: 1, rain: 1, storm: 1, amp: 1.22, exp: 2.15, lamp: 1, sat: .92 },
-  { n: 'brk', el: 8, sun: [5.4, 3.3, 1.5], disc: .35, fog: 1 / 3600, fg: .85, wet: .75, rain: .12, storm: .45, amp: 1.05, exp: .74, lamp: .5, sat: 1.06 },
-  { n: 'gold', el: 6, sun: [11.6, 5.9, 1.95], disc: 1, fog: 1 / 9500, fg: .92, wet: .30, rain: 0, storm: 0, amp: .88, exp: .70, lamp: .35, sat: 1.14 },
+  { n: 'brk', el: 8, sun: [5.0, 3.15, 1.5], disc: .35, fog: 1 / 3600, fg: .85, wet: .75, rain: .12, storm: .45, amp: 1.05, exp: .74, lamp: .5, sat: 1.06 },
+  { n: 'gold', el: 6, sun: [9.9, 5.25, 1.9], disc: 1, fog: 1 / 9500, fg: .92, wet: .30, rain: 0, storm: 0, amp: .88, exp: .70, lamp: .35, sat: 1.14 },
   { n: 'set', el: 2.6, sun: [7.6, 2.5, .42], disc: 1, fog: 1 / 8500, fg: .95, wet: .15, rain: 0, storm: 0, amp: .72, exp: .74, lamp: 1, sat: 1.12 },
   { n: 'natt', el: 21, sun: [.125, .158, .225], disc: 1, fog: 1 / 8500, fg: .95, wet: .06, rain: 0, storm: 0, amp: .56, exp: 2.7, lamp: .50, sat: 1.0 }, // moonlight
 ];
@@ -44,7 +44,8 @@ export class Sky {
     if (i === 3) { // the sun goes under first, then the moon takes over from the other side
       const t = Math.abs(f * 2 - 1); U.uNight.value = Math.max(0, Math.min(1, (f - .35) / .5)); this.uni.uStar.value = Math.max(0, Math.min(1, (f - .5) / .4)); if (f < .5) { c.el = a.el - (a.el + 3) * f * 2; U.uSunCol.value.set(...a.sun.map(x => x * Math.pow(t, 1.5))); } else { c.el = 12 + (b.el - 12) * t; U.uSunCol.value.set(...b.sun.map(x => x * t)); if (WORLD.id === 'paulen') { az = 108 * Math.PI / 180; U.uEve.value = 0; } } }
     const e = c.el * Math.PI / 180;
-    const r = this.az - SUN_AZ; U.uSkR.value.set(r / 6.2831853, Math.cos(r), Math.sin(r)); U.uSunDir.value.set(Math.sin(az) * Math.cos(e), Math.sin(e), -Math.cos(az) * Math.cos(e)); U.uSunTan.value = Math.tan(e);
+    const r = this.az - SUN_AZ; U.uSkR.value.set(r / 6.2831853, Math.cos(r), Math.sin(r)); U.uSunDir.value.set(Math.sin(az) * Math.cos(e), Math.sin(e), -Math.cos(az) * Math.cos(e)); U.uSunTan.value = Math.tan(e); { // what the light falls on is lit from a little higher than where the sun is seen: gardens and roads are not all in the dark, and shadows stay three to four times the height
+      const up = c.el <= 0 ? 0 : 9 * Math.min(1, c.el / 5) * Math.max(0, Math.min(1, (22 - c.el) / 9)), l = (c.el + up) * Math.PI / 180; U.uLit.value.set(Math.sin(az) * Math.cos(l), Math.sin(l), -Math.cos(az) * Math.cos(l)); U.uLitT.value = Math.tan(l); }
     for (let k = 0; k < 9; k++) U.uSH.value[k].set(...[0, 1, 2].map(j => L(SH[a.n][k][j], SH[b.n][k][j])));
     U.uFog.value.set(c.fog, c.fg); U.uWet.value = c.wet; U.uStorm.value = c.storm; U.uAmp.value = c.amp; U.uLamp.value = c.lamp; this.uni.uDisc.value = c.disc; return c;
   }
