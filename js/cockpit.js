@@ -21,15 +21,16 @@ void main(){
   else if(ty==2){float w=sin(q.x*2600.)*sin(q.y*2600.);n=normalize(n+bump*.16);a*=1.+b2.g*.7+w*.05;}
   else if(ty==3){n=normalize(n+bump*.10);a*=1.+b.r*.3;}
   else if(ty==4){met=1.;n=normalize(n+bump*.03);r+=b.r*.12;}
+  else if(ty==6){vec2 k=abs(fract(vO.xz/vec2(.115,2.7))-.5);a*=(.80+.55*b2.g+.3*b.r)*(1.-.55*step(.47,k.x)*step(.5,an.y));n=normalize(n+bump*.05);}
   // beads of water
-  float wet=max(uWet,uSpray*.8); if(uIn>.5)wet=ty==1&&(vO.z<-.95||abs(vO.x)>.86)?uWet:0.;
+  float wet=max(uWet,uSpray*.8); if(uIn>1.5)wet=ty==1&&(vO.z<-1.98||vO.z>1.8)?uWet:0.;else if(uIn>.5)wet=ty==1&&(vO.z<-.95||abs(vO.x)>.86)?uWet:0.;
   if(wet>.02&&(ty==1||ty==3||ty==5)&&vL.y>-.2){vec2 g=q*vec2(118.,118.);for(int i=0;i<2;i++){vec2 c=floor(g),f=fract(g)-.5;float h=hash(c+float(i)*31.),h2=hash(c+5.7+float(i));vec2 d=f-(vec2(h,h2)-.5)*.5;float R=.10+.30*h2*h2;float l=length(d);if(h<wet*.62&&l<R){vec3 t=vec3(d.x,0.,d.y)/R;n=normalize(n+t*1.1);r=.06;clr=1.;nc=n;a*=.8;}g=g*.47+13.1;}}
   float sh=shad(vS+0.); vec3 wp=uCam-vV; float vis=sunVis(wp.xz,1.)*sh; float ao=sat(vC.a);
   vec3 c=shade(a,n,V,clamp(r,.05,1.),met,ao,vis);
   if(clr>.5){float f=.04+.96*pow(1.-max(dot(nc,V),0.),5.);vec3 R=reflect(-V,nc);float up=smoothstep(-.12,.04,R.y);vec3 e=mix(uSH[0]*.045+teal0(),sky(normalize(vec3(R.x,max(R.y,.01),R.z)),1.6),up);vec3 H=normalize(V+uSunDir);float nh=max(dot(nc,H),0.);f*=.34;c=c*(1.-f)+e*f*mix(ao,1.,.2)+uSunCol*vis*ggx(nh,.0045)*.012*step(0.,dot(nc,uSunDir));}
   // light bounced up from the sea under chin, arms and bars
   c+=a*.3183*(uSH[0]*.24+uSunCol*.05*sunVis(wp.xz,1.))*sat(.35-n.y)*ao;
-  c+=a*uSH[0]*.10*uIn*step(-.95,vO.z);
+  c+=a*uSH[0]*.10*min(uIn,1.)*step(-.95,vO.z);
   o=vec4(clamp(c,0.,60.),0.);
 }`.replace('void main(){', 'vec3 teal0(){return vec3(.004,.03,.028)*uSH[0];}\nvoid main(){');
 const GL = COMMON + /* glsl */`
@@ -67,7 +68,7 @@ export class Cockpit {
     this.WR = new THREE.Vector3(...data.WR); this.EL = new THREE.Vector3(...data.EL); this.axis = new THREE.Vector3(0, Math.cos(.42), Math.sin(.42)); this.drawT = -1; this.lcd(0, 0, ''); this.glass = glass; this.kind = 'jet'; this.rigs = { jet: { g: jet, eye: EYE, y: .88, sh: .8 } }; this.gl = (g, a, fs = GLASS_FS, ex = {}, own = false) => { const u = { ...U, ...this.uni, uRot: { value: new THREE.Matrix3() }, uA: { value: a }, ...ex }; const m = new THREE.Mesh(g, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: u, vertexShader: VPRE + `in vec3 position,normal;${own ? 'in vec2 gu;' : ''}uniform mat4 modelViewMatrix,uProjC;uniform mat3 uRot;out vec3 vV,vN;out vec2 vU;void main(){vec4 e=modelViewMatrix*vec4(position,1.);vV=-(transpose(mat3(viewMatrix))*e.xyz);vN=uRot*normal;vU=${own ? 'gu' : 'position.xy'};gl_Position=uProjC*e;}`, fragmentShader: COMMON + fs })); m.frustumCulled = false; this.hook(m, u); this.meshes.push(m); m.renderOrder = 30; return m; };
   }
   // boat and paraglider are built the first time they are chosen
-  use(kind) { if (!this.rigs[kind]) { const r = this.rigs[kind] = kind === 'bat' ? boatRig(this) : kind === 'bil' ? carRig(this) : kind === 'mc' ? motoRig(this) : paraRig(this); this.root.add(r.g); } this.kind = kind; for (const k in this.rigs) this.rigs[k].g.visible = k === kind; const s = this.rigs[kind].sh, c = this.sh.cam; c.left = c.bottom = -s; c.right = c.top = s; c.updateProjectionMatrix(); this.uni.uShR.value = .8 / s; this.uni.uIn.value = kind === 'bil' ? 1 : 0; return this.rigs[kind]; }
+  use(kind, make) { if (!this.rigs[kind]) { const r = this.rigs[kind] = make ? make(this) : kind === 'bat' ? boatRig(this) : kind === 'bil' ? carRig(this) : kind === 'mc' ? motoRig(this) : paraRig(this); this.root.add(r.g); } this.kind = kind; for (const k in this.rigs) this.rigs[k].g.visible = k === kind; const s = this.rigs[kind].sh, c = this.sh.cam; c.left = c.bottom = -s; c.right = c.top = s; c.updateProjectionMatrix(); this.uni.uShR.value = .8 / s; this.uni.uIn.value = kind === 'bil' ? 1 : this.rigs[kind].inn ? 2 : 0; return this.rigs[kind]; }
   hands(on) { for (const o of this.rigs[this.kind].g.userData.arms || []) o.visible = on; }
   // a gloved hand with its sleeve: the hand sits in a frame that its rig moves, the elbow stays put
   arm(parent, side) { const h = new THREE.Group(), mir = new THREE.Group(), a = new THREE.Group(), am = new THREE.Group(); if (side < 0) { mir.scale.x = -1; am.scale.x = -1; } parent.add(h, am); (parent.userData.arms ||= []).push(h, am); h.add(mir); am.add(a); const hm = this.add('hand', mir); hm.position.set(-this.data.GC[0], -this.data.GC[1], -this.data.GC[2]); this.add(side > 0 ? 'armR' : 'armL', a); const GC = new THREE.Vector3(...this.data.GC), w0 = this.WR.clone().sub(GC), t = new THREE.Vector3(), u = new THREE.Vector3(), v = new THREE.Vector3(), q = new THREE.Quaternion();

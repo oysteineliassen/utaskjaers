@@ -14,6 +14,8 @@ export class Fleet { // R: how near the fine model takes over from the ordinary 
   one(m, k) { if (k !== 'ferry' && k !== 'konge') this.S.push({ m, k, lo: m.geometry, on: 0 }); }
   many(m, k) { const n = m.geometry.instanceCount, S = m.geometry.getAttribute('iS').array; this.I.push({ m, k, n, on: new Uint8Array(n), s: Float32Array.from({ length: n }, (_, i) => S[i * 4]), c: [0, 0, 0], near: [] }); }
   drop(m) { const i = this.I.findIndex(q => q.m === m); if (i < 0) return; for (const q of this.I[i].near) if (q) { q.parent?.remove(q); q.geometry.dispose(); } this.I.splice(i, 1); }
+  // one boat out of many is gone for a while, because somebody borrowed it
+  hide(m, i, on) { const q = this.I.find(q => q.m === m), B = m.geometry.getAttribute('iS'); if (q) { q.s0 ||= q.s.slice(); q.s[i] = on ? 0 : q.s0[i]; B.array[i * 4] = q.on[i] ? 0 : q.s[i]; } else { const s = m.userData.s0 ||= B.array.slice(); B.array[i * 4] = on ? 0 : s[i * 4]; } B.needsUpdate = true; }
   update(p) {
     if (this.S.length) { let gone = false; for (const q of this.S) { const m = q.m; if (!m.parent) { gone = true; continue; } const on = this.at(Math.hypot(m.position.x - p.x, m.position.y - p.y, m.position.z - p.z), q.on); if (on === q.on) continue; const g = on ? this.geo(q.k, on) : q.lo; if (!g) continue; m.geometry = g; q.on = on; } if (gone) this.S = this.S.filter(q => q.m.parent); }
     for (const q of this.I) {
