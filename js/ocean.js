@@ -8,7 +8,7 @@ void main(){
   vec2 p=uCam.xz+d*r-vec2(-uYaw.y,uYaw.x)*-0.; float sp=max(r*uRatio*uWide,.05); float A=seaAmp(p);
   vec3 o=(arr(tD0,p/LL.x,16.,64.,log2(max(sp/1.46,1.))).xyz*2.-1.)*uDs0*A; float f1=1.-smoothstep(40.,130.,r);
   if(f1>0.)o+=(arr(tD1,p/LL.y,6.,64.,log2(max(sp/.242,1.))).xyz*2.-1.)*uDs1*min(A*1.2,1.)*f1;
-  {vec3 sg;o+=swell(p,sg);o.y+=wake(p,sg)*min(1.,A*2.4);}
+  {vec3 sg;o+=swell(p,sg);o.y+=wake(p,sg)*(uWl.w>0.?1.:min(1.,A*2.4));}
   float far=length(p-uCam.xz); vec3 w=vec3(p.x+o.x,o.y-far*far*3.2e-7,p.y+o.z);
   vP=p;vW=w;vA=A;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
 }`;
@@ -22,7 +22,7 @@ void main(){
   float A=vA, a1=min(A*1.25+.18,1.15), gust=.72+.56*texture(tFoam,vP*.0011+uTime*.0012).b, a2=(.45+.75*min(A*1.3,1.))*gust;
   vec4 s0=arrg(tS0,vP/187.,16.,64.),s1=arrg(tS1,vP/31.,6.,64.),s2=arrg(tS2,vP/5.3,2.,48.);
   vec2 S=(s0.xy-.502)*1.4*A+(s1.xy-.502)*2.2*a1+(s2.xy-.502)*2.2*a2;
-  vec3 sW;swell(vP,sW);S+=sW.xy;vec3 wK;wake(vP,wK);wK*=min(1.,vA*2.4);S+=wK.xy;
+  vec3 sW;swell(vP,sW);S+=sW.xy;vec3 wK;wake(vP,wK);wK*=uWl.w>0.?1.:min(1.,vA*2.4);S+=wK.xy;
   // slope variance that the mip levels average away comes back as roughness
   float var=uMss0*A*A*(1.-exp2(-l0*.9))+uMss1*a1*a1*(1.-exp2(-l1*.8))+uMss2*a2*a2*(1.-exp2(-l2*.7))+.0030*a2;
   // rain rings
