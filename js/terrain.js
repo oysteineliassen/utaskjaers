@@ -70,7 +70,11 @@ void main(){
     float pud=smoothstep(.60,.72,1.-g3+(g2-.5)*.25)*smoothstep(.35,.9,uWet)*R; a=mix(a,a*mix(1.,.50,uWet),C); rough=mix(rough,mix(mix(.90,.96,gv),.30-.24*pud,uWet*(1.-gv*.6)),C); vec3 bn=nb+vec3(g1-.42,0.,g2-.42)*.10*(1.-pud)*(1.+gv*2.); n=normalize(mix(n,bn,C)); hh=mix(hh,.52,C);
   }
   float vis=sunVisL(vW.xz-uSunDir.xz*mix(3.,.6,uDet),max(vW.y-hTex(cu),0.),px);
+  // a rock face turned from the sun gets none of it, not even on the edges of its cracks
+  vis*=smoothstep(-.10,.05,dot(nm,uSunDir));
   ao*=.50+.95*sat(hh);
+  // and it cannot mirror a sky that lies behind the rock itself: such a glance is turned back out along the face
+  {vec3 r=reflect(-V,n);float k=dot(r,nm);if(k<.04&&dot(V,nm)>0.){n=normalize(V+normalize(r+nm*(.04-k)));ao*=mix(1.,.55,sat(-k*2.5));}}
   vec3 c=shade(a,n,V,rough,0.,sat(ao),vis);
   // light thrown back from the sea onto low faces
   c+=a*.3183*(uSH[0]*.45+uSunCol*.035*vis)*smoothstep(9.,0.,vW.y)*sat(1.-n.y);
@@ -78,7 +82,7 @@ void main(){
   o=vec4(min(haze(c,-V,dist),60.),1.);
 }`;
 // the same with fewer pictures at once: only the sheet round you, plain cover beyond it
-const LEAN = s => s.replace(/#define MAPF[^\n]*/, `#define MAPF(N,T,I) vec4 N(vec2 p,float px){float n=float(textureSize(T,0).x);if(uMO.z<.5)return textureLod(T,wuv(p),log2(max(px*n/WS.x,1.)));return mix(I,textureLod(T,tuv(p),log2(max(px*n/uGr.x,1.))),winW(p));}`).replace('MAPF(nTx,tNormal,iNormal)', 'MAPF(nTx,tNormal,vec4(.5,.5,0.,0.))').replace('MAPF(lTex,tLight,iLight)', 'MAPF(lTex,tLight,vec4(0.,1.,0.,0.))').replace('MAPF(mTex,tMats,iMats)', 'MAPF(mTex,tMats,vec4(0.,.55,.15,0.))').replace(/float hTex\(vec2 p\)\{[^\n]*/, 'float hTex(vec2 p){return -99.;}');
+const LEAN = s => s.replace(/#define MAPF[^\n]*/, `#define MAPF(N,T,I) vec4 N(vec2 p,float px){float n=float(textureSize(T,0).x);if(uMO.z<.5)return textureLod(T,wuv(p),log2(max(px*n/WS.x,1.)));return mix(I,textureLod(T,tuv(p),log2(max(px*n/uGr.x,1.))),winW(p));}`).replace('MAPF(nTx,tNormal,iNormal)', 'MAPF(nTx,tNormal,vec4(.5,.5,0.,0.))').replace('MAPF(lTex,tLight,iLight)', 'MAPF(lTex,tLight,vec4(0.,1.,0.,0.))').replace('MAPF(mTex,tMats,iMats)', 'MAPF(mTex,tMats,vec4(0.,.55,.15,0.))').replace(/float hTex\(vec2 p\)\{[^\n]*/, 'float hTex(vec2 p){return 9e3;}' /* the ground is never above itself: a low figure here lit it as if it hung in the air, with no shadow */);
 // and the plainest of all, should everything else fail: rock, heath and shade, no maps
 const FS3 = COMMON + /* glsl */`
 in vec3 vW; out vec4 o; uniform float uClip; void main(){ if(vW.y<-1.6||vW.y<uClip)discard; vec3 V=uCam-vW;float d=length(V);V/=d;vec3 n=normalize(cross(dFdx(vW),dFdy(vW)));if(n.y<0.)n=-n;
