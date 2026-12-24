@@ -24,7 +24,7 @@ void main(){
 const VS1 = /* glsl */`precision highp float;
 uniform mat4 projectionMatrix,viewMatrix; uniform vec3 uCam; uniform float uTF,uDet,uHalf,uNr; uniform vec4 uOrg; uniform vec3 uFine; in vec2 position; in vec4 aY; out vec3 vW;
 void main(){ float s=uOrg.z; vec2 w=uOrg.xy+position*s; vec2 d=abs(w-uCam.xz)/(uHalf*s); float a=clamp((max(d.x,d.y)-.70)/.20,0.,1.); w-=fract(position*.5)*2.*s*a;
-  vec3 q=vec3(w.x,mix(aY.x,aY.y,a),w.y); q.y+=aY.z*(1.-a)*(1.-uNr*.92*smoothstep(48.,9.,length(w-uCam.xz)));
+  vec3 q=vec3(w.x,mix(aY.x+aY.z*(1.-uNr*.92*smoothstep(48.,9.,length(w-uCam.xz))),aY.y,a),w.y);
   vec2 f=abs(w-uFine.xy); if(uFine.z>0.&&max(f.x,f.y)<uFine.z-s*.6)q.y-=2.5+s*.8;
   float far=length(w-uCam.xz); q.y+=uDet*aY.w*smoothstep(uTF*.62,uTF*.98,far); q.y-=far*far*3.2e-7; vW=q; gl_Position=projectionMatrix*viewMatrix*vec4(q,1.); }`;
 const FS = COMMON + DET + /* glsl */`
@@ -95,7 +95,7 @@ export class Terrain {
   constructor(q) { this.mode = 0;
     this.group = new THREE.Group(); this.lv = []; const N = q.grid, h = N / 2; this.N = N; this.s0 = q.s0;
     const mk = hole => { const P = [], I = [], id = new Map(), v = (x, z) => { const k = x * 4096 + z; let i = id.get(k); if (i === undefined) { i = P.length / 2; P.push(x, z); id.set(k, i); } return i; };
-      for (let z = -h; z < h; z++) for (let x = -h; x < h; x++) { if (hole && x >= -h / 2 + 1 && x < h / 2 - 1 && z >= -h / 2 + 1 && z < h / 2 - 1) continue; const a = v(x, z), b = v(x + 1, z), c = v(x, z + 1), d = v(x + 1, z + 1); if ((x + z) & 1) I.push(a, c, b, b, c, d); else I.push(a, c, d, a, d, b); }
+      for (let z = -h; z < h; z++) for (let x = -h; x < h; x++) { if (hole && x >= -h / 2 + 2 && x < h / 2 - 2 && z >= -h / 2 + 2 && z < h / 2 - 2) continue; const a = v(x, z), b = v(x + 1, z), c = v(x, z + 1), d = v(x + 1, z + 1); if ((x + z) & 1) I.push(a, c, b, b, c, d); else I.push(a, c, d, a, d, b); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 2)); g.setIndex(I); return g; };
     const g0 = mk(false), g1 = mk(true); this.g0 = g0; this.g1 = g1; g0.boundingSphere = g1.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
     this.shared = { tRock: { value: null }, tRockN: { value: null }, tHeath: { value: null }, uQ: { value: q.level }, uHalf: { value: h }, uClip: { value: -99 } };
