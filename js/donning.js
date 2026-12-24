@@ -1,12 +1,13 @@
 // The big swell: a patch of open sea with long, steep waves to jump. The same sum of three trochoids runs here
 // (for hulls and buoys) and in the water shader (for what you see).
-export const SEA = { x: 1400, z: 625, R: 305, h: 0, max: 2.25 }; // h: half height of the largest waves, metres
+export const SEA = { x: 1400, z: 625, R: 305, h: 0, max: 2.25, gale: 0, ex: null, amp: 1 }; // h: half height of the largest waves, metres. In a gale they run everywhere that lies open to the sea
 const A0 = -.62, W = [[0, 47, .50, 0], [.21, 38, .28, 1.7], [-.27, 61, .22, 4.1]].map(([a, L, m, ph]) => { const k = 6.283185 / L; return { x: Math.cos(A0 + a), z: Math.sin(A0 + a), k, w: Math.sqrt(9.81 * k), a: m, ph }; });
 export const DIR = [W[0].x, W[0].z]; // the way they run
 const Q = .82, sm = t => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); };
-export const env = (x, z) => sm((1 - Math.hypot(x - SEA.x, z - SEA.z) / SEA.R) / .5);
-export function swell(x, z, t, o) { // where the water that rests at x,z is now
-  o[0] = o[1] = o[2] = 0; const E = env(x, z) * SEA.h; if (E < .003) return o; const p = x - SEA.x, q = z - SEA.z; for (const w of W) { const f = (w.x * p + w.z * q) * w.k - w.w * t + w.ph, s = Math.sin(f) * w.a * E * Q; o[1] += Math.cos(f) * w.a * E; o[0] -= w.x * s; o[2] -= w.z * s; } return o; }
+const open = q => sm((q - .30) / .26);
+export const env = (x, z) => SEA.gale ? open(SEA.ex(x, z) / SEA.amp) : sm((1 - Math.hypot(x - SEA.x, z - SEA.z) / SEA.R) / .5);
+export function swell(x, z, t, o, amp) { // where the water that rests at x,z is now
+  o[0] = o[1] = o[2] = 0; const E = (SEA.gale && amp !== undefined ? open(amp / SEA.amp) : env(x, z)) * SEA.h; if (E < .003) return o; const p = x - SEA.x, q = z - SEA.z; for (const w of W) { const f = (w.x * p + w.z * q) * w.k - w.w * t + w.ph, s = Math.sin(f) * w.a * E * Q; o[1] += Math.cos(f) * w.a * E; o[0] -= w.x * s; o[2] -= w.z * s; } return o; }
 /* The wake of the ferry: a V of steep waves that spreads from the bow and follows her, and rollers right behind. Made
    shorter and steeper than the real thing, so there is something to jump. */
 export const WAKE = { on: false, k: 0, x: 0, z: 0, fx: 0, fz: 1, A: 0, L: 100, B: 13 }, KW = 6.283185 / 27, KR = 6.283185 / 44;
@@ -14,7 +15,7 @@ export function wake(x, z) { if (!WAKE.on) return 0; const K = WAKE.k || 1 /* a 
 const f = v => v.toFixed(6);
 export const SWELL_GLSL = `
 uniform vec4 uSw,uWk,uWl;
-vec3 swell(vec2 p,out vec3 g){g=vec3(0.);if(uSw.w<.003)return vec3(0.);vec2 q=p-uSw.xy;float r=1.-length(q)/uSw.z;if(r<=0.)return vec3(0.);float E=smoothstep(0.,.5,r)*uSw.w,J=1.,s,c;vec3 o=vec3(0.);vec2 D;
+vec3 swell(vec2 p,float A,out vec3 g){g=vec3(0.);if(uSw.w<.003)return vec3(0.);vec2 q=p-uSw.xy;float r=uSw.z<0.?smoothstep(.30,.56,A/uAmp)*.5:1.-length(q)/uSw.z;if(r<=0.)return vec3(0.);float E=(uSw.z<0.?r*2.:smoothstep(0.,.5,r))*uSw.w,J=1.,s,c;vec3 o=vec3(0.);vec2 D;
 ${W.map(w => `D=vec2(${f(w.x)},${f(w.z)});{float a=dot(D,q)*${f(w.k)}-${f(w.w)}*uTime+${f(w.ph)};s=sin(a)*${f(w.a)}*E;c=cos(a)*${f(w.a)}*E;}o+=vec3(-D.x*s*${Q},c,-D.y*s*${Q});g.xy-=D*s*${f(w.k)};J-=c*${f(w.k)}*${Q};g.z+=c;`).join('\n')}
 g.xy/=max(J,.3);g.z=clamp(g.z/max(uSw.w,.4),-1.,1.);return o;}
 float wake(vec2 p,out vec3 g){g=vec3(0.);if(uWl.x<.01)return 0.;float K=uWl.w>0.?uWl.w:1.,hl=uWl.y/K;vec2 d=(p-uWk.xy)/K,F=uWk.zw;float a=hl-dot(d,F);if(a<0.||a>1000.)return 0.;float c=d.y*F.x-d.x*F.y,b=abs(c),u=b-uWl.z/K-.30*a+14.;if(u>60.||b>330.)return 0.;

@@ -87,7 +87,7 @@ export class Waves {
     return out;
   }
   height(x, z, t, amp) { return WAKE.on ? this.height0(x, z, t, amp) + wake(x, z) * (WAKE.k ? 1 : Math.min(1, amp * 2.4)) : this.height0(x, z, t, amp); }
-  height0(x, z, t, amp) { const o = this._o || (this._o = [0, 0, 0]); if (SEA.h > .01 && SEA.on && Math.hypot(x - SEA.x, z - SEA.z) < SEA.R) { const s = this._s || (this._s = [0, 0, 0]); let px = x, pz = z; for (let i = 0; i < 4; i++) { this.part(px, pz, t, o); swell(px, pz, t, s); px = x - o[0] * amp - s[0]; pz = z - o[2] * amp - s[2]; } this.part(px, pz, t, o); swell(px, pz, t, s); return o[1] * amp + s[1]; } let px = x, pz = z; for (let i = 0; i < 3; i++) { this.part(px, pz, t, o); px = x - o[0] * amp; pz = z - o[2] * amp; } this.part(px, pz, t, o); return o[1] * amp; }
+  height0(x, z, t, amp) { const o = this._o || (this._o = [0, 0, 0]); if (SEA.h > .01 && SEA.on && (SEA.gale ? amp / SEA.amp > .30 : Math.hypot(x - SEA.x, z - SEA.z) < SEA.R)) { const s = this._s || (this._s = [0, 0, 0]); let px = x, pz = z; for (let i = 0; i < 4; i++) { this.part(px, pz, t, o); swell(px, pz, t, s, amp); px = x - o[0] * amp - s[0]; pz = z - o[2] * amp - s[2]; } this.part(px, pz, t, o); swell(px, pz, t, s, amp); return o[1] * amp + s[1]; } let px = x, pz = z; for (let i = 0; i < 3; i++) { this.part(px, pz, t, o); px = x - o[0] * amp; pz = z - o[2] * amp; } this.part(px, pz, t, o); return o[1] * amp; }
 }
 export const WAVE_GLSL = SWELL_GLSL + /* glsl */`
 uniform sampler2DArray tD0,tD1,tS0,tS1,tS2; uniform float uMss0,uMss1,uMss2,uDs0,uDs1;

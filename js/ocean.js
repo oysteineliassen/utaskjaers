@@ -8,7 +8,7 @@ void main(){
   vec2 p=uCam.xz+d*r-vec2(-uYaw.y,uYaw.x)*-0.; float sp=max(r*uRatio*uWide,.05); float A=seaAmp(p);
   vec3 o=(arr(tD0,p/LL.x,16.,64.,log2(max(sp/1.46,1.))).xyz*2.-1.)*uDs0*A; float f1=1.-smoothstep(40.,130.,r);
   if(f1>0.)o+=(arr(tD1,p/LL.y,6.,64.,log2(max(sp/.242,1.))).xyz*2.-1.)*uDs1*min(A*1.2,1.)*f1;
-  {vec3 sg;o+=swell(p,sg);o.y+=wake(p,sg)*(uWl.w>0.?1.:min(1.,A*2.4));}
+  {vec3 sg;o+=swell(p,A,sg);o.y+=wake(p,sg)*(uWl.w>0.?1.:min(1.,A*2.4));}
   float far=length(p-uCam.xz); vec3 w=vec3(p.x+o.x,o.y-far*far*3.2e-7,p.y+o.z);
   vP=p;vW=w;vA=A;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
 }`;
@@ -22,7 +22,7 @@ void main(){
   float A=vA, a1=min(A*1.25+.18,1.15), gust=.72+.56*texture(tFoam,vP*.0011+uTime*.0012).b, a2=(.45+.75*min(A*1.3,1.))*gust;
   vec4 s0=arrg(tS0,vP/187.,16.,64.),s1=arrg(tS1,vP/31.,6.,64.),s2=arrg(tS2,vP/5.3,2.,48.);
   vec2 S=(s0.xy-.502)*1.4*A+(s1.xy-.502)*2.2*a1+(s2.xy-.502)*2.2*a2;
-  vec3 sW;swell(vP,sW);S+=sW.xy;vec3 wK;wake(vP,wK);wK*=uWl.w>0.?1.:min(1.,vA*2.4);S+=wK.xy;
+  vec3 sW;swell(vP,vA,sW);S+=sW.xy;vec3 wK;wake(vP,wK);wK*=uWl.w>0.?1.:min(1.,vA*2.4);S+=wK.xy;
   // slope variance that the mip levels average away comes back as roughness
   float var=uMss0*A*A*(1.-exp2(-l0*.9))+uMss1*a1*a1*(1.-exp2(-l1*.8))+uMss2*a2*a2*(1.-exp2(-l2*.7))+.0030*a2;
   // rain rings
@@ -65,7 +65,7 @@ void main(){
   vec3 c=body*(1.-F)+sk*F+uSunCol*spec*vis*step(0.,uSunDir.y)*max(dot(n,uSunDir),0.)*1.6;
   // foam: whitecaps, shore wash and wakes
   vec3 f1=texture(tFoam,vP*.115+S*.05).rgb,f2=texture(tFoam,vP*.031-uTime*.004).rgb,f3=texture(tFoam,vP*.43+S*.08).rgb;
-  float cap=smoothstep(.62,1.05,s0.a*A*1.10+s1.a*.42*a1-.16+(f2.b-.5)*.55)*smoothstep(.30,.75,A);
+  float cap=smoothstep(.62,1.05,s0.a*A*1.10+s1.a*.42*a1-.16+max(uStorm-1.,0.)*1.0+(f2.b-.5)*.55)*smoothstep(.30,.75,A);
   float wash=sin(uTime*.9-depth*3.2+f2.b*7.)*.5+.5; float shore=smoothstep(1.5+A*1.7,.05,depth+(f2.b-.5)*1.2)*(.40+.6*wash)*smoothstep(.02,.3,A+.12)+smoothstep(.30,.0,depth)*.45;
   shore*=mix(1.,(.30+.70*smoothstep(.16,.42,A))*.55,uDet); shore=max(shore,sat(br.x*1.9)+br.z*.62);
   float am=sat(cap*.85+shore*.95+smoothstep(.34,.95,wK.z+(f2.b-.5)*.5+(f1.r-.5)*.3)*.75+smoothstep(.50,.98,sW.z+(f2.b-.5)*.55+(f1.r-.5)*.25)*smoothstep(.5,1.4,uSw.w)*.80); float lace=f1.r*.62+f3.r*.42+f2.r*.12;
