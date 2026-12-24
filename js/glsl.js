@@ -52,7 +52,7 @@ vec3 shade(vec3 alb,vec3 n,vec3 v,float rough,float met,float ao,float vis){
   vec3 dif=alb*(1.-met)*.31831;
   vec3 c=dif*(irr(n)*ao+uSunCol*nl*vis);
   c+=F*min(ggx(nh,a)*G,60.)*nl*vis*uSunCol;
-  vec3 r=reflect(-v,n);float dn=sat(-r.y*1.5);r.y=abs(r.y);vec3 Fe=f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-nv,5.);
+  vec3 r=reflect(-v,n);float dn=sat(-r.y*3.6);r.y=abs(r.y);vec3 Fe=f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-nv,5.);
   vec3 env=sky(normalize(r),rough*7.5);env=mix(env,uSH[0]*.22,dn);
   return c+env*Fe*ao*mix(1.,.55,rough);}
 // the road map: signed distance to the edge of road and of path, and how gravelly it is

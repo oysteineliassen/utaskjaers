@@ -24,7 +24,7 @@ import { Float, drift, drop as sink, calm, HALF } from './flyt.js';
 import { BERTH } from './oksoy.js';
 import { pic } from './ruter.js';
 import { Guard, Eye } from './vakt.js';
-const VER = 22; // goes up with every update
+const VER = 23; // goes up with every update
 import { WAKE } from './donning.js';
 import { PLACES, PAULEN, FLEKK, PORTAL, PORTALS, PROUTES, STARTS, RACES, ROUTES, MARKS } from './places.js';
 const $ = s => document.querySelector(s), clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, D = Math.PI / 180;
@@ -150,7 +150,7 @@ function dress(kind, rig) { // what a craft looks like from outside
   if (kind === 'jet' && !out.jet) { out.jet = new THREE.Group(); out.jet.add(M(jetOut())); e.scene.add(out.jet); }
   if (kind === 'bat' && !out.bat) { out.bat = new THREE.Group(); out.bat.add(M(outside(rig)), M(pilot('bat'))); e.scene.add(out.bat); }
   if (kind === 'fly' && !out.fly) { out.fly = new THREE.Group(); out.wing = new THREE.Group(); out.wing.add(M(wing())); out.man = new THREE.Group(); out.man.add(M(pilot('fly'))); out.legs = M(pilot('legs')); out.run = [1, -1].map(s => { const m = M(pilot('leg')); m.position.set(s * .11, -.14, .04); out.man.add(m); return m; }); out.man.add(out.legs); out.prop = M(prop()); out.prop.position.set(0, .14, .42); out.man.add(out.prop); out.fly.add(out.wing, out.man); e.scene.add(out.fly); }
-  if (kind === 'bil' && !out.bil) { out.bil = new THREE.Group(); out.car = M(carGeo(MINE, true)); out.bil.add(out.car); out.whl = [[-.828, -1.3], [.828, -1.3], [-.828, 1.3], [.828, 1.3]].map(([x, z]) => { const g = new Geo(); wheel(g, 0, 0, 0, Math.sign(x)); const m = M(g); m.position.set(x, .318, z); m.rotation.order = 'YXZ'; out.bil.add(m); return m; }); e.scene.add(out.bil); }
+  if (kind === 'bil' && !out.bil) { out.bil = new THREE.Group(); out.car = M(carGeo(MINE, true, true)); out.bil.add(out.car); out.whl = [[-.828, -1.3], [.828, -1.3], [-.828, 1.3], [.828, 1.3]].map(([x, z]) => { const g = new Geo(); wheel(g, 0, 0, 0, Math.sign(x)); const m = M(g); m.position.set(x, .318, z); m.rotation.order = 'YXZ'; out.bil.add(m); return m; }); e.scene.add(out.bil); }
   if (kind === 'mc' && !out.mc) { out.mc = new THREE.Group(); const c = new Geo(), f = new Geo(); chassis(c); fork(f); bars(f); const st = out.mst = new THREE.Group(), pv = new THREE.Group(); st.position.set(0, .985, -.46); pv.position.set(0, -.985, .46); st.add(pv); pv.add(M(f)); out.mf = M(mcWheel(true)); out.mb = M(mcWheel(true)); out.mf.position.set(0, .345, -.765); out.mb.position.set(0, .345, .70); pv.add(out.mf); out.mr = M(rider()); out.shift = shift(out.mr); { const L = limbs(), two = g => [M(g), M(g)]; out.lim = { torso: M(L.torso), head: M(L.head), arm: two(L.arm), fore: two(L.fore), thigh: two(L.thigh), shin: two(L.shin) }; out.rag = new THREE.Group(); out.rag.add(...Object.values(out.lim).flat()); out.rag.visible = false; e.scene.add(out.rag); } out.mc.add(M(c), st, out.mb, out.mr); e.scene.add(out.mc); }
 }
 function choose(kind) { if (rom?.k) rom.leave(); // hull or wing, its cockpit and what it looks like from outside

@@ -1,9 +1,10 @@
 // The car: how it drives, what it looks like, and the driver's seat.
 import * as THREE from 'three';
 import { Geo } from './objects.js';
-import { rbox, tube, close } from './rigs.js';
+import { rbox, tube, close, finer } from './rigs.js';
 import { U } from './glsl.js';
 import { Body, CARB } from './crash.js';
+import { skall } from './bater.js';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, D = Math.PI / 180, WB = 2.6, TR = 1.54, LOCK = .60, BANG = 6.2; // m/s straight in: above this the car lets go
 /* ---- driving ---- */
 export class Car {
@@ -63,26 +64,25 @@ export class Car {
 }
 /* ---- the body, lofted from cross-sections. Origin on the ground midway between the axles, front toward -z ---- */
 const DARK = [.055, .058, .064], TYRE = [.045, .045, .048], RIM = [.62, .63, .65];
-//            z     half  low   belt  top   half of roof
-const ST = [[-2.07, .56, .30, .60, .60, .50], [-2.03, .70, .23, .68, .685, .60], [-1.88, .815, .20, .775, .79, .66], [-1.55, .875, .19, .85, .875, .69], [-1.15, .895, .19, .905, .94, .70], [-.93, .90, .19, .925, .975, .69], [-.50, .90, .19, .94, 1.27, .635], [-.12, .90, .19, .945, 1.475, .59], [.40, .90, .19, .95, 1.535, .585], [1.05, .90, .19, .96, 1.515, .575], [1.55, .885, .20, .97, 1.44, .555], [1.90, .85, .22, .965, 1.13, .60], [2.03, .80, .26, .93, .985, .62], [2.10, .70, .32, .86, .87, .58]];
 export const PAINT = [[.90, .905, .90], [.90, .905, .90], [.30, .315, .33], [.055, .057, .062], [.60, .62, .64], [.42, .05, .055], [.10, .19, .33], [.15, .17, .18]];
 export const MINE = [.56, .13, .05];
-export function carGeo(paint, hi) {
-  const g = new Geo(), n = hi ? 44 : 15, at = t => { const f = t * (ST.length - 1), i = Math.min(ST.length - 2, f | 0), u = f - i, a = ST[Math.max(0, i - 1)], b = ST[i], c = ST[i + 1], d = ST[Math.min(ST.length - 1, i + 2)]; return b.map((q, k) => k === 0 ? q + (c[0] - q) * u : .5 * (2 * q + (c[k] - a[k]) * u + (2 * a[k] - 5 * q + 4 * c[k] - d[k]) * u * u + (3 * q - a[k] - 3 * c[k] + d[k]) * u * u * u)); };
-  const sec = q => { const [z, w, lo, be, top, tw] = q, gh = top - be > .10 ? 1 : 0, y5 = gh ? top - .055 : be + (top - be) * .5, w5 = gh ? tw + .035 : w * .985 - (w - tw) * .45; return [[w * .90, lo], [w * .985, lo + .11], [w, lo + (be - lo) * .55], [w * .975, be], [w5, y5], [tw * .93, top], [0, top + .018]].map(p => [p[0], p[1], z]); };
-  const Q = Array.from({ length: n + 1 }, (_, i) => at(i / n)), P = Q.map(sec), GL = [.025, .032, .038]; const v0 = 0;
-  for (const s of [1, -1]) { const M = p => [p[0] * s, p[1], p[2]], F = (a, b, c, d, col, id) => s > 0 ? g.quad(M(a), M(b), M(c), M(d), col, id) : g.quad(M(b), M(a), M(d), M(c), col, id);
-    for (let i = 0; i < n; i++) { const zc = (Q[i][0] + Q[i + 1][0]) / 2, gh = (Q[i][4] - Q[i][3] + Q[i + 1][4] - Q[i + 1][3]) / 2; for (let j = 0; j < 6; j++) { let col = paint, id = 12; if (j === 0) { col = DARK; id = 0; } if (j === 3 && gh > .13 && zc > -.78 && zc < 1.62) { col = GL; id = 13; } if (j >= 4 && (zc > -.93 && zc < -.15 || zc > 1.52 && zc < 1.93)) { if (j === 5 || hi) { col = GL; id = 13; } } F(P[i + 1][j], P[i][j], P[i][j + 1], P[i + 1][j + 1], col, id); } }
-    for (const [i, f] of [[0, 1], [n, -1]]) { const c = P[i]; for (let j = 0; j < 6; j++) { const a = c[j], b = c[j + 1], o = [0, a[1], a[2]], q = [0, b[1], b[2]]; f * s > 0 ? g.quad(M(o), M(a), M(b), M(q), j ? paint : DARK, j ? 12 : 0) : g.quad(M(a), M(o), M(q), M(b), j ? paint : DARK, j ? 12 : 0); } } }
-  g.quad([-.8, .20, -1.9], [.8, .20, -1.9], [.8, .20, 1.95], [-.8, .20, 1.95], [.02, .02, .02], 0); g.smooth(v0, .55);
+// The body is laid up in rings from the sill to the shoulder, the cabin in rings from the shoulder to the roof.
+// own: your own car, whose wheels turn and are drawn for themselves. type: 0 hatchback, 1 estate, 2 saloon
+export function carGeo(paint, hi, own = false, type = 0) {
+  const g = new Geo(), GL = [.022, .027, .032], sm = t => { t = t < 0 ? 0 : t > 1 ? 1 : t; return t * t * (3 - 2 * t); }, up = type === 1 ? .05 : 0, top = z => .735 + .20 * sm((z + 2.16) / 1.2) + .035 * sm((z + .9) / 2.6) - (type === 2 ? .05 * sm((z - 1.3) / .7) : 0) + up * .4, n = hi ? 7 : 2, B = (y, w, a, b, f, r, c, id = 12) => ({ y, w, a, b, f, r, k: .10, c, id });
+  g.at(0, 0, 0); skall(g, [B(.19, .79, -1.90, 1.92, .42, .36, DARK, 0), B(.25, .86, -2.03, 2.04, .48, .42, DARK, 0), B(.33, .885, -2.09, 2.09, .52, .44, paint), B(.50, .902, -2.12, 2.12, .54, .45, paint), B(z => Math.min(.69, top(z) - .075), .905, -2.11, 2.115, .54, .45, paint), B(z => top(z) - .035, .888, -2.06, 2.09, .53, .44, paint), B(z => top(z) - .008, .845, -1.98, 2.05, .50, .42, paint), B(z => top(z), .79, -1.88, 1.99, .46, .38, paint)], { n, m: hi ? 12 : 5, crown: .022, cut: .4 });
+  const T = [[1.86, 1.66, 1.38, 1.26], [2.02, 1.93, 1.80, 1.70], [1.58, 1.34, 1.02, .90]][type], P = w => (s, z, x) => s === 1 ? x > w - .035 ? paint : GL : s > 1 && s < 1.7 ? paint : s === 3 || s > 2.3 && s < 3 ? paint : GL, I = w => { const f = P(w); return (s, z, x) => f(s, z, x) === GL ? 13 : 12; }, R = (y, w, a, b, f, r, c, id) => ({ y, w, a, b, f, r, k: .13, c, id }), zc = [1.18, 1.62, .98][type];
+  skall(g, [R(z => top(z) - .03, .825, -1.06, T[0], .15, .20, paint, 12), R(z => top(z) + .025, .812, -1.00, T[0] - .03, .15, .20, P(.812), I(.812)), R(1.22 + up, .728, -.55, T[1], .14, .19, P(.728), I(.728)), R(1.425 + up, .632, -.20, T[2], .13, .18, paint, 12), R(1.472 + up, .580, -.09, T[3], .13, .18, paint, 12)], { n: hi ? 5 : 2, sp: hi ? [.09, .2, .3, .4, .5, .6, .7, .8, .90] : [.09, .36, .63, .90], crown: .035, cut: .55 });
   for (const s of [1, -1]) {
-    for (const z of [-1.30, 1.30]) { tube(g, hi ? [[s * .60, .33, z], [s * .8985, .33, z], [s * .9035, .33, z], [s * .904, .33, z]] : [[s * .90, .33, z], [s * .904, .33, z]], hi ? [.375, .375, .365, .001] : [.375, .001], [.018, .018, .019], 0, hi ? 22 : 11); if (!hi) wheel(g, s * .828, .318, z, s, false); }
-    // lamps, plates, mirrors, handles and door gaps
-    if (!hi) { g.box(s * .555, .60, -2.03, .26, .06, .07, [.92, .95, 1.], 14, s * .2); g.box(s * .60, .78, 2.065, .26, .075, .07, [.85, .035, .03], 14, -s * .22); g.box(s * .985, .94, -.60, .19, .12, .10, DARK, 0); continue; }
-    rbox(g, s * .555, .628, -2.028, .27, .060, .085, .02, [.92, .95, 1.], 14, 0, -s * .20); rbox(g, s * .60, .815, 2.065, .26, .075, .07, .02, [.85, .035, .03], 14, 0, s * .22); rbox(g, s * .985, 1.0, -.60, .19, .125, .10, .04, hi ? paint : DARK, 12);
-    if (hi) { for (const z of [-.80, .34, 1.16]) g.box(s * .902, .34, z, .008, .60, .010, [.03, .03, .032], 0); for (const z of [.18, 1.02]) rbox(g, s * .915, .84, z, .02, .025, .17, .008, paint, 12); g.box(s * .60, 1.545, .42, .03, .03, 1.5, DARK, 0); rbox(g, s * .56, .40, -2.02, .20, .10, .06, .02, DARK, 0, 0, -s * .4); }
+    for (const z of [-1.30, 1.30]) { tube(g, hi ? [[s * .60, .33, z], [s * .9055, .33, z], [s * .9095, .33, z], [s * .910, .33, z]] : [[s * .905, .33, z], [s * .910, .33, z]], hi ? [.37, .37, .362, .001] : [.372, .001], [.018, .018, .019], 0, hi ? 28 : 12); if (hi) { const A = Array.from({ length: 15 }, (_, i) => { const a = -.18 + i / 14 * 3.50; return [s * .897, .33 + Math.sin(a) * .385, z + Math.cos(a) * .385]; }); tube(g, A, .021, paint, 12, 6); } if (!own) wheel(g, s * .828, .318, z, s, hi); }
+    // lamps wrapped round the corners, mirrors, handles and door gaps
+    const F = (a, y, o) => { const t = a * Math.PI / 180, x = .365 + .54 * Math.sin(t); return [s * (x + o * Math.sin(t)), y, -2.115 + .54 - .54 * Math.cos(t) - o * Math.cos(t) + .10 * (x / .905) ** 2]; }, Q = (a, y, o) => { const t = a * Math.PI / 180; return [s * (.453 + .45 * Math.sin(t) + o * Math.sin(t)), y, 2.105 - .45 + .45 * Math.cos(t) + o * Math.cos(t)]; };
+    if (!hi) { tube(g, [F(2, .625, -.01), F(34, .645, -.01), F(62, .665, -.02)], [.03, .045, .02], [.92, .95, 1.], 14, 4); tube(g, [Q(6, .80, -.02), Q(40, .80, -.02), Q(66, .80, -.03)], [.03, .045, .03], [.80, .035, .03], 14, 4); g.box(s * .95, .93, -.66, .17, .12, .09, DARK, 0); continue; }
+    tube(g, [F(-14, .618, -.012), F(0, .622, -.008), F(20, .632, -.008), F(40, .645, -.010), F(58, .658, -.016), F(70, .668, -.028)], [.010, .030, .040, .044, .036, .010], [.06, .062, .066], 0, 10); tube(g, [F(-6, .628, .008), F(20, .640, .018), F(44, .654, .018), F(60, .664, .004)], [.008, .016, .016, .006], [.95, .97, 1.], 14, 8); tube(g, [Q(-16, .80, -.02), Q(6, .80, -.012), Q(32, .80, -.012), Q(56, .80, -.018), Q(72, .80, -.03)], [.012, .034, .040, .036, .010], [.62, .025, .022], 14, 10);
+    g.at(s * .972, 0, 0); skall(g, [{ y: .905, w: .062, a: -.70, b: -.60, f: .04, r: .03, c: DARK, id: 0 }, { y: .93, w: .092, a: -.725, b: -.59, f: .06, r: .03, c: paint, id: 12 }, { y: 1.02, w: .092, a: -.72, b: -.59, f: .06, r: .03, c: paint, id: 12 }, { y: 1.045, w: .07, a: -.70, b: -.60, f: .05, r: .03, c: paint, id: 12 }], { n: 4, m: 1, crown: .008 }); g.at(0, 0, 0);
+    for (const z of [-.86, .22, .88]) g.box(s * .9015, .36, z, .008, .50, .010, [.03, .03, .032], 0); for (const z of [.06, .74]) rbox(g, s * .910, .80, z, .026, .026, .17, .010, paint, 12); tube(g, [[s * .800, .995, -.82], [s * .806, 1.0, .2], [s * .803, 1.01, zc - .02]], .008, [.70, .71, .72], 7, 5); rbox(g, s * .60, .335, -2.02, .20, .09, .10, .03, DARK, 0, 0, -s * .5);
   }
-  g.box(0, .345, -2.075, .52, .11, .02, [.90, .90, .88], 0); g.box(0, .465, 2.105, .52, .11, .02, [.90, .90, .88], 0); if (hi) { rbox(g, 0, .40, -2.045, 1.0, .16, .05, .02, DARK, 0); rbox(g, 0, .30, 2.07, 1.2, .16, .07, .02, DARK, 0); g.box(0, .806, 2.068, .98, .018, .07, [.55, .02, .02], 14); }
+  g.box(0, .40, -2.112, .52, .11, .02, [.90, .90, .88], 0); g.box(0, type === 1 ? .60 : .52, 2.115, .52, .11, .02, [.90, .90, .88], 0); if (hi) { rbox(g, 0, .395, -2.085, 1.02, .17, .05, .02, DARK, 0); rbox(g, 0, .612, -2.095, .62, .055, .05, .02, DARK, 0); rbox(g, 0, .30, 2.07, 1.2, .13, .07, .02, DARK, 0); g.lathe(0, .60, -2.125, [[0, -.03], [.03, 0], [0, .03]], [.8, .81, .82], 7, 10); if (type === 1) for (const s of [1, -1]) tube(g, [[s * .60, 1.50, -.05], [s * .61, 1.555, .1], [s * .61, 1.555, 1.55], [s * .60, 1.50, 1.7]], .014, [.70, .71, .72], 7, 6); }
   return g;
 }
 export function wheel(g, x, y, z, s, hi = true) { const T = (p, r, c, id) => tube(g, p.map(u => [x + s * u, y, z]), r, c, id, hi ? 24 : 11); if (!hi) { T([-.10, .098, .1035], [.316, .316, .20], TYRE, 0); T([.096, .1045], [.215, .001], RIM, 7); return; } T([-.10, -.095, -.08, .08, .098, .104, .1045], [.20, .305, .318, .318, .305, .215, .205], TYRE, 0); T([.085, .0855, .10], [.001, .205, .213], RIM, 7); if (hi) for (let k = 0; k < 5; k++) { const a = k / 5 * 6.2832, P = (r, b) => [x + s * .088, y + Math.sin(a + b) * r, z + Math.cos(a + b) * r]; const q = [P(.075, -.34), P(.075, .34), P(.19, .40), P(.19, -.40)]; g.quad(...(s > 0 ? q.slice().reverse() : q), [.03, .03, .033], 0); } }
@@ -99,7 +99,7 @@ void main(){vec3 n=normalize(vN),V=normalize(vV);if(dot(n,V)<0.)n=-n;float f=.03
 /* ---- the driver's seat ---- */
 const SOFT = [.20, .205, .215], LIGHT = [.50, .49, .47], TRIM = [.095, .098, .105], ROOF = [.60, .595, .57], SEAT = [.24, .25, .265], POST = [.21, .213, .22];
 export function carRig(ck) {
-  const r = { g: new THREE.Group(), eye: new THREE.Vector3(-.37, 1.215, .13), y: 0, sh: 1.25, at: new THREE.Vector3(0, .95, -.15) }, g = new Geo(), X0 = -.37;
+  finer(true);   const r = { g: new THREE.Group(), eye: new THREE.Vector3(-.37, 1.215, .13), y: 0, sh: 1.25, at: new THREE.Vector3(0, .95, -.15) }, g = new Geo(), X0 = -.37;
   // dashboard
   rbox(g, 0, .845, -.74, 1.50, .15, .42, .055, SOFT, 0); rbox(g, 0, .905, -.99, 1.44, .035, .28, .012, TRIM, 3); rbox(g, 0, .80, -.515, 1.47, .10, .07, .028, LIGHT, 2); rbox(g, 0, .745, -.53, 1.47, .022, .06, .008, [.52, .30, .14], 5); rbox(g, 0, .63, -.58, 1.46, .22, .20, .05, TRIM, 5); rbox(g, X0, .925, -.75, .40, .04, .16, .018, SOFT, 3);
   rbox(g, X0, .975, -.590, .275, .115, .022, .010, [.03, .031, .034], 5, -.14); rbox(g, .05, .965, -.568, .318, .200, .022, .010, [.03, .031, .034], 5, -.10);
@@ -111,7 +111,7 @@ export function carRig(ck) {
     tube(g, [[s * .80, .91, -1.02], [s * .765, 1.08, -.76], [s * .69, 1.29, -.44], [s * .605, 1.435, -.20]], [.034, .025, .025, .032], POST, 2, 10); tube(g, [[s * .605, 1.435, -.20], [s * .60, 1.468, .15], [s * .595, 1.475, .70], [s * .585, 1.45, 1.30], [s * .56, 1.36, 1.62]], .034, ROOF, 2, 9); tube(g, [[s * .80, .94, .50], [s * .72, 1.22, .47], [s * .60, 1.46, .43]], [.05, .042, .045], TRIM, 5, 10); tube(g, [[s * .79, .94, 1.42], [s * .70, 1.20, 1.42], [s * .585, 1.45, 1.36]], [.07, .07, .06], ROOF, 2, 10); tube(g, [[s * .72, .95, 1.90], [s * .56, 1.36, 1.62]], .045, ROOF, 2, 10);
     g.box(s * .80, .945, -.80, .02, .13, .26, TRIM, 5); rbox(g, s * .37, 1.445, -.10, .40, .018, .17, .008, ROOF, 2, .12);
     // mirrors outside
-    rbox(g, s * 1.00, .995, -.585, .205, .135, .085, .04, MINE, 1, 0, s > 0 ? -.36 : .22); rbox(g, s * .885, .945, -.60, .10, .035, .05, .014, TRIM, 5); }
+    { const a = s > 0 ? -.36 : .22; rbox(g, s * 1.00, .995, -.592, .205, .138, .098, .042, MINE, 1, 0, a); rbox(g, s * 1.00 + Math.sin(a) * .036, .995, -.585 + Math.cos(a) * .036, .186, .120, .018, .008, TRIM, 5, -.05, a); } rbox(g, s * .885, .945, -.60, .10, .035, .05, .014, TRIM, 5); }
   rbox(g, 0, 1.492, .72, 1.22, .03, 1.92, .012, ROOF, 2); tube(g, [[-.605, 1.435, -.20], [0, 1.462, -.23], [.605, 1.435, -.20]], .030, ROOF, 2, 9); rbox(g, 0, 1.455, -.13, .16, .03, .12, .012, TRIM, 5); tube(g, [[0, 1.455, -.20], [0, 1.40, -.235]], .009, TRIM, 5, 7); rbox(g, 0, 1.352, -.245, .255, .078, .026, .012, [.03, .03, .033], 5);
   // seats
   for (const x of [X0, .37]) { rbox(g, x, .46, .30, .50, .17, .52, .07, SEAT, 2); rbox(g, x, .86, .66, .48, .66, .15, .065, SEAT, 2, .22); rbox(g, x, 1.27, .775, .27, .17, .09, .04, SEAT, 2, .15); for (const s of [1, -1]) rbox(g, x + s * .21, .84, .61, .08, .50, .12, .035, SEAT, 2, .22); } rbox(g, 0, .48, 1.10, 1.36, .17, .50, .07, SEAT, 2); rbox(g, 0, .84, 1.42, 1.34, .62, .15, .06, SEAT, 2, .24); for (const x of [-.40, .40]) rbox(g, x, 1.20, 1.54, .25, .14, .08, .035, SEAT, 2, .15); rbox(g, 0, .93, 1.72, 1.42, .03, .40, .012, TRIM, 5); g.box(0, .24, .3, 1.6, .02, 2.4, [.05, .05, .055], 2);
@@ -132,5 +132,5 @@ export function carRig(ck) {
   const Lh = ck.arm(r.g, -1), Rh = ck.arm(r.g, 1), eL = new THREE.Vector3(-.70, .72, .16), eR = new THREE.Vector3(-.06, .72, .16), v = new THREE.Vector3(), qx = new THREE.Quaternion(), qz = new THREE.Quaternion(), AZ = new THREE.Vector3(0, 0, 1), AX = new THREE.Vector3(1, 0, 0);
   r.pose = del => { w.rotation.z = -del * 3.4; const k = clamp(-del * 3.4, -1.15, 1.15); for (const [A, a0, e] of [[Lh, 158, eL], [Rh, 22, eR]]) { const a = a0 * D + k; v.set(Math.cos(a) * RR, Math.sin(a) * RR, 0).applyEuler(tilt.rotation).add(tilt.position); A.h.position.copy(v); qx.setFromAxisAngle(AX, -.44 + .22); qz.setFromAxisAngle(AZ, a - Math.PI / 2); A.h.quaternion.copy(qx).multiply(qz); A.place(e); } };
   r.wipe = (dt, rain) => { const u = r.wu; u.uRn.value += (rain - u.uRn.value) * Math.min(1, dt * .8); const per = rain > .55 ? 1.3 : rain > .12 ? 3.4 : 1e3; r.wt = (r.wt || 0) + dt; if (r.wt >= u.uPer.value) { r.wt = 0; u.uPer.value = per; } if (u.uPer.value > 100 && per < 100) { u.uPer.value = per; r.wt = 0; } u.uWp.value = r.wt; const th = r.wt < 1.3 && u.uPer.value < 100 ? .5 - .5 * Math.cos(r.wt * 4.84) : 0; r.wip.forEach(h => h.rotation.z = .05 + th * 1.62); };
-  r.pose(0); return r;
+  r.pose(0); finer(false); return r;
 }
