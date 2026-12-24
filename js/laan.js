@@ -10,7 +10,7 @@ const clamp = (x, a, b) => x < a ? a : x > b ? b : x, D = Math.PI / 180, key = (
 /* ---- how they drive. L length, b beam, m weight, vm top speed in m/s, sw how fast helm and throttle answer, dr draught, eng its sound ---- */
 const B = (k, L, b, m, vm, acc, turn, sw, dr, o = {}) => { const q = 5.6 / L, s = Math.sqrt(q), n = Math.min(1, vm / 16); return { kind: 'bat', lk: k, L, B: b, f: .34 * L, b: -.30 * L, s: .39 * b, lift: vm > 6 ? .15 : 0, vm, acc, turn, lean: vm > 12 ? .32 : .10, kp: 46 * q, cp: 8.5 * s, kr: 34 * q, cr: 6.5 * s, hump: vm > 12 ? .11 : .02, drift: 1.7 * s, brake: acc * .8, back: Math.min(2.6, vm * .4), rev: Math.min(3.4, acc * .7), res: clamp(acc / 6, .08, 1), sw, rad: b / 2, m, I: m * (L * L + b * b) / 10, dr, wall: 1, trim: vm > 6 ? 1 : .25,
   hull: [[.40 * L, .23 * b], [.18 * L, .45 * b], [-.11 * L, .52 * b], [-.375 * L, .50 * b]], touch: [[.48 * L, 0], [.286 * L, .386 * b], [.286 * L, -.386 * b], [-.05 * L, .5 * b], [-.05 * L, -.5 * b], [-.41 * L, .43 * b], [-.41 * L, -.43 * b]], fx: { x: .45 * b, y: .04, z: -.30 * L, r: .34 * L, b: .52 * L, w: .89 * b, n: .8 * n * n, sy: .05 }, ...o }; };
-const PB = {
+export const PB = {
   jolle: B('jolle', 4.5, 1.72, 340, 7.8, 3.2, .95, 6, .18, { eng: 'liten', lift: .08, hump: .14 }), open: B('open', 5.5, 2.15, 780, 16.5, 5.2, .80, 5, .26), rib: B('rib', 6.2, 2.5, 950, 22.6, 7.4, .86, 5.2, .26), cuddy: B('cuddy', 6.6, 2.4, 1400, 14.9, 4.2, .60, 4, .30),
   cruiser: B('cruiser', 9.6, 3.2, 4300, 14.4, 2.7, .42, 3, .42, { eng: 'diesel' }), snekke: B('snekke', 7, 2.35, 1950, 4.1, 1.1, .42, 2.6, .36, { eng: 'dunk' }), sjark: B('sjark', 10.4, 3.6, 8500, 5.1, .85, .32, 2.2, .50, { eng: 'dunk', trim: .2 }), skute: B('skute', 15, 4.6, 38000, 4.6, .50, .19, 1.6, .60, { eng: 'dunk', trim: .06 })
 };
@@ -18,8 +18,8 @@ export const NAVN = { jolle: 'jolla', open: 'skjærgårdsjeepen', rib: 'ribben',
 const BILER = ['bilen', 'stasjonsvogna', 'sedanen'], KRAFT = [1, .92, 1.18], navn = q => q.kind === 'bil' ? BILER[q.k % 3] : NAVN[q.k] + (q.mine ? /a$/.test(NAVN[q.k]) ? ' di' : ' din' : '');
 /* ---- whoever sits at the helm, seen from outside: hip, the two hands, sitting or standing ---- */
 const kule = (g, x, y, z, r, c) => g.lathe(x, y, z, [[0, -r], [r * .7, -r * .7], [r, 0], [r * .7, r * .7], [0, r]], c, 10, 12);
-function mann(H, L, R, st) {
-  const g = new Geo(), J = [.66, .10, .09], JE = [.115, .15, .215], SK = [.80, .60, .47], NV = [.07, .115, .21], P = (x, y, z) => [H[0] + x, H[1] + y, H[2] + z]; g.at(0, 0, 0); tube(g, [P(0, 0, 0), P(0, .28, -.02), P(0, .56, -.06), P(0, .66, -.07)], [.17, .16, .185, .07], J, 10, 14); kule(g, ...P(0, .87, -.10), .112, SK); g.lathe(...P(0, .90, -.09), [[.118, 0], [.112, .06], [.07, .11], [0, .125]], NV, 10, 14); rbox(g, ...P(0, .905, -.215), .15, .014, .11, .006, NV, 10);
+export function mann(H, L, R, st, J = [.66, .10, .09]) {
+  const g = new Geo(), JE = [.115, .15, .215], SK = [.80, .60, .47], NV = [.07, .115, .21], P = (x, y, z) => [H[0] + x, H[1] + y, H[2] + z]; g.at(0, 0, 0); tube(g, [P(0, 0, 0), P(0, .28, -.02), P(0, .56, -.06), P(0, .66, -.07)], [.17, .16, .185, .07], J, 10, 14); kule(g, ...P(0, .87, -.10), .112, SK); g.lathe(...P(0, .90, -.09), [[.118, 0], [.112, .06], [.07, .11], [0, .125]], NV, 10, 14); rbox(g, ...P(0, .905, -.215), .15, .014, .11, .006, NV, 10);
   for (const s of [1, -1]) { tube(g, st ? [P(s * .09, 0, 0), P(s * .11, -.42, -.02), P(s * .12, -.84, .02)] : [P(s * .11, -.02, -.07), P(s * .12, .02, -.42), P(s * .12, -.34, -.50)], [.09, .072, .055], JE, 10, 10); const h = s > 0 ? R : L, a = P(s * .19, .56, -.08), m = [(a[0] + h[0]) / 2 + s * .09, (a[1] + h[1]) / 2 - .10, (a[2] + h[2]) / 2 + .03]; tube(g, [a, m, h], [.06, .05, .04], J, 10, 9); kule(g, ...h, .045, [.06, .06, .065]); } return g; }
 /* ---- the boats' own models used again from the inside ---- */
 const BT = { 0: [.62, 0], 3: [.10, 1], 5: [.62, 6], 6: [.30, 5], 7: [.26, 4], 9: [.24, 1], 10: [.86, 2], 12: [.20, 1], 13: [.06, 1] };
