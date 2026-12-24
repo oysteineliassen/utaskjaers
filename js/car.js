@@ -43,7 +43,7 @@ export class Car {
   home(keep) { const r = this.e.roads.nearest(this.x, this.z, this.yaw, 3); this.reset(r[0], r[1], r[2], keep); }
   step(dt, inp) {
     if (this.body) return this.tumble(dt); const e = this.e, [fx, fz] = this.dir(), rx = -fz, rz = fx, wet = U.uWet.value; this.slam = 0; this.hit = 0; this.daze = Math.max(0, this.daze - dt);
-    let vf = this.vx * fx + this.vz * fz, vl = this.vx * rx + this.vz * rz; const sp = Math.abs(vf), s = e.roads.at(this.x, this.z), hard = Math.max(s[0], s[1]) > -.3, mu = (hard ? 1 - .22 * wet : .55 - .1 * wet); this.off += ((hard ? 0 : 1) - this.off) * (1 - Math.exp(-dt * 8));
+    let vf = this.vx * fx + this.vz * fz, vl = this.vx * rx + this.vz * rz; const sp = Math.abs(vf), s = e.roads.at(this.x, this.z), hard = Math.max(s[0], s[1]) > -.3, mu = (hard ? 1 - .22 * wet : .55 - .1 * wet) * (this.p.gr || 1); this.off += ((hard ? 0 : 1) - this.off) * (1 - Math.exp(-dt * 8));
     // steering lock shrinks with speed, so that full key steering is a firm bend and not a spin
     this.steer += (inp.steer - this.steer) * (1 - Math.exp(-dt * (Math.abs(inp.steer) < Math.abs(this.steer) ? 7 : 3.6))); const lock = Math.min(LOCK, Math.atan(8.4 * WB / Math.max(1, vf * vf))); this.del = this.steer * lock;
     const go = Math.max(0, inp.gas), st = Math.max(0, -inp.gas); let a = 0, brk = 0;
