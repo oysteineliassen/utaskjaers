@@ -1,0 +1,113 @@
+// Where things are. Positions in metres on the game's shortened chart (x east, z south).
+export const PLACES = [
+  { n: 'Fiskebrygga', s: 'Gravanekanalen', x: 3470, z: 485, r: 75 },
+  { n: 'Vestre havn', s: 'Kilden og Kunstsilo', x: 3430, z: 620, r: 110 },
+  { n: 'Østre havn', s: 'Christiansholm festning', x: 3640, z: 470, r: 120 },
+  { n: 'Odderøya fyr', s: 'Fyr fra 1874, slukket i 1984', x: 3600, z: 860, r: 95 },
+  { n: 'Dybingen', s: 'Holme sør for Odderøya', x: 3540, z: 955, r: 70 },
+  { n: 'Bragdøya', s: 'Byens friluftsøy', x: 3500, z: 1200, r: 190 },
+  { n: 'Østergapet', s: 'Hovedleia inn til Kristiansand', x: 4180, z: 1500, r: 230 },
+  { n: 'Randøya', s: 'Øyer og sund øst for leia', x: 5250, z: 1900, r: 330 },
+  { n: 'Grønningen fyr', s: 'Fl(2) WRG 10s  19m  12M', x: 5018, z: 2378, r: 150 },
+  { n: 'Oksøy fyr', s: 'Fl(2) W 45s  47m  17M', x: 4430, z: 2620, r: 210 },
+  { n: 'Flekkerøya', s: 'Øya i havgapet utenfor byen', x: 3420, z: 2560, r: 420 },
+  { n: 'Anstens fyr', s: 'Oc(2) WRG 8s  10m  5,5M', x: 3054, z: 3027, r: 110 },
+  { n: 'Vestergapet', s: 'Mellom Flekkerøya og fastlandet', x: 2900, z: 2120, r: 200 },
+  { n: 'Skagerrak', s: 'Neste land er Danmark', x: 3400, z: 3560, r: 330 },
+  { n: 'Ny-Hellesund', s: 'Uthavn mellom Monsøya, Helgøya og Kapelløya', x: 880, z: 3270, r: 250 },
+];
+// Paulen has its own full-size map (metres from its north-west corner)
+export const PAULEN = [
+  { n: 'Paulen', s: 'Bukta nordøst på Flekkerøya', x: 380, z: 600, r: 120 },
+  { n: 'Innerst i Paulen', s: 'Sjøboder og båtplasser', x: 195, z: 590, r: 52 },
+  { n: 'Krossamodden', s: 'Sørsiden av bukta', x: 290, z: 612, r: 42 },
+  { n: 'Svartodden', s: 'Brygger ved Steinviga', x: 372, z: 628, r: 44 },
+  { n: 'Høyemed', s: 'Skogkledd heng mot sjøen', x: 575, z: 700, r: 80 },
+  { n: 'Paulens Geiderøy', s: 'Gangbru fra land', x: 420, z: 480, r: 105 },
+  { n: 'Vasskjær', s: 'Hytta på skjæret', x: 640, z: 490, r: 70 },
+  { n: 'Suderholmen', s: 'Holmen utenfor bukta', x: 755, z: 640, r: 115 },
+  { n: 'Nesodden', s: 'Nordspissen', x: 205, z: 150, r: 105 },
+  { n: 'Lakseviga', s: 'Vestsiden av Nesodden', x: 70, z: 310, r: 70 },
+];
+// the rest of Flekkerøya, same metres
+export const FLEKK = [
+  { n: 'Mæbø', s: 'Havna midt på Flekkerøya', x: -330, z: 1690, r: 190 },
+  { n: 'Skålevik', s: 'Østsiden av øya', x: 150, z: 1130, r: 260 },
+  { n: 'Lindebø', s: 'Nordvest på Flekkerøya', x: -880, z: 540, r: 260 },
+  { n: 'Myra', s: 'Bebyggelsen midt på øya', x: -1010, z: 1215, r: 240 },
+  { n: 'Andås', s: 'Vestre Flekkerøya', x: -1900, z: 1390, r: 210 },
+  { n: 'Berge', s: 'Vest for Kjærskilen', x: -2360, z: 1930, r: 260 },
+  { n: 'Kjære', s: 'Innerst i Kjærskilen', x: -1750, z: 2300, r: 230 },
+  { n: 'Kjærskilen', s: 'Fjorden mellom Andås og Myra', x: -1540, z: 1390, r: 230 },
+  { n: 'Vardefjellet', s: 'Utsikt mot Skagerrak', x: -1200, z: 2300, r: 230 },
+  { n: 'Vestergapet', s: 'Tunnelen til fastlandet går under her', x: -2150, z: 420, r: 480 },
+  { n: 'Gammeløya', s: 'Holme i Vestergapet', x: -1763, z: 590, r: 120 },
+  { n: 'Fredriksholm', s: 'Gammel festning på holmen', x: -1823, z: -660, r: 130 },
+  { n: 'Kinn', s: 'Skjæret lengst i nordøst', x: 1125, z: -585, r: 160 },
+  { n: 'Store Risøya', s: 'Holme nord for Paulen', x: 390, z: -300, r: 150 },
+  { n: 'Lakseviga', s: 'Nordsiden av øya', x: -150, z: 90, r: 170 },
+  { n: 'Skudeholmen', s: 'Holme øst for Mæbø', x: 75, z: 1890, r: 140 },
+  { n: 'Ormsøya', s: 'Sørøst for Flekkerøya', x: -75, z: 2540, r: 190 },
+  { n: 'Langøya', s: 'Holmene mot øst', x: 562, z: 2490, r: 180 },
+  { n: 'Indre Lindøy', s: 'Ytterst mot sørøst', x: 210, z: 2790, r: 190 },
+  { n: 'Ytre Lindøy', s: 'Neste land er Danmark', x: -40, z: 3315, r: 210 },
+  { n: 'Anstens fyr', s: 'Oc(2) WRG 8s  10m  5,5M', x: -2533, z: 3446, r: 170 },
+  { n: 'Bergesneset', s: 'Sørvestspissen', x: -2640, z: 3090, r: 260 },
+  { n: 'Grønningane', s: 'Skjærgården mot Oksøy', x: 1425, z: 1815, r: 200 },
+  { n: 'Oksøy havn', s: 'Brygga under fyret', x: 2190, z: 1925, r: 70 },
+  { n: 'Oksøy fyr', s: 'Fl(2) W 45s  47m  17M', x: 2290, z: 1960, r: 430 },
+  { n: 'Grønningen fyr', s: 'Innseilinga til Kristiansand', x: 4400, z: 1180, r: 280 },
+  { n: 'Grønningen', s: 'Skjærene i øst', x: 4600, z: -330, r: 240 },
+  { n: 'Østergapet', s: 'Hovedleia inn til byen', x: 3500, z: 1100, r: 520 },
+  { n: 'Lamboskjærane', s: 'Sørøst for Oksøy', x: 2560, z: 2440, r: 130 },
+  { n: 'Oksøykalven', s: 'Neste stopp Hirtshals', x: 1750, z: 2850, r: 170 },
+  { n: 'Fugleskjærane', s: 'Nordvest for Oksøy', x: 1650, z: 1165, r: 170 },
+];
+export const PORTAL = { x: 3985, z: 2190 }; // where the big chart opens into the detailed one
+export const PORTALS = [{ ...PORTAL, n: 'Paulen', to: [905, 330, 248] }, { x: 4600, z: 2480, n: 'Oksøy', to: [2790, 1560, 232] }];
+export const PROUTES = [
+  { k: 'snekke', v: 2.6, p: [[470, 620], [560, 640], [690, 560], [700, 420], [560, 400], [540, 560]] },
+  { k: 'cuddy', v: 6, p: [[640, 640], [820, 480], [900, 300], [700, 250], [560, 300], [600, 430], [560, 610]] },
+  { k: 'sail', v: 2.8, p: [[860, 300], [900, 560], [880, 820], [830, 690], [850, 480]] },
+  { k: 'sjark', v: 4.4, p: [[-250, 1380], [-60, 1520], [120, 1700], [330, 1650], [560, 1560], [330, 1720], [100, 1790], [-120, 1640]] },
+  { k: 'sail', v: 3.4, p: [[1500, 700], [1900, 1400], [1650, 2400], [1300, 2900], [1200, 1500]] },
+  { k: 'rib', v: 10, p: [[-1900, 200], [-1400, 700], [-1500, 1150], [-1600, 900], [-2300, 700], [-2600, 200]] },
+  { k: 'ferry', v: 9, s: 1500, p: [[3500, -820], [3420, 300], [3300, 1300], [3180, 2300], [3300, 3300], [3500, 3950], [3760, 3950], [3700, 3000], [3600, 2100], [3640, 1200], [3760, 200], [3780, -820]] },
+  { k: 'sjark', v: 4.4, p: [[2900, 1300], [2780, 2050], [2620, 2560], [2150, 2620], [1900, 2350], [1880, 1900], [2020, 1330], [2450, 1180]] },
+  { k: 'sail', v: 3.3, p: [[4050, 700], [4180, 1500], [4600, 1750], [4640, 1000], [4300, 500]] },
+  { k: 'sail', v: 3.1, p: [[-2100, -500], [-1300, -550], [-500, -500], [-1200, -350]] },
+];
+export const STARTS = {
+  bua: { n: 'Sjøbua', x: 277, z: 612, yaw: 0, w: 'paulen', bua: 1, mx: 3880, mz: 2240, car: [329.6, 676.6, 157], mc: [326.6, 675.6, 143], fly: [286, 640, 0, 60] },
+  byen: { n: 'Byen', x: 3425, z: 690, yaw: 165 },
+  paulen: { n: 'Paulen', x: 452, z: 617, yaw: 283, w: 'paulen', mx: 3985, mz: 2190, fly: [905, 470, 262, 85], car: [118, 610, 200] },
+  flekk: { n: 'Flekkerøya', x: -310, z: 1330, yaw: 150, w: 'paulen', mx: 3380, mz: 2560, fly: [420, 1980, 292, 170], car: [-853, 1290, 170] },
+  tunnel: { n: 'Tunnelen', x: -1300, z: 1420, yaw: 130, w: 'paulen', only: 'land', car: [-1296, 1428, 130] },
+  andas: { n: 'Andås', x: -2100, z: 1380, yaw: 120, w: 'paulen', only: 'land', car: [-2075, 1396, 120] },
+  varde: { n: 'Vardefjellet', x: -1160, z: 2095, yaw: 146, w: 'paulen', only: 'mc', car: [-1160, 2096, 146] },
+  ansten: { n: 'Anstens fyr', x: -2650, z: 3545, yaw: 62, w: 'paulen', mx: 3054, mz: 3027, fly: [-2860, 3700, 52, 95], mc: [-2594, 3302, 157] },
+  oksoy: { n: 'Oksøy', x: 2112, z: 1896, yaw: 128, w: 'paulen', mx: 4690, mz: 2560, fly: [2000, 1700, 135, 75], mc: [2262, 2003.5, 200] },
+  gron: { n: 'Grønningen', x: 4470, z: 1000, yaw: 236, w: 'paulen', mx: 5085, mz: 2300, fly: [4600, 800, 215, 70], mc: [4376, 1072, 202] },
+  nyhellesund: { n: 'Ny-Hellesund', x: 1330, z: 3290, yaw: 283 },
+};
+export const RACES = [
+  { id: 'by', n: 'Byrunden', d: 'Under bruene på Fiskebrygga', w: [0, .7], medal: [54, 61, 74], start: [3432, 668, 170],
+    g: [[3452, 800], [3540, 893], [3700, 895], [3815, 800], [3800, 640], [3705, 520], [3618, 440], [3545, 452], [3490, 463], [3461, 492], [3452, 560], [3430, 650]] },
+  { id: 'gap', n: 'Østergapet', d: 'Rundt Grønningen og Oksøy', w: [.35, 2], medal: [130, 142, 165], start: [3760, 930, 140],
+    g: [[3880, 1090], [4040, 1330], [4190, 1600], [4400, 1880], [4680, 2120], [4930, 2280], [5085, 2385], [4985, 2475], [4760, 2560], [4560, 2700], [4440, 2800], [4310, 2700], [4300, 2520], [4400, 2370]] },
+  { id: 'hele', n: 'Til Ny-Hellesund', d: 'Fra regn i byen til kveldssol', w: [0, 3], medal: [238, 256, 295], start: [3432, 668, 170],
+    g: [[3452, 800], [3560, 893], [3780, 960], [4000, 1260], [4170, 1620], [4260, 2050], [4350, 2350], [4315, 2560], [4390, 2805], [4130, 3090], [3820, 3190], [3450, 3230], [3080, 3190], [2650, 3240], [2150, 3230], [1700, 3230], [1330, 3275], [1130, 3130], [1000, 3190], [930, 3245], [870, 3258], [760, 3270]] },
+];
+// ferry lane and small-boat rounds
+export const ROUTES = [
+  { k: 'ferry', v: 7.5, p: [[3400, 700], [3450, 830], [3590, 905], [3800, 960], [4020, 1230], [4180, 1650], [4300, 2100], [4700, 2480], [4850, 2900], [4900, 3700], [4990, 3850], [5080, 3700], [4980, 2900], [4770, 2470], [4380, 2060], [4260, 1640], [4100, 1210], [3870, 930], [3620, 875], [3480, 790]] },
+  { k: 'sjark', v: 4.6, p: [[4180, 2180], [4560, 2360], [4830, 2560], [4640, 2900], [4300, 3000], [4080, 3260], [4240, 2820], [4230, 2480]] },
+  { k: 'sjark', v: 4.2, p: [[2780, 2260], [2700, 2760], [2350, 2900], [1800, 2960], [1500, 3290], [2100, 3260], [2700, 3120], [2840, 2700]] },
+  { k: 'sail', v: 3.4, p: [[3760, 1100], [4050, 1420], [3900, 1700], [3650, 1450]] },
+  { k: 'sail', v: 3.6, p: [[3950, 3350], [3400, 3420], [2700, 3400], [2400, 3520], [3200, 3650], [3900, 3580]] },
+  { k: 'sail', v: 3.2, p: [[4250, 1250], [4420, 1750], [4650, 2000], [4350, 1900], [4120, 1500]] },
+  { k: 'snekke', v: 3.0, p: [[3300, 720], [3380, 860], [3200, 930], [3060, 860]] },
+  { k: 'snekke', v: 2.8, p: [[700, 3278], [800, 3264], [905, 3247], [970, 3205], [1080, 3120], [1150, 3110], [980, 3190], [905, 3252], [800, 3270], [700, 3300], [560, 3300]] },
+  { k: 'rib', v: 11, p: [[3900, 820], [4150, 1100], [4250, 1500], [4020, 1720], [3880, 1420], [3820, 1050]] },
+];
+export const MARKS = [['red', 3470, 860], ['green', 3395, 905], ['red', 3880, 1010], ['green', 3790, 1060], ['green', 4090, 1700], ['red', 4330, 1660], ['green', 4170, 2230], ['red', 4640, 2170], ['red', 4900, 2520], ['green', 4640, 2640], ['red', 2960, 2330], ['green', 3030, 2480], ['green', 1300, 3230], ['red', 1250, 3330]];

@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="utf-8">
+<title>Utaskjærs</title>
+<meta name="description" content="Kjør vannscooter, båt, bil og motocross, fly paraglider og gå til fots i skjærgården utenfor Kristiansand.">
+<meta name="theme-color" content="#071a25"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="ikon-192.png"><link rel="apple-touch-icon" href="ikon-192.png">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<style>
+@font-face{font-family:'Barlow';font-weight:400;font-style:normal;font-display:swap;src:url(skrift/barlow-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-weight:500;font-style:normal;font-display:swap;src:url(skrift/barlow-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Barlow';font-weight:600;font-style:normal;font-display:swap;src:url(skrift/barlow-latin-600-normal.woff2) format('woff2')}
+@font-face{font-family:'Libre Caslon Text';font-weight:400;font-style:normal;font-display:swap;src:url(skrift/libre-caslon-text-latin-400-normal.woff2) format('woff2')}
+@font-face{font-family:'Libre Caslon Text';font-weight:400;font-style:italic;font-display:swap;src:url(skrift/libre-caslon-text-latin-400-italic.woff2) format('woff2')}
+</style>
+<style>
+:root{color-scheme:light;--paper:#f0f6f6;--ink:#17303f;--sea:#0d2b3a;--deep:#071a25;--mag:#b01f6f;--shoal:#c9e2ec;--land:#ecd392;--t:env(safe-area-inset-top,0px);--r:env(safe-area-inset-right,0px);--b:env(safe-area-inset-bottom,0px);--l:env(safe-area-inset-left,0px)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--deep);color:#fff;font:16px/1.45 Barlow,system-ui,sans-serif;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+button,select{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation}
+:focus-visible{outline:3px solid #fff;outline-offset:2px;box-shadow:0 0 0 5px var(--mag)}
+h1,h2{font-family:"Libre Caslon Text",Georgia,serif;font-weight:400;margin:0;line-height:1.05;text-wrap:balance}
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="stage" aria-label="Spillet"></canvas>
+
+<style>
+#load{position:fixed;inset:0;display:grid;place-content:center;justify-items:center;gap:14px;padding:24px;text-align:center;background:var(--sea);transition:opacity .9s}
+#load h1{font-size:clamp(40px,9vw,64px)}#load p{margin:0;max-width:36ch;color:#c3dbe6}
+#bar{width:min(320px,70vw);height:6px;background:#ffffff26;border-radius:3px;overflow:hidden;margin-top:10px}#bar i{display:block;height:100%;width:2%;background:var(--land);border-radius:3px;transition:width .25s}
+.ready #load{opacity:0;pointer-events:none;visibility:hidden;transition:opacity .9s,visibility 0s .9s}
+</style>
+<section id="load"><h1>Utaskjærs</h1><p>Henter sjøkart, svaberg og vær.</p><div id="bar" role="progressbar" aria-label="Laster" aria-valuemin="0" aria-valuemax="100"><i></i></div></section>
+
+<style>
+#menu{position:fixed;inset:0;display:grid;grid-template-columns:minmax(340px,430px) minmax(0,1fr);gap:clamp(20px,4vw,64px);padding:calc(var(--t) + clamp(16px,4.5vh,52px)) calc(var(--r) + clamp(16px,4vw,60px)) calc(var(--b) + clamp(14px,3.5vh,40px)) calc(var(--l) + clamp(16px,4vw,60px));background:linear-gradient(90deg,#071a25d9 0,#071a25a6 34%,#071a2500 62%)}
+.side{display:flex;flex-direction:column;gap:16px;min-height:0}
+.side h1{font-size:clamp(38px,7.4vh,60px)}.side>p{margin:-6px 0 0;color:#dcebf2;max-width:40ch}
+.tabs{display:grid;grid-template-columns:1fr 1fr;border-bottom:2px solid #ffffff40}
+.tabs button{min-height:46px;font-weight:600;font-size:18px;color:#c3dbe6;border-bottom:4px solid transparent;margin-bottom:-2px}.tabs [aria-selected=true]{color:#fff;border-color:var(--land)}
+.pane{display:flex;flex-direction:column;gap:12px;overflow:auto;min-height:0;scrollbar-width:thin;padding:2px}
+.pane h2{font:500 15px/1.2 Barlow,sans-serif;color:#c3dbe6}
+.set{display:flex;flex-wrap:wrap;gap:8px}.set button{min-height:44px;padding:0 15px;border-radius:3px;background:#ffffff1f;font-weight:500}.set button:hover{background:#ffffff38}
+.set [aria-pressed=true],.set [aria-pressed=true]:hover{background:var(--paper);color:var(--ink)}
+#farkost{padding:2px}#farkost button{flex:1 1 auto;font-weight:600}#farkost button[hidden]{display:none}
+#races{display:grid;gap:8px}#races button{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:14px;text-align:left;padding:10px 14px;border-radius:3px;background:#ffffff1f}#races button:hover{background:#ffffff38}
+#races b{font-size:18px;font-weight:600}#races span{grid-column:1;font-size:15px;opacity:.88;line-height:1.3}#races i,#races em{font-style:normal;font-size:15px;text-align:right;font-variant-numeric:tabular-nums}#races i{grid-column:2;grid-row:1;align-self:center}#races em{grid-column:2;grid-row:2;align-self:end;white-space:nowrap}
+#races [aria-pressed=true]{background:var(--paper);color:var(--ink)}
+.go{min-height:56px;border-radius:3px;background:var(--mag);color:#fff;font-weight:600;font-size:21px;flex:none}.go:hover{background:#c52b80}.go:active{transform:translateY(1px)}
+.foot{display:flex;flex-wrap:wrap;gap:4px 18px;align-items:center;font-size:15px;color:#dcebf2}.foot button,.foot label{min-height:44px;display:inline-flex;align-items:center;gap:8px}.foot select{background:#0d2b3a;border:1px solid #ffffff4d;border-radius:3px;min-height:38px;padding:0 8px;font-size:16px}
+.sheet{align-self:center;justify-self:end;width:min(100%,calc((100vh - 150px)*1.42));background:#fff;padding:9px;box-shadow:0 18px 60px #000a;display:flex;flex-direction:column}
+.sheet div{flex:none;aspect-ratio:1.457;border:1.5px solid var(--ink);position:relative}#chart{position:absolute;inset:0;width:100%;height:100%;cursor:pointer}
+.sheet p{margin:7px 2px 0;color:var(--ink);font-size:13px;line-height:1.3}
+@media (orientation:portrait){#menu{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:14px;background:linear-gradient(0deg,#071a25f0 0,#071a25d0 58%,#071a2559 100%)}.sheet{grid-row:1;justify-self:center;width:min(100%,35vh)}.side>p{display:none}.side{justify-content:flex-end;gap:12px}.set button{padding:0 7px;font-size:14px}.set{gap:5px}.side h1{font-size:34px}.pane{gap:8px}.pane h2{display:none}}
+@media (orientation:portrait) and (max-height:740px){.sheet{display:none}#menu{grid-template-rows:minmax(0,1fr)}}
+@media (orientation:portrait) and (max-width:560px){#farkost{display:grid;grid-template-columns:repeat(3,1fr)}}
+@media (max-height:520px){#menu{grid-template-columns:minmax(300px,1.35fr) minmax(0,1fr);gap:20px;padding-top:calc(var(--t) + 12px);padding-bottom:calc(var(--b) + 10px)}.side{gap:6px}.side h1{font-size:22px;line-height:1}.side>p{display:none}.go{min-height:46px}.sheet{width:100%;padding:6px}.pane{gap:8px}#races{gap:5px}#races button{padding:6px 12px;min-height:40px;align-items:center}#races span{display:none}#races em{grid-column:3;grid-row:1;align-self:center;min-width:92px}#races button{grid-template-columns:minmax(0,1fr) auto auto}.set button{padding:0 9px;font-size:14px}.set{gap:5px}.pane h2{display:none}#tabFri,#tabLop{min-height:40px}.sheet p{font-size:13px}}
+@media (max-height:430px) and (orientation:landscape){.side h1{display:none}.pane{gap:6px}.set button{min-height:40px}#farkost{flex-wrap:nowrap;gap:4px}#farkost button{padding:0 4px;font-size:13px;white-space:nowrap}}
+</style>
+<section id="menu" hidden>
+  <div class="side">
+    <h1>Utaskjærs</h1>
+    <p>Gå, kjør og fly på kysten utenfor Kristiansand, med sjøbua på Flekkerøya som base.</p>
+    <div class="set" id="farkost" role="group" aria-label="Farkost"><button data-craft="fot">Til fots</button><button data-craft="jet">Vannscooter</button><button data-craft="bat">Båt</button><button data-craft="fly">Paraglider</button><button data-craft="bil">Bil</button><button data-craft="mc">Motocross</button></div>
+    <div class="tabs" role="tablist"><button id="tabFri" role="tab" data-mode="fri" aria-controls="pFri">Fri kjøring</button><button id="tabLop" role="tab" data-mode="lop" aria-controls="pLop">Løp på tid</button></div>
+    <div class="pane" id="pFri" role="tabpanel">
+      <h2>Start ved</h2><div class="set"><button data-start="sist" hidden>Der du slapp</button><button data-start="bua">Sjøbua</button><button data-start="byen">Byen</button><button data-start="paulen">Paulen</button><button data-start="flekk">Flekkerøya</button><button data-start="tunnel" hidden>Tunnelen</button><button data-start="andas" hidden>Andås</button><button data-start="varde" hidden>Vardefjellet</button><button data-start="ansten">Anstens fyr</button><button data-start="oksoy">Oksøy</button><button data-start="gron">Grønningen</button><button data-start="nyhellesund">Ny-Hellesund</button></div>
+      <h2>Vær</h2><div class="set"><button data-w="skift">Skifter</button><button data-w="regn">Regn</button><button data-w="opplett">Opplett</button><button data-w="sol">Gyllen sol</button><button data-w="kveld">Kveld</button><button data-w="natt">Natt</button></div>
+    </div>
+    <div class="pane" id="pLop" role="tabpanel" hidden><div id="races"></div></div>
+    <button class="go" id="go">Kjør</button>
+    <div class="foot"><button id="snd">Lyd på</button><label>Grafikk <select id="gfx"><option value="auto">Automatisk</option><option value="hoy">Høy</option><option value="middels">Middels</option><option value="mobil">Lett</option></select></label></div>
+  </div>
+  <div class="sheet"><div><canvas id="chart" aria-label="Sjøkart over området"></canvas></div><p id="kilde">Kystlinje: Kartverket (CC BY 4.0). Avstander i 28 %, høyder og hus er tegnet fritt.</p></div>
+</section>
+
+<style>
+#hud{position:fixed;inset:0;pointer-events:none;text-shadow:0 1px 8px #0009}
+#place{position:absolute;left:calc(var(--l) + 28px);top:calc(var(--t) + 22px);opacity:0}#place b{display:block;font:italic 400 clamp(28px,5vh,42px)/1.05 "Libre Caslon Text",Georgia,serif}#place span{font-size:17px;color:#f3f7f8}
+#place.on{animation:pl 6.5s ease both}@keyframes pl{0%{opacity:0;transform:translateX(-14px)}10%,78%{opacity:1;transform:none}100%{opacity:0}}
+#raceHud{position:absolute;top:calc(var(--t) + 16px);left:50%;transform:translateX(-50%);text-align:center}#rt{display:block;font-size:clamp(30px,6vh,44px);font-weight:600;line-height:1;font-variant-numeric:tabular-nums}#rg{font-size:16px}
+#toast{position:absolute;top:27%;left:0;right:0;text-align:center;font-size:26px;font-weight:600;opacity:0;transition:opacity .35s}#toast.on{opacity:1;transition:none}#toast.big{font-size:clamp(64px,17vh,130px);top:14%}#toast.good{color:#b9f0c2}#toast.bad{color:#ffd0c2}
+#mark{position:absolute;left:0;top:0;width:0;height:0}#mark b{position:absolute;bottom:13px;left:0;transform:translateX(-50%);font-weight:600;font-size:17px;white-space:nowrap}#mark::after{content:"";position:absolute;left:-9px;top:-9px;width:18px;height:18px;background:var(--mag);border:2.5px solid #fff;transform:rotate(45deg) skew(8deg,8deg);box-shadow:0 1px 8px #0007}#mark.job::after{background:#f5b81c;border-color:var(--ink)}#mark[data-side=r]::after{border-radius:0 0 0 14px}#mark[data-side=l]::after{border-radius:0 14px 0 0}#mark[data-side=r] b{transform:translateX(-85%)}#mark[data-side=l] b{transform:translateX(-15%)}
+#task{position:absolute;top:calc(var(--t) + 16px);left:50%;transform:translateX(-50%);text-align:center;width:max-content;max-width:min(56vw,560px);background:#071a2573;padding:7px 16px 8px;border-radius:3px;text-shadow:none}#task b{display:block;font-size:19px;font-weight:600;line-height:1.2;text-wrap:balance}#task span{font-size:16px;font-variant-numeric:tabular-nums}#task.hot span{color:#ffb9a3;font-weight:600}#task[hidden]{display:none}
+#mini{position:absolute;left:calc(var(--l) + 20px);bottom:calc(var(--b) + 20px);width:clamp(96px,17vh,158px);aspect-ratio:1;border-radius:50%;pointer-events:auto;cursor:pointer;box-shadow:0 0 0 3px #fff,0 0 0 4.5px var(--ink),0 6px 22px #0008}
+#bPause{position:absolute;right:calc(var(--r) + 16px);top:calc(var(--t) + 14px);width:48px;height:48px;border-radius:3px;background:#071a2573;pointer-events:auto;display:grid;place-content:center;grid-auto-flow:column;gap:6px}#bPause i{width:5px;height:18px;background:#fff;border-radius:1px}
+#bCam{position:absolute;right:calc(var(--r) + 74px);top:calc(var(--t) + 14px);height:48px;padding:0 14px;border-radius:3px;background:#071a2573;pointer-events:auto;font-weight:600;font-size:16px}#bCam[hidden]{display:none}
+#keys{position:absolute;right:calc(var(--r) + 24px);bottom:calc(var(--b) + 22px);margin:0;display:grid;grid-template-columns:auto auto;gap:4px 14px;font-size:16px;opacity:0;transition:opacity .8s;background:#071a2599;padding:12px 16px;border-radius:3px;text-shadow:none}#keys.on{opacity:1}#keys dt{font-weight:600}#keys dd{margin:0}
+#bUse{position:absolute;left:50%;bottom:calc(var(--b) + 30px);transform:translateX(-50%);min-height:52px;padding:0 24px;border-radius:26px;background:var(--mag);color:#fff;font-weight:600;font-size:18px;white-space:nowrap;pointer-events:auto;touch-action:none;box-shadow:0 4px 18px #0007}#bUse[hidden],#bAlt[hidden],#fish[hidden]{display:none}#bUse.hot{background:#f5b81c;color:var(--ink);box-shadow:0 0 0 5px #f5b81c66,0 4px 18px #0007}#bAlt{position:absolute;left:50%;bottom:calc(var(--b) + 92px);transform:translateX(-50%);min-height:44px;padding:0 18px;border-radius:22px;background:#071a25b3;color:#fff;font-weight:600;font-size:16px;white-space:nowrap;pointer-events:auto;touch-action:none;border:1.5px solid #ffffff73}#fish{position:absolute;left:50%;bottom:calc(var(--b) + 96px);transform:translateX(-50%);width:min(270px,60vw);text-align:center;background:#071a2599;border-radius:4px;padding:8px 14px 9px;text-shadow:none}#fish b{display:block;font-size:17px;font-weight:600;line-height:1.2}#fish i{display:block;height:10px;margin:6px 0 4px;border-radius:5px;background:linear-gradient(90deg,#fff calc(var(--t)*100%),#ffffff33 0)}#fish.hot b{color:#ffb9a3}#fish.hot i{background:linear-gradient(90deg,#ff6a3d calc(var(--t)*100%),#ffffff33 0)}#fish span{font-size:14px}@media (max-width:1000px){#keys{bottom:calc(var(--b) + 96px)}}
+.pad{display:none}
+@media (pointer:coarse){#keys{display:none}#mini{top:calc(var(--t) + 14px);bottom:auto;left:calc(var(--l) + 14px);width:clamp(84px,25vmin,120px)}#place{left:calc(var(--l) + clamp(84px,25vmin,120px) + 34px);top:calc(var(--t) + 18px)}
+.pad{display:block;position:absolute;bottom:calc(var(--b) + 26px);opacity:.62;transition:opacity .2s}.pad.on,.pad.br{opacity:.95}#padL{left:calc(var(--l) + 30px);width:148px;height:58px;border-radius:29px;background:#071a2559;border:2px solid #ffffff8c}#padL::before{content:"";position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:#fff;transform:translateX(calc(var(--v,0)*44px))}:is([data-craft=mc],[data-craft=fly],[data-craft=fot]) #padL{height:104px;border-radius:46px}:is([data-craft=mc],[data-craft=fly],[data-craft=fot]) #padL::before{transform:translate(calc(var(--v,0)*44px),calc(var(--w,0)*24px))}:is([data-craft=mc],[data-craft=fly],[data-craft=fot]) #padL::after{content:"Opp / ned: len deg";position:absolute;left:50%;bottom:-21px;transform:translateX(-50%);line-height:1;font-size:13px;font-weight:500;white-space:nowrap}[data-craft=fly] #padL::after{content:"Dra ned: høyere"}[data-craft=fot] #padL::after{content:"Gå"}[data-craft=fot] #padR{display:none}
+#padR{right:calc(var(--r) + 34px);width:78px;height:78px;border-radius:50%;background:#071a2559;border:2px solid #ffffff8c;text-align:center;font-weight:600;font-size:16px;line-height:74px}#padR.on{background:var(--mag)}#padR.br{background:#e9e4d6;color:var(--ink)}#padR::after{content:attr(data-t);position:absolute;right:0;bottom:-21px;line-height:1;font-size:13px;font-weight:500;white-space:nowrap}#padT{display:none;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none;right:calc(var(--r) + 34px);bottom:calc(var(--b) + 122px);width:78px;height:78px;border-radius:50%;background:#071a2559;border:2px solid #ffffff8c;text-align:center;font-weight:600;font-size:16px;line-height:74px}[data-craft=fly] #padT{display:block}#padT.on{background:var(--mag)}}
+@media (pointer:coarse) and (orientation:portrait){#bUse{bottom:calc(var(--b) + 226px)}#bAlt{bottom:calc(var(--b) + 288px)}#fish{bottom:calc(var(--b) + 292px)}#raceHud{top:calc(var(--t) + 74px)}#task{top:calc(var(--t) + 74px);max-width:calc(100vw - 150px);left:calc(50% + 50px)}#place{top:calc(var(--t) + 150px);left:calc(var(--l) + 18px)}}
+#bigmap{position:fixed;inset:0;background:#071a25b3;display:grid;place-content:center;pointer-events:auto;padding:16px}#bigmap canvas{width:min(94vw,calc(88vh*1.457));aspect-ratio:1.457;background:#fff;box-shadow:0 0 0 8px #fff,0 20px 60px #000c}
+</style>
+<div id="hud" hidden>
+  <div id="place"><b></b><span></span></div>
+  <div id="raceHud" hidden><span id="rt">0:00,0</span><span id="rg"></span></div>
+  <div id="mark" hidden><b></b></div>
+  <div id="task" hidden><b></b><span></span></div>
+  <div id="toast" role="status"></div>
+  <canvas id="mini" role="button" aria-label="Åpne sjøkartet"></canvas>
+  <button id="bCam" hidden aria-label="Bytt kamera">Kamera</button><button id="bPause" aria-label="Pause"><i></i><i></i></button>
+  <dl id="keys"><dt>W S A D / piler</dt><dd id="kGas">gass, brems, styring</dd><dt id="kL" hidden>Opp / ned i lufta</dt><dd id="kLd" hidden>len fram, len bak</dd><dt id="kT" hidden>T + S, W, A, D</dt><dd id="kTd" hidden>looping, tumbling, rull</dd><dt>Mus</dt><dd>dra for å se deg rundt</dd><dt>M</dt><dd>sjøkart</dd><dt>R</dt><dd id="kR">tilbake på sjøen</dd><dt id="kC" hidden>C</dt><dd id="kCd" hidden>bytt kamera</dd><dt>P</dt><dd>pause</dd></dl>
+  <button id="bUse" hidden></button><button id="bAlt" hidden></button><div id="fish" hidden><b></b><i></i><span></span></div><div class="pad" id="padL"></div><div class="pad" id="padR" data-t="Dra ned: brems">Gass</div><div class="pad" id="padT">Triks</div>
+  <div id="bigmap" hidden><canvas></canvas></div>
+</div>
+
+<style>
+.card{position:fixed;inset:0;display:grid;place-content:center;background:#071a2599}.card>div{width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 24px);overflow:auto;background:var(--paper);color:var(--ink);padding:26px;display:grid;gap:12px;border-radius:3px;box-shadow:0 20px 70px #000b}
+.card h2{font-size:32px}.card .plain{min-height:46px;border-radius:3px;background:var(--shoal);font-weight:600}.card .plain:hover{background:#b5d6e4}.card .set{gap:6px}.card .set button{background:var(--shoal);padding:0 9px;font-size:15px}.card .set [aria-pressed=true]{background:var(--ink);color:#fff}
+#tavle>div,#skap>div{width:min(760px,calc(100vw - 32px))}#skapT{margin:0}#arter{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:6px 14px}#arter li{display:grid;grid-template-columns:minmax(0,1fr) auto;padding:5px 0;border-bottom:1px solid #17303f33;opacity:.72}#arter li.ok{opacity:1}#arter i{font-style:normal;font-size:14px;align-self:center}#arter span{grid-column:1/-1;font-size:14px;line-height:1.25}#tavle .plain,#skap .plain{position:sticky;bottom:-26px;margin-bottom:-26px;border:solid var(--paper);border-width:0 0 14px;min-height:60px;box-shadow:0 -10px 14px 2px var(--paper);background-clip:padding-box;border-radius:0}#jobs{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:8px}#jobs button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;align-content:start;text-align:left;padding:10px 12px;border-radius:3px;background:var(--shoal);min-height:64px}#jobs button:hover{background:#b5d6e4}#jobs b{font-size:18px;font-weight:600}#jobs i{font-style:normal;font-size:14px;align-self:center;opacity:.8}#jobs span{grid-column:1/-1;font-size:15px;line-height:1.3}#jobs em{grid-column:1/-1;font-style:normal;font-size:14px;font-weight:500;opacity:.75}#jobs .ok em{color:#176b34;opacity:1}#jobs .ok em::before{content:"✓ "}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}#rTime{font-size:64px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums}#rNote,#rMedal{margin:0}#rMedal{padding:8px 12px;background:var(--shoal);border-radius:3px;font-weight:500}#rMedal[data-m=Gull]{background:#f2cf5b}#rMedal[data-m="Sølv"]{background:#d5dde1}#rMedal[data-m=Bronse]{background:#dfa678}
+@media (max-height:460px){.card>div{padding:14px 18px;gap:8px;width:min(560px,calc(100vw - 32px))}.card h2{font-size:24px}#rTime{font-size:42px}#jobs{gap:6px}#jobs button{padding:6px 10px;min-height:56px}#jobs b{font-size:16px}#jobs span{font-size:13.5px;line-height:1.22}#jobs em{font-size:13px}#tavle .plain,#skap .plain{min-height:54px;bottom:-14px;margin-bottom:-14px;border-bottom-width:12px}}
+</style>
+<section class="card" id="pause" hidden><div><h2>Pause</h2><div class="set" id="pw"><button data-pw="skift">Skifter</button><button data-pw="regn">Regn</button><button data-pw="opplett">Opplett</button><button data-pw="sol">Gyllen sol</button><button data-pw="kveld">Kveld</button><button data-pw="natt">Natt</button></div><button class="go" id="resume">Fortsett</button><button class="plain" id="dropJob" hidden>Avbryt oppdraget</button><button class="plain" id="toBua">Til sjøbua</button><div class="two"><button class="plain" id="restart">Start på nytt</button><button class="plain" id="quit">Til menyen</button></div><button class="plain" id="snd2">Lyd på</button></div></section>
+<section class="card" id="tavle" hidden><div><h2>Oppdrag</h2><div id="jobs"></div><button class="plain" id="tavleX">Lukk</button></div></section>
+<section class="card" id="skap" hidden><div><h2>Fangst</h2><p id="skapT"></p><ul id="arter"></ul><button class="plain" id="skapX">Lukk</button></div></section>
+<section class="card" id="result" hidden><div><h2 id="rTitle"></h2><div id="rTime"></div><p id="rNote"></p><p id="rMedal"></p><button class="go" id="again">Kjør igjen</button><button class="plain" id="rMenu">Til menyen</button></div></section>
+
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+<script type="module" src="js/main.js"></script>
+<script type="module" src="pwa.js"></script>
+</body>
+</html>

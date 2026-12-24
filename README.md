@@ -1,0 +1,13 @@
+# Utaskjærs
+
+Et 3D-spill i nettleseren fra skjærgården utenfor Kristiansand: Flekkerøya, Paulen, Oksøy, Grønningen og byen. Kjør vannscooter, båt, bil og motocross, fly paraglider eller gå til fots.
+
+Åpne siden i Chrome på telefonen og velg **Installer spillet** for å få det som app i fullskjerm. Kartet lagres på telefonen, så spillet virker også uten nett.
+
+## Kilder
+
+- Terreng, veier, bygninger og brygger: © Kartverket, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.no). Dataene er bearbeidet, og farger er delvis gjettet.
+- Folk: MakeHuman (CC0). Bevegelser: mocap.cs.cmu.edu, støttet av NSF EIA-0196217.
+- [three.js](https://threejs.org) (MIT), skriftene Barlow og Libre Caslon Text (SIL Open Font License 1.1). Lisensene ligger i `lib/` og `skrift/`.
+
+Spillet er laget for moro skyld og skal ikke brukes til navigasjon.

@@ -1,0 +1,57 @@
+{
+ "id": "./",
+ "name": "Utaskjærs",
+ "short_name": "Utaskjærs",
+ "description": "Kjør vannscooter, båt, bil og motocross, fly paraglider og gå til fots i skjærgården utenfor Kristiansand.",
+ "lang": "nb",
+ "dir": "ltr",
+ "start_url": "./",
+ "scope": "./",
+ "display": "fullscreen",
+ "display_override": [
+  "fullscreen",
+  "standalone"
+ ],
+ "orientation": "landscape",
+ "background_color": "#071a25",
+ "theme_color": "#071a25",
+ "categories": [
+  "games"
+ ],
+ "icons": [
+  {
+   "src": "ikon-192.png",
+   "sizes": "192x192",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "ikon-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "any"
+  },
+  {
+   "src": "ikon-maske-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "bilde-0.jpg",
+   "sizes": "1280x590",
+   "type": "image/jpeg",
+   "form_factor": "wide",
+   "label": "Paulen"
+  },
+  {
+   "src": "bilde-1.jpg",
+   "sizes": "1280x590",
+   "type": "image/jpeg",
+   "form_factor": "wide",
+   "label": "Oksøy fyr"
+  }
+ ]
+}

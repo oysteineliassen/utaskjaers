@@ -1,0 +1,82 @@
+// Shared uniforms and GLSL used by water, land, buildings, trees, cockpit and spray,
+// so that every surface sees the same sky, sun, shadow and haze.
+import * as THREE from 'three';
+// the map in use right now; engine.setWorld() swaps the numbers and the textures
+export const WORLD = { id: 'main', W: 2306, H: 1583, res: 2.5, sx: 2306 * 2.5, sz: 1583 * 2.5, ox: 0, oz: 0 };
+const v3 = () => new THREE.Vector3();
+export const U = {
+  uTime: { value: 0 }, uCam: { value: v3() },
+  tSkyA: { value: null }, tSkyB: { value: null }, uSkyMix: { value: 0 },
+  uSunDir: { value: v3() }, uSunCol: { value: v3() }, uSunTan: { value: .1 },
+  uSH: { value: Array.from({ length: 9 }, v3) },
+  uFog: { value: new THREE.Vector2(.0002, 1) }, uWet: { value: 0 }, uStorm: { value: 0 }, uAmp: { value: 1 },
+  tHeight: { value: null }, tNormal: { value: null }, tLight: { value: null }, tMats: { value: null }, tSea: { value: null }, iHeight: { value: null }, iNormal: { value: null }, iLight: { value: null }, iMats: { value: null }, uMO: { value: new THREE.Vector4(0, 0, 0, 0) }, uTF: { value: 1e5 }, uWin: { value: new THREE.Vector4(0, 0, -1, -1) }, uGr: { value: new THREE.Vector4(5120, 12.5, 0, 0) }, uFn: { value: new THREE.Vector4(0, 0, -1, -1) }, uRW: { value: new THREE.Vector4(0, 0, -1, -1) },
+  uLamp: { value: 0 }, tRoad: { value: null }, uRO: { value: new THREE.Vector4(0, 0, 1, 0) }, uNr: { value: 0 }, uHLp: { value: v3() }, uHLd: { value: new THREE.Vector4(0, 0, -1, 0) }, uWS: { value: new THREE.Vector2(WORLD.sx, WORLD.sz) }, uDet: { value: 0 }, uEve: { value: 0 }, uNight: { value: 0 }, uRoom: { value: 0 }, uRc: { value: new THREE.Vector4(0, 0, 1, 0) }, uRy: { value: 0 }, uIx: { value: 1 }, uCut: { value: new THREE.Vector4(0, 0, 0, 0) }, uPn: { value: 0 }, uPL: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uSkR: { value: new THREE.Vector3(0, 1, 0) }, uSw: { value: new THREE.Vector4(0, 0, 1, 0) },
+};
+export const COMMON = /* glsl */`
+precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray;
+uniform vec4 uPL[4],uRc,uCut; uniform float uNight,uPn,uRoom,uRy,uIx;
+uniform float uTime,uSkyMix,uSunTan,uWet,uStorm,uAmp,uLamp,uDet,uEve; uniform vec3 uSkR; uniform vec2 uWS; uniform vec3 uCam,uSunDir,uSunCol,uSH[9]; uniform vec2 uFog;
+uniform vec4 uMO; uniform float uTF; uniform sampler2D tSkyA,tSkyB,tHeight,tNormal,tLight,tMats,tSea,iHeight,iNormal,iLight,iMats;
+#define WS uWS
+float sat(float x){return clamp(x,0.,1.);}
+vec2 skyUV(vec3 d){float e=asin(clamp(d.y,.0005,1.))/1.5707963;return vec2(atan(d.x,-d.z)/6.2831853-uSkR.x,clamp((-.3+sqrt(.09+2.8*e))/1.4,.002,.998));}
+vec3 sky(vec3 d,float lod){vec2 u=skyUV(d);vec3 a=textureLod(tSkyA,u,lod).rgb,b=textureLod(tSkyB,u,lod).rgb;a=pow(a,vec3(2.4))*5.;b=pow(b,vec3(2.4))*5.;return mix(a,b,uSkyMix);}
+vec3 irr(vec3 n){n=vec3(n.x*uSkR.y+n.z*uSkR.z,n.y,n.z*uSkR.y-n.x*uSkR.z);vec3 r=uSH[0]*.886227+2.*.511664*(uSH[1]*n.y+uSH[2]*n.z+uSH[3]*n.x)+2.*.429043*(uSH[4]*n.x*n.y+uSH[5]*n.y*n.z+uSH[7]*n.x*n.z)+uSH[6]*(.743125*n.z*n.z-.247708)+.429043*uSH[8]*(n.x*n.x-n.y*n.y);return max(r,vec3(0));}
+vec2 wuv(vec2 p){return (p-uMO.xy)/WS;}
+// In the full-size world the t-maps are a sheet of 2.5 m that wraps round and holds what lies near you (uWin says where it is
+// whole), and the i-maps are one sheet with the nearest fine place at 0.5 m and beside it a coarse map of everything.
+// uGr: width of the wrapping sheet (m), step of the coarse map (m), where the coarse map starts in the i-sheet. uFn: the fine place in it
+uniform vec4 uWin,uGr,uFn;
+float insW(vec2 p){if(uMO.z<.5)return 0.;vec2 q=min(p-uFn.xy,uFn.xy+uFn.zw-p);return clamp((min(q.x,q.y)-3.)/24.,0.,1.);}
+float winW(vec2 p){vec2 q=min(p-uWin.xy,uWin.zw-p);return clamp((min(q.x,q.y)-20.)/70.,0.,1.);}
+vec2 iuv(vec2 p){return (p-uFn.xy)*2./vec2(textureSize(iHeight,0));}
+vec2 cuv(vec2 p){return ((clamp(p,uMO.xy+uGr.y*2.2,uMO.xy+WS-uGr.y*2.2)-uMO.xy)/uGr.y+vec2(uGr.z,0.))/vec2(textureSize(iHeight,0));}
+vec2 tuv(vec2 p){return (p-uMO.xy)/uGr.x;}
+float hTex(vec2 p){if(uMO.z<.5)return textureLod(tHeight,wuv(p),0.).r;float w=insW(p),a=0.;if(w<1.){float f=winW(p);if(f<1.)a=textureLod(iHeight,cuv(p),0.).r;if(f>0.)a=mix(a,textureLod(tHeight,tuv(p),0.).r,f);}if(w>0.)a=mix(a,textureLod(iHeight,iuv(p),0.).r,w);return a;}
+#define MAPF(N,T,I) vec4 N(vec2 p,float px){float n=float(textureSize(T,0).x);if(uMO.z<.5)return textureLod(T,wuv(p),log2(max(px*n/WS.x,1.)));float w=insW(p),k=float(textureSize(I,0).x)/float(textureSize(iHeight,0).x);vec4 a=vec4(0.);if(w<1.){float f=winW(p);if(f<1.)a=textureLod(I,cuv(p),log2(max(px*k/uGr.y,1.)));if(f>0.)a=mix(a,textureLod(T,tuv(p),log2(max(px*n/uGr.x,1.))),f);}if(w>0.)a=mix(a,textureLod(I,iuv(p),log2(max(px*k*2.,1.))),w);return a;}
+MAPF(nTx,tNormal,iNormal)
+vec3 nTex(vec2 p,float px){vec2 n=nTx(p,px).rg*2.-1.;return normalize(vec3(n.x,sqrt(max(1.-dot(n,n),.02)),n.y));}
+MAPF(lTex,tLight,iLight)
+MAPF(mTex,tMats,iMats)
+float sunVisL(vec2 p,float y,float px){vec3 l=lTex(p,px).rgb;float h=mix(l.r,l.b,uDet*uEve)*.8;h-=max(y,0.)*mix(.012,.045,uDet);float w=.018+max(h,0.)*.10;return smoothstep(h-w,h+w,uSunTan);}
+float sunVis(vec2 p,float y){return sunVisL(p,y,0.);}
+vec3 fogc(vec3 d){return sky(normalize(vec3(d.x,max(d.y,0.)*.8+.03,d.z)),5.)*uFog.y;}
+vec3 haze(vec3 c,vec3 d,float dist){float f=1.-exp(-pow(dist*uFog.x,1.25));return mix(c,fogc(d),f);}
+float ggx(float nh,float a){float a2=a*a,d=nh*nh*(a2-1.)+1.;return a2/(3.14159*d*d);}
+// one lighting model for solid things. rough 0..1, met 0/1
+vec3 shade(vec3 alb,vec3 n,vec3 v,float rough,float met,float ao,float vis){
+  float nv=max(dot(n,v),1e-3),nl=max(dot(n,uSunDir),0.);vec3 h=normalize(v+uSunDir);float nh=max(dot(n,h),0.),vh=max(dot(v,h),0.);
+  vec3 f0=mix(vec3(.04),alb,met);float a=max(rough*rough,.02);
+  vec3 F=f0+(1.-f0)*pow(1.-vh,5.);float k=a*.5+.01;float G=1./((nv*(1.-k)+k)*(nl*(1.-k)+k)*4.);
+  vec3 dif=alb*(1.-met)*.31831;
+  vec3 c=dif*(irr(n)*ao+uSunCol*nl*vis);
+  c+=F*min(ggx(nh,a)*G,60.)*nl*vis*uSunCol;
+  vec3 r=reflect(-v,n);float dn=sat(-r.y*1.5);r.y=abs(r.y);vec3 Fe=f0+(max(vec3(1.-rough),f0)-f0)*pow(1.-nv,5.);
+  vec3 env=sky(normalize(r),rough*7.5);env=mix(env,uSH[0]*.22,dn);
+  return c+env*Fe*ao*mix(1.,.55,rough);}
+// the road map: signed distance to the edge of road and of path, and how gravelly it is
+uniform sampler2D tRoad; uniform vec4 uRO,uRW,uHLd; uniform vec3 uHLp;
+// how far inside the road map you are: beyond it roads are only a grey tone
+float roadW(vec2 p){if(uRO.w<.5)return 1.;vec2 b=min(p-uRW.xy,uRW.zw-p);return clamp((min(b.x,b.y)-6.)/40.,0.,1.);}
+vec3 roadT(vec2 p,float px){if(uRO.w<.5)return vec3(-9.,-9.,0.);vec2 b=min(p-uRW.xy,uRW.zw-p);if(min(b.x,b.y)<4.)return vec3(-9.,-9.,0.);vec2 q=(p-uRO.xy)*uRO.z;vec3 t=textureLod(tRoad,q,log2(max(px*float(textureSize(tRoad,0).x)*uRO.z,1.))).rgb;return vec3((t.r*255.-127.5)*.05,(t.g*255.-127.5)*.05,t.b);}
+// the car's own headlights
+// lamps close by
+vec3 lamps(vec3 p,vec3 n){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec3 d=uPL[i].xyz-p;float q=dot(d,d);c+=uPL[i].w*max(dot(n,d)/sqrt(q)*.8+.2,0.)/(.8+q*(.55+q*.004));}return c*vec3(1.,.60,.27)*2.1;}
+vec3 beam0(vec3 p,vec3 n);
+vec3 beam(vec3 p,vec3 n){vec3 c=beam0(p,n);if(uPn>.5)c+=lamps(p,n);return c;}
+vec3 beam0(vec3 p,vec3 n){if(uHLd.w<.01)return vec3(0.);vec3 d=p-uHLp;float L=length(d);d/=L;vec3 f=uHLd.xyz;float lat=dot(d,normalize(vec3(-f.z,0.,f.x))),up=d.y-f.y,fw=dot(d,f);if(fw<.2)return vec3(0.);float c=smoothstep(.62,.10,abs(lat))*smoothstep(.045,-.02,up)+.05*smoothstep(.5,.1,abs(lat))*smoothstep(.4,.0,up);return vec3(1.,.95,.86)*uHLd.w*c*smoothstep(1.,5.,L)*smoothstep(110.,25.,L)/(1.+L*L*.0042)*(max(dot(n,-d),0.)*1.6+.10);}
+float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+`;
+// smooth (B-spline) height lookup, four bilinear taps
+export const HEIGHT = /* glsl */`
+float hgtS(sampler2D T,vec2 uv){vec2 s=vec2(textureSize(T,0));vec2 u=uv*s-.5;vec2 i=floor(u),f=u-i;vec2 f2=f*f,f3=f2*f;
+ vec2 w0=(1.-f)*(1.-f)*(1.-f)/6.,w1=(4.-6.*f2+3.*f3)/6.,w3=f3/6.,w2=1.-w0-w1-w3;vec2 g0=w0+w1,g1=w2+w3;vec2 a=(i-.5+w1/g0)/s,b=(i+1.5+w3/g1)/s;
+ return g0.y*(g0.x*textureLod(T,vec2(a.x,a.y),0.).r+g1.x*textureLod(T,vec2(b.x,a.y),0.).r)+g1.y*(g0.x*textureLod(T,vec2(a.x,b.y),0.).r+g1.x*textureLod(T,vec2(b.x,b.y),0.).r);}
+float hgt(vec2 p){if(uMO.z<.5)return hgtS(tHeight,clamp(wuv(p),vec2(.0005),vec2(.9995)));float w=insW(p),a=0.;if(w<1.){float f=winW(p);if(f<1.)a=hgtS(iHeight,cuv(p));if(f>0.)a=mix(a,hgtS(tHeight,tuv(p)),f);}if(w>0.)a=mix(a,hgtS(iHeight,iuv(p)),w);return a;}
+`;
+export function mat(vs, fs, uniforms = {}, opt = {}) {
+  const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'uniform mat4 projectionMatrix,viewMatrix,modelMatrix;\n' + vs, fragmentShader: fs, ...opt });
+  m.vertexShader = vs; m.uniforms = { ...U, ...uniforms }; return m;
+}
+export const VPRE = COMMON + /* glsl */`uniform mat4 projectionMatrix,viewMatrix,modelMatrix;\n`;

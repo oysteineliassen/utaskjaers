@@ -1,0 +1,18 @@
+// Gjør spillet til en app: lagrer filene på telefonen, sier fra om nye versjoner og viser en installer-knapp i menyen.
+const $ = q => document.querySelector(q), css = document.createElement('style');
+css.textContent = '#app{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#app button{min-height:44px;padding:0 14px;border-radius:3px;font-weight:600;background:var(--paper);color:var(--ink)}#app small{color:#dcebf2}';
+document.head.append(css); const box = document.createElement('div'); box.id = 'app'; ($('#gfx')?.closest('div') || document.body).append(box); // hører til i menyen, ikke over spillet
+const btn = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; box.append(b); return b; };
+let ask, inst; addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); ask = ev; inst ||= btn('Installer spillet', async () => { ask.prompt(); await ask.userChoice; inst.remove(); inst = null; }); }); addEventListener('appinstalled', () => { inst?.remove(); inst = null; });
+if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost') (async () => {
+  const had = !!navigator.serviceWorker.controller, r = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }); let go = false, up;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (go) location.reload(); });
+  const swap = w => { go = true; w.postMessage('bytt'); };
+  // en ny versjon som lå klar da spillet ble åpnet, tas i bruk med en gang; kommer den mens du spiller, venter den til du ber om den
+  const found = (w, first) => { if (!navigator.serviceWorker.controller) return; if (first && !document.body.classList.contains('ready')) swap(w); else up ||= btn('Ny versjon. Oppdater', () => swap(w)); };
+  if (r.waiting) found(r.waiting, true); r.addEventListener('updatefound', () => { const w = r.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed') found(w, false); }); });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => { }); });
+  // resten av kartet hentes i ro og mak på trådløst nett, så spillet virker uten dekning
+  const all = () => { const c = navigator.connection; if (c && (c.saveData || c.type === 'cellular')) return; navigator.storage?.persist?.(); (r.active || navigator.serviceWorker.controller)?.postMessage('alt'); }; setTimeout(all, had ? 15000 : 40000); navigator.connection?.addEventListener?.('change', all);
+  let note; navigator.serviceWorker.addEventListener('message', ev => { if (ev.data?.ferdig) { note ||= document.createElement('small'); note.textContent = 'Kartet er lagret. Spillet virker uten nett.'; box.append(note); setTimeout(() => { note?.remove(); note = null; }, 9000); } });
+})().catch(() => { });
