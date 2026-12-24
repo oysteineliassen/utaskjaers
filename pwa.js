@@ -3,6 +3,10 @@ const $ = q => document.querySelector(q), css = document.createElement('style');
 css.textContent = '#app{display:flex;gap:8px;align-items:center;flex-wrap:wrap}#app button{min-height:44px;padding:0 14px;border-radius:3px;font-weight:600;background:var(--paper);color:var(--ink)}#app small{color:#dcebf2}';
 document.head.append(css); const box = document.createElement('div'); box.id = 'app'; ($('#gfx')?.closest('div') || document.body).append(box); // hører til i menyen, ikke over spillet
 const btn = (t, f) => { const b = document.createElement('button'); b.textContent = t; b.onclick = f; box.append(b); return b; };
+// Liggende skjerm låses her og ikke i manifestet: ber manifestet om liggende, snur Android skjermen under oppstartsbildet, og da
+// mister appen sitt eget navn og ikon i oversikten over åpne apper (den føres opp som «Nettprogram» i Chrome).
+const app = matchMedia('(display-mode: fullscreen)'), snu = () => { if (app.matches && !document.fullscreenElement) screen.orientation?.lock?.('landscape').catch(() => addEventListener('pointerdown', snu, { once: true })); };
+{ const f = () => setTimeout(snu, 500); document.readyState === 'complete' ? f() : addEventListener('load', f); document.addEventListener('visibilitychange', () => { if (!document.hidden) f(); }); }
 let ask, inst; addEventListener('beforeinstallprompt', ev => { ev.preventDefault(); ask = ev; inst ||= btn('Installer spillet', async () => { ask.prompt(); await ask.userChoice; inst.remove(); inst = null; }); }); addEventListener('appinstalled', () => { inst?.remove(); inst = null; });
 if ('serviceWorker' in navigator && location.protocol === 'https:' || location.hostname === 'localhost') (async () => {
   const had = !!navigator.serviceWorker.controller, r = await navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }); let go = false, up;
