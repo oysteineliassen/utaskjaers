@@ -1,0 +1,50 @@
+// Sailing: the wind, a keelboat that is driven by it, her sails, and the little instrument that tells how they stand.
+import * as THREE from 'three';
+import { Geo } from './objects.js';
+import { Craft } from './craft.js';
+import { VIND } from './uvaer.js';
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x, hyp = Math.hypot, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), D = 180 / Math.PI, sm = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+/* ---- the wind over the sea: from the southwest, never quite steady ---- */
+export const LUFT = { W: [6.5, -4.7], U: 8, fra: 0, uv: 0 };
+const A0 = Math.atan2(VIND[0], -VIND[1]);
+export function blaas(t, uv) { const a = A0 + .16 * Math.sin(t * .013) + .07 * Math.sin(t * .041 + 1), U = 8.2 * (1 + .13 * Math.sin(t * .11) + .09 * Math.sin(t * .37 + 2)) + (uv?.v || 0) * 8 * (uv?.gust || 1); LUFT.U = U; LUFT.W = [Math.sin(a) * U, -Math.cos(a) * U]; LUFT.fra = wrap(a + Math.PI); }
+// how much of the wind she can use, by the angle between her bow and where it blows from
+const POL = [[0, 0], [28, 0], [36, .38], [45, .62], [60, .80], [80, .93], [100, .97], [120, .92], [140, .76], [160, .60], [180, .52]];
+export const polar = a => { a = Math.abs(a) * D; for (let i = 1; i < POL.length; i++) if (a <= POL[i][0]) { const [x0, y0] = POL[i - 1], [x1, y1] = POL[i]; return y0 + (y1 - y0) * (a - x0) / (x1 - x0); } return .52; };
+export const beste = a => clamp((Math.abs(a) * D - 26) * .66, 6, 84) / D; // the boom angle that suits
+export class Seiler extends Craft {
+  constructor(e, p) { super(e, p); }
+  reset(x, z, yaw) { super.reset(x, z, yaw); Object.assign(this, { hl: 0, hv: 0, bom: 0, skj: .5, side: 1, up: this.up ?? 0, luff: 0, q: 0, tr: 9, twa: 0 }); }
+  // sail: 1 when the sails are up. The throttle hauls the sheet in, or slacks it out
+  step(dt, inp) {
+    const W = LUFT.W, wf = LUFT.fra, up = this.up; if (!up) { this.roll -= this.hl; super.step(dt, inp); this.hl *= Math.exp(-dt * 2); this.roll += this.hl; this.luff = 0; this.bom *= Math.exp(-dt * 2); return; }
+    const twa = wrap(wf - this.yaw), side = twa > 0 ? -1 : 1; this.twa = twa; // wind from starboard: the boom goes out to port
+    if (inp.gas > .15) { this.skj -= dt * .42 * inp.gas; this.tr = 0; } else if (inp.gas < -.15) { this.skj += dt * .55 * -inp.gas; this.tr = 0; } else this.tr += dt; const best = beste(twa); this.skj = clamp(this.skj, 5 / D, 86 / D); if (this.tr > 5 || this.auto) this.skj += (best - this.skj) * (1 - Math.exp(-dt * .7)); // leave the sheet alone, and the crew trims for you
+    const flag = Math.abs(twa) < 24 / D, lim = Math.min(this.skj, Math.max(4 / D, Math.abs(twa) - 6 / D)), tg = flag ? 0 : lim * side, was = this.bom; this.bom += clamp(tg - this.bom, -dt * (Math.abs(twa) > 2.4 ? 4.4 : 1.7), dt * (Math.abs(twa) > 2.4 ? 4.4 : 1.7)); if (Math.sign(was) !== Math.sign(this.bom) && Math.abs(twa) > 1.9 && LUFT.U > 5) this.ev = 'jibb'; else if (Math.sign(was) !== Math.sign(this.bom) && Math.abs(was) > .001) this.ev = 'slag';
+    const err = (Math.abs(this.bom) - best) * D, luff = clamp((Math.abs(this.bom) * D - (Math.abs(twa) * D - 13)) / 14, 0, 1), q = Math.exp(-((err / (err > 0 ? 17 : 26)) ** 2)) * (1 - luff) * (flag ? 0 : 1); this.luff += (Math.max(luff, flag ? 1 : 0) - this.luff) * (1 - Math.exp(-dt * 5)); this.q += (q - this.q) * (1 - Math.exp(-dt * 2)); this.err = err;
+    const v0 = this.vf || 0, U = Math.min(LUFT.U, 13); let vt = Math.min(9.4, U * polar(twa)) * (.12 + .88 * this.q) * (this.kraft ?? 1); const vh = this.hjelp || 0; if (vh > vt) vt = vh; this.roll -= this.hl; super.step(dt, { steer: inp.steer, gas: 0 });
+    let vf = this.vf; const k = vt > v0 ? .20 : .11; vf = v0 + (vt * (1 - .30 * Math.min(1, Math.abs(this.steer) * Math.abs(this.wy) * 2)) - v0) * (1 - Math.exp(-dt * k * (1 + .4 * this.q))) + clamp(vf - v0, -.2, .2) * .1; if (this.hit > .05) vf = this.vf; const [fx, fz] = this.dir(), lee = -Math.sin(twa) * this.q * U * .030, vl = this.vl + (lee * 1 - this.vl) * (1 - Math.exp(-dt * 1.2));
+    this.vf = vf; this.vl = vl; this.vx = vf * fx - vl * fz; this.vz = vf * fz + vl * fx; this.speed = hyp(this.vx, this.vz); const heel = -Math.sign(twa) * Math.min(.62, U * U * .0050 * Math.pow(Math.abs(Math.sin(twa)), .8) * (.25 + .75 * this.q) * (1 - .45 * clamp((Math.abs(twa) - 1.6) / 1.2, 0, 1))) * (flag ? .2 : 1); this.hv += ((heel - this.hl) * 5 - this.hv * 3.4) * dt; this.hl += this.hv * dt; this.roll += this.hl;
+    const g = Math.abs(this.hl) - .40; if (g > 0) this.yaw += Math.sign(twa) * g * .8 * dt; if (Math.abs(vf) < .9 && inp.steer) this.yaw += inp.steer * .22 * dt; this.rpm = 0; }
+  dirW() { return LUFT.fra; }
+}
+/* ---- mast, boom and cloth ---- */
+const MA = [0, 0, -.75], E = 3.35, TOP = 10.6, FOT = 1.62, NU = 7, NV = 12, cloth = () => { const g = new Geo(); g.at(0, 0, 0); for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) g.quad([0, j, i], [0, j, i + 1], [0, j + 1, i + 1], [0, j + 1, i], j === 3 || j === 7 ? [.80, .81, .82] : [.93, .93, .90], 10); return g; };
+export class Rigg {
+  constructor(G, col) { this.G = G; const g = this.g = new THREE.Group(), M = G.M, b = new Geo(); b.at(0, 0, 0); b.rod([0, FOT - .12, .05], [0, FOT - .06, E + .1], .045, [.80, .81, .83], 7, 9); this.bom = M(b); this.bom.position.set(0, 0, MA[2]); const f = new Geo(); f.at(0, 0, 0); f.rod([0, FOT + .06, .15], [0, FOT + .10, E - .1], .115, col || [.10, .17, .32], 10, 9); this.rull = M(f); this.bom.add(this.rull); this.stor = M(cloth()); this.fokk = M(cloth()); for (const m of [this.stor, this.fokk]) { m.geometry.getAttribute('position').setUsage(THREE.DynamicDrawUsage); m.geometry.getAttribute('normal').setUsage(THREE.DynamicDrawUsage); } g.add(this.bom, this.stor, this.fokk); this.t = 0; }
+  // P(u, v): where the cloth is. u from luff to leech, v from foot to head
+  lay(m, P) { const p = m.geometry.getAttribute('position'), n = m.geometry.getAttribute('normal'), A = this.A ||= new Float32Array((NU + 1) * (NV + 1) * 3), N = this.N ||= new Float32Array((NU + 1) * (NV + 1) * 3), at = (i, j) => (j * (NU + 1) + i) * 3; for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { const q = P(i / NU, j / NV), o = at(i, j); A[o] = q[0]; A[o + 1] = q[1]; A[o + 2] = q[2]; }
+    for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) { const a = at(Math.min(NU, i + 1), j), b = at(Math.max(0, i - 1), j), c = at(i, Math.min(NV, j + 1)), d = at(i, Math.max(0, j - 1)), ux = A[a] - A[b], uy = A[a + 1] - A[b + 1], uz = A[a + 2] - A[b + 2], vx = A[c] - A[d], vy = A[c + 1] - A[d + 1], vz = A[c + 2] - A[d + 2]; let x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx; const l = hyp(x, y, z) || 1, o = at(i, j); N[o] = x / l; N[o + 1] = y / l; N[o + 2] = z / l; }
+    let k = 0; const put = (i, j) => { const o = at(i, j); p.setXYZ(k, A[o], A[o + 1], A[o + 2]); n.setXYZ(k, N[o], N[o + 1], N[o + 2]); k++; }; for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { put(i, j); put(i, j + 1 > NV ? NV : j); /* overwritten below */ k--; put(i + 1, j); put(i + 1, j + 1); put(i, j + 1); } p.needsUpdate = n.needsUpdate = true; }
+  update(dt, c, near) { // c: a Seiler
+    this.t += dt; const h = this.h = (this.h ?? c.up) + clamp(c.up - (this.h ?? c.up), -dt * .5, dt * .45), up = h > .02; this.stor.visible = this.fokk.visible = up; this.rull.visible = !up; this.bom.rotation.y = c.bom; if (!up || !near) return; const t = this.t, s = c.bom >= 0 ? 1 : -1, B = Math.abs(c.bom), L = c.luff, full = (.13 + .05 * Math.min(1, LUFT.U / 12)) * (1 - L * .75), a = c.bom;
+    this.lay(this.stor, (u, v) => { const ch = E * (1 - v) ** .82 + .10, tw = a * (1 + .22 * v), r = u * ch, w = L * Math.sin(t * 17 - u * 7 + v * 3) * .20 * u * (1 - v * .4), b = s * full * ch * Math.sin(Math.PI * Math.pow(u, .72)) * (.7 + .5 * Math.sin(Math.PI * Math.min(1, v * 1.2))) + w; return [Math.sin(tw) * r + Math.cos(tw) * b, FOT + (TOP - FOT) * v * h, MA[2] + .06 + Math.cos(tw) * r - Math.sin(tw) * b]; });
+    const jw = s * clamp(B * .9 + .16, .20, 1.15), J0 = [0, 1.12, -3.75], J1 = [0, 8.9, -.92]; this.lay(this.fokk, (u, v) => { const y = v * h, x0 = [J0[0], J0[1] + (J1[1] - J0[1]) * y, J0[2] + (J1[2] - J0[2]) * y], ch = 3.0 * (1 - v) ** .95 + .06, w = L * Math.sin(t * 19 - u * 8 + v * 4) * .22 * u, b = s * full * 1.15 * ch * Math.sin(Math.PI * Math.pow(u, .7)) + w, q = jw * (1 + .15 * v); return [x0[0] + Math.sin(q) * u * ch + Math.cos(q) * b, x0[1] + u * .25 * (1 - v), x0[2] + Math.cos(q) * u * ch - Math.sin(q) * b]; }); }
+  put(o) { this.g.position.copy(o.position); this.g.quaternion.copy(o.quaternion); }
+}
+/* ---- the instrument in the corner ---- */
+export function vindur(cv, c) { const k = Math.min(2, devicePixelRatio || 1), n = Math.round(cv.clientWidth * k) || 96, x = cv.getContext('2d'); if (cv.width !== n) cv.width = cv.height = n; const r = n / 2; x.clearRect(0, 0, n, n); x.save(); x.translate(r, r); x.lineCap = 'round'; const a = c.twa, ok = !c.up ? '#c3dbe6' : c.q > .75 ? '#9be7ad' : c.q > .4 ? '#ffe08a' : '#ffb9a3';
+  x.strokeStyle = '#ffffff40'; x.lineWidth = 2 * k; x.beginPath(); x.arc(0, 0, r * .86, 0, 6.3); x.stroke(); x.strokeStyle = '#ff9a7a'; x.lineWidth = 5 * k; x.beginPath(); x.arc(0, 0, r * .86, -Math.PI / 2 + a - .56, -Math.PI / 2 + a + .56); x.stroke(); // the sector she cannot sail in
+  x.fillStyle = '#ffffffd0'; x.beginPath(); x.moveTo(0, -r * .56); x.quadraticCurveTo(r * .27, -r * .10, r * .19, r * .50); x.lineTo(-r * .19, r * .50); x.quadraticCurveTo(-r * .27, -r * .10, 0, -r * .56); x.fill(); x.strokeStyle = '#17303f'; x.lineWidth = 3.4 * k; x.beginPath(); x.moveTo(0, -r * .16); x.lineTo(Math.sin(c.bom) * r * .62, -r * .16 + Math.cos(c.bom) * r * .62); x.stroke(); x.strokeStyle = ok; x.lineWidth = 2.2 * k; x.stroke();
+  x.rotate(a); x.fillStyle = '#7fd8e8'; x.beginPath(); x.moveTo(0, -r * .62); x.lineTo(r * .12, -r * .98); x.lineTo(-r * .12, -r * .98); x.fill(); x.restore(); }
+export const raad = c => !c.up ? 'Seila er nede' : Math.abs(c.twa) * D < 33 ? 'For høyt mot vinden' : c.q > .8 ? 'Bra trim' : c.err > 9 ? 'Hal inn' : c.err < -12 ? 'Slakk ut' : 'Nesten';
