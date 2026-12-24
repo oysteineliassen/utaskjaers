@@ -1,4 +1,4 @@
-// M/S Kvotekongen, the fast ferry between Kristiansand and Hirtshals. A ship of our own drawing: 211 m long and 26 m wide,
+// M/S Harrytur, the fast ferry between Kristiansand and Hirtshals. A ship of our own drawing: 211 m long and 26 m wide,
 // bow toward -z, origin at the waterline amidships.
 import { Geo } from './objects.js';
 import { text } from './landmarks.js';
@@ -33,9 +33,9 @@ export function ferje(K = 1) {
   // the stern: two ramps folded up between tall gates, glass above
   for (const x of [-6.2, 6.2]) { g.box(x, 1.2, 105.6, 9.6, 8.6, .4, [.075, .20, .21], 27); for (const u of [-3.6, 0, 3.6]) g.box(x + u, 1.4, 105.8, .35, 8.2, .3, [.05, .15, .16], 7); }
   g.box(0, 1.2, 105.55, 3.0, 8.6, .3, HULL, PAINT);
-  text(g, 'KVOTEKONGEN', (a, b) => [-8.0 + a, 11.7 + b, 105.62], 1.55, HULL, PAINT, '800 40px Barlow,system-ui,sans-serif'); text(g, 'KRISTIANSAND', (a, b) => [-3.4 + a, 10.35 + b, 105.62], .80, HULL, PAINT, '600 40px Barlow,system-ui,sans-serif');
+  text(g, 'HARRYTUR', (a, b) => [-6.0 + a, 11.7 + b, 105.62], 1.55, HULL, PAINT, '800 40px Barlow,system-ui,sans-serif'); text(g, 'KRISTIANSAND', (a, b) => [-3.4 + a, 10.35 + b, 105.62], .80, HULL, PAINT, '600 40px Barlow,system-ui,sans-serif');
   // the name along the side, big enough to read from land
-  for (const s of [1, -1]) { const w0 = 62, y = 14.05 - 4.9; text(g, 'KVOTEKONGEN', (a, b) => { const z = s > 0 ? 30 - a : -32 + a, t = (105.5 - z) / 211; return [s * (half(t, y + b) + .07), y + b, z]; }, 4.1, TEAL, PAINT, '800 40px Barlow,system-ui,sans-serif'); }
+  for (const s of [1, -1]) { const w0 = 62, y = 14.05 - 4.9; text(g, 'HARRYTUR', (a, b) => { const z = s > 0 ? 24 - a : -26 + a, t = (105.5 - z) / 211; return [s * (half(t, y + b) + .07), y + b, z]; }, 4.1, TEAL, PAINT, '800 40px Barlow,system-ui,sans-serif'); }
   // where a surface runs out to a point it has no direction of its own: let it face outward
   for (let i = 0; i < g.p.length / 3; i++) { const k = i * 4; if (Math.hypot(g.n[k], g.n[k + 1], g.n[k + 2]) < 40) { g.n[k] = g.p[i * 3] < 0 ? -90 : 90; g.n[k + 1] = 0; g.n[k + 2] = g.p[i * 3 + 2] < 0 ? -90 : 90; } }
   if (K !== 1) for (let i = 0; i < g.p.length; i++) g.p[i] *= K; return g; }

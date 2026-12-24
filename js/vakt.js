@@ -18,3 +18,22 @@ export class Guard {
   soon() { this.t = 0; }
   fix() { const e = this.e; this.fixes++; console.warn('Terrenget var borte og legges inn på nytt', this.seen); if (WORLD.id === 'main') { e.letGo('main'); e.need('main').then(() => WORLD.id === 'main' && e.apply(e.worlds.main)); } else { e.ground.again(); e.roadMap?.again(); } }
 }
+
+// Watches the picture itself: is the land that ought to be in view really drawn? The card is asked how much of the ground it put
+// on the screen, and the page works out whether there should be any. If not, the ground is drawn a simpler way, and that way is
+// remembered for this card. PowerVR (Pixel 10) starts one step down at once.
+export class Eye {
+  constructor(e, store) {
+    this.e = e; this.store = store; this.g = e.r.getContext(); this.t = 1.5; this.miss = 0; this.q = null; this.live = false; const m = store.get('bakke', null); this.start = m && m[0] === e.gpu ? m[1] : /powervr|imagination|img /i.test(e.gpu) ? 1 : 0; if (this.start) e.terrain.setMode(this.start, e); e.eye = this;
+    e.terrain.group.children.forEach((o, l) => { if (l > 5) return; o.onBeforeRender = () => { if (this.live && this.want === l) { this.g.beginQuery(this.g.ANY_SAMPLES_PASSED, this.q = this.g.createQuery()); this.on = true; } }; o.onAfterRender = () => { if (this.on) { this.g.endQuery(this.g.ANY_SAMPLES_PASSED); this.on = false; this.live = false; } }; }); { const o = e.sky.mesh; o.onBeforeRender = () => { if (this.live && this.want < 0) { this.g.beginQuery(this.g.ANY_SAMPLES_PASSED, this.q = this.g.createQuery()); this.on = true; } }; o.onAfterRender = () => { if (this.on) { this.g.endQuery(this.g.ANY_SAMPLES_PASSED); this.on = false; this.live = false; } }; } this.want = -1; this.sure = 0; /* first asked about the sky, which is always there: a card that says no to that cannot be asked */ }
+  open() { this.live = this.arm && !this.q; } shut() { this.live = false; }
+  // directions, of five ahead, in which dry land stands above the sea and inside the picture
+  land() { const e = this.e, c = e.cam, d = c.getWorldDirection(c.position.clone()), a0 = Math.atan2(d.x, -d.z), p0 = Math.asin(Math.max(-1, Math.min(1, d.y))), v = c.fov * .0087 - .04, P = c.position; let n = 0; for (const o of [-.30, -.14, 0, .14, .30]) { const sx = Math.sin(a0 + o), sz = -Math.cos(a0 + o); let top = -9; for (let t = 4; t < 620; t *= 1.13) { const h = e.hAt(P.x + sx * t, P.z + sz * t), a = Math.atan2(Math.max(h, 0) - P.y, t); if (a > top) { top = a; if (h > 2 && a > p0 - v && a < p0 + v) { n++; break; } } } } return n; }
+  tick(dt, busy) {
+    const now = performance.now(); dt = Math.min(1, (now - (this.at || now)) / 1000); this.at = now; // by the clock: a slow phone draws few frames
+    const g = this.g; if (g.isContextLost()) { this.q = null; return; } if (this.q && !this.on) { if (!g.getQueryParameter(this.q, g.QUERY_RESULT_AVAILABLE)) return; const hit = g.getQueryParameter(this.q, g.QUERY_RESULT); g.deleteQuery(this.q); this.q = null; if (this.want < 0) { this.arm = false; this.sure += hit ? 9 : -1; this.t = .3; return; } if (hit) { this.arm = false; this.miss = 0; this.seen = true; this.t = 4; } else if (++this.want > 5) { this.arm = false; this.miss++; this.t = .5; if (this.miss >= 4) this.down(); } return; }
+    if (this.sure < -8) return; if (busy) { this.arm = false; this.miss = 0; return; } if (this.arm) { if ((this.age += dt) > 2) this.arm = false; return; } this.t -= dt; if (this.t > 0) return; this.t = .5; if (this.land() < 3) return; this.arm = true; this.age = 0; this.want = this.sure > 0 ? 0 : -1; }
+  down() { const T = this.e.terrain; this.miss = 0; this.seen = false; this.t = 2; if (T.mode >= 3) { this.lost = true; return; } T.setMode(T.mode + 1, this.e); this.store.set('bakke', [this.e.gpu, T.mode]); console.warn('Bakken ble ikke tegnet. Prøver måte', T.mode); }
+  // for the pause card: what the phone draws with, so that a picture of it says what is going on
+  line() { const m = /(PowerVR|Adreno|Mali|Xclipse|Immortalis|Apple|Intel|NVIDIA|AMD|SwiftShader)[^,()]*/i.exec(this.e.gpu); return (m ? m[0].trim() : this.e.gpu.slice(0, 40)) + ' · bakke ' + this.e.terrain.mode + (this.lost ? ' mangler' : this.seen ? ' ok' : this.sure < -8 ? ' ukjent' : '') + (this.bad || ''); }
+}

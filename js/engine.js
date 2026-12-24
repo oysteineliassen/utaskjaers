@@ -5,6 +5,7 @@ import { U, WORLD } from './glsl.js';
 import { Waves } from './waves.js';
 import { Ocean } from './ocean.js';
 import { Terrain } from './terrain.js';
+import { chan } from './land.js';
 import { Sky, KEYS } from './sky.js';
 import { Objects, trees, Geo, boat } from './objects.js';
 import { Cockpit } from './cockpit.js';
@@ -36,7 +37,7 @@ export class Engine {
   constructor(canvas, qname) {
     this.q = QUALITY[qname]; this.qname = qname; const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, powerPreference: 'high-performance', stencil: false });
     if (!r.capabilities.isWebGL2) throw new Error('WebGL2 mangler'); r.autoClear = false; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.getContext().getExtension('EXT_color_buffer_float'); r.getContext().getExtension('EXT_color_buffer_half_float'); r.getContext().getExtension('OES_texture_float_linear'); r.info.autoReset = false; r.sortObjects = true;
-    this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(62, 1, .35, 12000); this.cam.rotation.order = 'YXZ'; this.projC = new THREE.PerspectiveCamera(62, 1, .05, 6); this.t = 0; this.frame = 0; this.scale = 1;
+    { const g = r.getContext(), x = g.getExtension('WEBGL_debug_renderer_info'); this.gpu = String(x ? g.getParameter(x.UNMASKED_RENDERER_WEBGL) : g.getParameter(g.RENDERER)); } this.assets = A; this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(62, 1, .35, 12000); this.cam.rotation.order = 'YXZ'; this.projC = new THREE.PerspectiveCamera(62, 1, .05, 6); this.t = 0; this.frame = 0; this.scale = 1;
   }
   tex(im, o = {}) { const t = new THREE.Texture(im); t.wrapS = o.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.wrapT = o.clampT || o.clamp ? THREE.ClampToEdgeWrapping : THREE.RepeatWrapping; t.flipY = o.flip ?? true; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = o.mip ?? true; t.minFilter = o.mip === false ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter; t.anisotropy = o.an ?? 1; t.needsUpdate = true; if (!o.keep) t.onUpdate = () => { t.image = null; t.onUpdate = null; }; return t; }
   async load(progress) {
@@ -47,7 +48,7 @@ export class Engine {
     const foam = this.tex(I.foam, { an }), rockN = this.tex(I.rock_n, { an }), tx = (n, W, H, o) => pk === '.jpg' ? this.tex(I[n], { an, ...o }) : packed(this.r, I[n], W, H, an), rock = tx('rock_c', 1024, 1024), heath = tx('heath', 1024, 1024);
     this.sky = new Sky(); this.sky.load(this.r, Object.fromEntries(KEYS.map(k => { const n = `sky_${k.n}${q.sky}`; return [k.n, k.n === 'natt' ? nightSky : () => this.tex(I[n], { clampT: 1, keep: 1 })]; })));
     this.waves = new Waves(); let l = performance.now(); for (const p of this.waves.bake(this.r)) { if (performance.now() - l > 30) { progress(.62 + p * .24); await tick(); l = performance.now(); } }
-    this.ocean = new Ocean(this.waves, q); this.ocean.uni.tFoam.value = foam; this.terrain = new Terrain(q); Object.assign(this.terrain.shared.tRock, { value: rock }); this.terrain.shared.tRockN.value = rockN; this.terrain.shared.tHeath.value = heath; this.rock = [rock, rockN];
+    this.ocean = new Ocean(this.waves, q); this.ocean.uni.tFoam.value = foam; this.terrain = new Terrain(q); Object.assign(this.terrain.shared.tRock, { value: rock }); this.terrain.shared.tRockN.value = rockN; this.terrain.shared.tHeath.value = heath; try { this.terrain.grain = chan(I.rock_n, 64, 64, 2); } catch { this.terrain.grain = null; } this.rock = [rock, rockN];
     progress(.88); await tick(); const L = world.land, near = (x, z) => { let b = [1e9, x, z]; for (let j = -40; j < 41; j++) for (let i = -40; i < 41; i++) { const X = x + i * 3, Z = z + j * 3, hh = this.hAt(X, Z); if (hh > 1.6 && hh < 5) { const d = Math.hypot(i, j); if (d < b[0]) b = [d, X, Z]; } } return [b[1], b[2]]; }; L.nyfyr = near(1235, 3225);
     this.objects = new Objects(world, (x, z) => this.hAt(x, z), q, foam); this.objects.shared.tRock.value = this.rock[0]; this.objects.shared.tRockN.value = this.rock[1]; this.trees = trees(world.trees, tx('tree_c', 2048, 1024), q.level ? this.tex(I.tree_n, { an }) : small(this.r, I.tree_n, an), q.a2c && q.msaa > 0, q.treeFar);
     progress(.93); await tick(); this.cock = new Cockpit(cock, q, foam); this.spray = new Spray(q.spray, this.tex(I.spray)); this.rain = new Rain(q.rain); this.trail = new Trail(this.r); this.post = new Post(this.r, q);
@@ -66,7 +67,7 @@ export class Engine {
     w.sea = this.seaMap(sea); }
   seaMap(sea) { const c2 = document.createElement('canvas'), sw = c2.width = sea.width, sh = c2.height = sea.height, x = c2.getContext('2d'); x.drawImage(sea, 0, 0); const d = x.getImageData(0, 0, sw, sh).data; return { w: sw, h: sh, d: new Float32Array(sw * sh).map((_, i) => d[i * 4] / 255 * 1.6) };
   }
-  apply(w) { for (const k of ['id', 'W', 'H', 'res', 'sx', 'sz', 'ox', 'oz']) WORLD[k] = w[k]; this.h = w.h; this.sea = w.sea; U.tSea.value = w.tSea; if (w.det) { this.ground.open(); this.roadMap?.open(); this.ground.use(); } else { this.ground && (this.ground.on = false); for (const k of ['tHeight', 'tNormal', 'tLight', 'tMats']) U[k].value = w[k]; } U.uMO.value.set(w.ox, w.oz, w.det ? 1 : 0, 0); U.uWS.value.set(w.sx, w.sz); U.uDet.value = w.det; U.uRO.value.w = w.det && this.roads ? 1 : 0; U.uTF.value = w.det ? this.q.fTree : 1e5; this.reach(1); this.reflOk = false; }
+  apply(w) { for (const k of ['id', 'W', 'H', 'res', 'sx', 'sz', 'ox', 'oz']) WORLD[k] = w[k]; this.h = w.h; this.sea = w.sea; U.tSea.value = w.tSea; if (w.det) { this.ground.open(); this.roadMap?.open(); this.ground.use(); } else { this.ground && (this.ground.on = false); for (const k of ['tHeight', 'tNormal', 'tLight', 'tMats']) U[k].value = w[k]; } U.uMO.value.set(w.ox, w.oz, w.det ? 1 : 0, 0); U.uWS.value.set(w.sx, w.sz); U.uDet.value = w.det; U.uRO.value.w = w.det && this.roads ? 1 : 0; U.uTF.value = w.det ? this.q.fTree : 1e5; this.reach(1); this.reflOk = false; if (this.terrain?.mode) this.terrain.land.place(w, A); }
   // only one of the two worlds is held in memory. fetches the small one back when it is asked for
   async need(id) { if (id !== 'main' || this.worlds.main.h) return; this.back ||= Promise.all(['height.webp', 'light.webp', 'mats.webp', 'sea.png'].map(img)).then(I => { this.maps(this.worlds.main, ...I); this.back = null; }, e => { this.back = null; throw e; }); return this.back; }
   letGo(id) { if (id === 'main') { const m = this.worlds.main; if (!m.h) return; for (const k of ['tHeight', 'tNormal', 'tLight', 'tMats']) { m[k].dispose(); m[k] = null; } m.h = null; } else { this.ground?.close(); this.roadMap?.close(); } }
@@ -118,7 +119,7 @@ export class Engine {
       const hide = [this.sky.mesh, this.ocean.mesh, this.cock.root, this.spray.mesh, this.rain.mesh]; if (this.roads) hide.push(this.roads.group); if (this.paulen?.group.visible) { const R = this.q.level ? 420 : 170; this.stream.mirror(hide, cam.position, R); for (const m of this.paulen.group.children) { const c = m.userData.r; if (m.visible && c?.center && Math.hypot(c.center.x - cam.position.x, c.center.z - cam.position.z) - c.radius > R) hide.push(m); } } const was = hide.map(m => m.visible); hide.forEach(m => m.visible = false); U.uCam.value.y = -cam.position.y; const c = [this.terrain.shared.uClip, this.objects.shared.uClip, this.trees.material.uniforms.uClip]; if (this.trees2) c.push(this.trees2.material.uniforms.uClip, this.stream.uClip); c.forEach(u => u.value = -.35);
       r.setRenderTarget(this.refl); r.setClearColor(0, 0); r.clear(); r.render(this.scene, R); hide.forEach((m, i) => m.visible = was[i]); c.forEach(u => u.value = -99); U.uCam.value.y = cam.position.y; this.reflOk = true;
     }
-    r.setRenderTarget(this.post.rt); r.setClearColor(0, 1); r.clear(); r.render(this.scene, cam);
+    r.setRenderTarget(this.post.rt); r.setClearColor(0, 1); r.clear(); this.eye?.open(); r.render(this.scene, cam); this.eye?.shut();
     const f = this.post.final.uniforms, sun = U.uSunDir.value.clone().multiplyScalar(1000).add(cam.position).project(cam), front = d.dot(U.uSunDir.value) > 0; f.uSun.value.set(sun.x * .5 + .5, sun.y * .5 + .5); const inside = front ? Math.max(0, 1 - Math.max(0, Math.max(Math.abs(sun.x), Math.abs(sun.y)) - .9) * 2.4) : 0; const vis = o.sunVis ?? 1; f.uFlare.value.copy(U.uSunCol.value).multiplyScalar(s.disc * inside * vis * .16);
     f.uExp.value = s.exp * (o.exp ?? 1); U.uIx.value = 1 / f.uExp.value; f.uT.value = this.t % 100; f.uDrops.value = o.drops ?? 0; f.uSat.value = s.sat; f.uFade.value = o.fade ?? 1; f.uMB.value = o.mb ?? .55; this.post.render(cam, dt, o.target || null);
   }

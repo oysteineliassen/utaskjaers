@@ -1,11 +1,12 @@
 import * as THREE from 'three';
 import { VPRE, COMMON, HEIGHT, U, WORLD } from './glsl.js';
+import { Land } from './land.js';
 const DET = /* glsl */`
 uniform sampler2D tRockN;
 float rockH(vec2 p,float s){float l=log2(max(s*1024./26.,1.));float a=textureLod(tRockN,p/26.,l).b-.5;float b=textureLod(tRockN,(p*mat2(.8,-.6,.6,.8))/61.,max(l-1.2,0.)).b-.5;return a*1.15+b*2.1;}
 `;
 const VS = VPRE + HEIGHT + DET + /* glsl */`
-in vec2 position; uniform vec4 uOrg; uniform vec3 uFine; uniform float uHalf,uNr; out vec3 vW; out vec3 vB;
+in vec2 position; uniform vec4 uOrg; uniform vec3 uFine; uniform float uHalf,uNr; out vec3 vW;
 void main(){
   float s=uOrg.z; vec2 w=uOrg.xy+position*s; vec2 d=abs(w-uCam.xz)/(uHalf*s); float a=clamp((max(d.x,d.y)-.70)/.20,0.,1.); vec2 odd=fract(position*.5)*2.; w-=odd*s*a*sign(position+.5)*0.+odd*s*a;
   vec2 lo=uMO.xy,hi=lo+WS; vec2 cu=clamp(w,lo+3.,hi-3.); float h=hgt(cu); vec3 nb=nTex(cu,s); vec4 m=mTex(cu,s); float urb=mix(lTex(cu,s).b,smoothstep(.72,.9,m.b),uDet); float lawn=uDet*smoothstep(.12,.4,m.b);
@@ -17,10 +18,17 @@ void main(){
   // hide the coarse level under the finer one
   vec2 f=abs(w-uFine.xy); if(uFine.z>0.&&max(f.x,f.y)<uFine.z-s*.6)q.y-=2.5+s*.8;
   float far=length(w-uCam.xz); q.y+=uDet*m.r*smoothstep(uTF*.62,uTF*.98,far)*(4.5+5.*(textureLod(tRockN,cu/47.,2.).b-.4)); q.y-=far*far*3.2e-7;
-  vW=q;vB=nb;gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);
+  vW=q;gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);
 }`;
+// heights handed over ready made (land.js): [height, height at the even neighbour, grain of the rock, forest far off]
+const VS1 = /* glsl */`precision highp float;
+uniform mat4 projectionMatrix,viewMatrix; uniform vec3 uCam; uniform float uTF,uDet,uHalf,uNr; uniform vec4 uOrg; uniform vec3 uFine; in vec2 position; in vec4 aY; out vec3 vW;
+void main(){ float s=uOrg.z; vec2 w=uOrg.xy+position*s; vec2 d=abs(w-uCam.xz)/(uHalf*s); float a=clamp((max(d.x,d.y)-.70)/.20,0.,1.); w-=fract(position*.5)*2.*s*a;
+  vec3 q=vec3(w.x,mix(aY.x,aY.y,a),w.y); q.y+=aY.z*(1.-a)*(1.-uNr*.92*smoothstep(48.,9.,length(w-uCam.xz)));
+  vec2 f=abs(w-uFine.xy); if(uFine.z>0.&&max(f.x,f.y)<uFine.z-s*.6)q.y-=2.5+s*.8;
+  float far=length(w-uCam.xz); q.y+=uDet*aY.w*smoothstep(uTF*.62,uTF*.98,far); q.y-=far*far*3.2e-7; vW=q; gl_Position=projectionMatrix*viewMatrix*vec4(q,1.); }`;
 const FS = COMMON + DET + /* glsl */`
-in vec3 vW; in vec3 vB; out vec4 o; uniform sampler2D tRock,tHeath; uniform float uQ,uClip;
+in vec3 vW; out vec4 o; uniform sampler2D tRock,tHeath; uniform float uQ,uClip;
 void main(){
   if(vW.y<-1.6||vW.y<uClip||(uCut.z>0.&&vW.y>uCut.w&&distance(vW.xz,uCut.xy)<uCut.z))discard;
   vec2 cu=clamp(vW.xz,uMO.xy+3.,uMO.xy+WS-3.); vec2 fx=dFdx(vW.xz),fy=dFdy(vW.xz); float px=sqrt(max(dot(fx,fx),dot(fy,fy))); vec3 V=uCam-vW; float dist=length(V); V/=dist;
@@ -69,13 +77,23 @@ void main(){
   c+=a*.3183*beam(vW,n);
   o=vec4(min(haze(c,-V,dist),60.),1.);
 }`;
+// the same with fewer pictures at once: only the sheet round you, plain cover beyond it
+const LEAN = s => s.replace(/#define MAPF[^\n]*/, `#define MAPF(N,T,I) vec4 N(vec2 p,float px){float n=float(textureSize(T,0).x);if(uMO.z<.5)return textureLod(T,wuv(p),log2(max(px*n/WS.x,1.)));return mix(I,textureLod(T,tuv(p),log2(max(px*n/uGr.x,1.))),winW(p));}`).replace('MAPF(nTx,tNormal,iNormal)', 'MAPF(nTx,tNormal,vec4(.5,.5,0.,0.))').replace('MAPF(lTex,tLight,iLight)', 'MAPF(lTex,tLight,vec4(0.,1.,0.,0.))').replace('MAPF(mTex,tMats,iMats)', 'MAPF(mTex,tMats,vec4(0.,.55,.15,0.))').replace(/float hTex\(vec2 p\)\{[^\n]*/, 'float hTex(vec2 p){return -99.;}');
+// and the plainest of all, should everything else fail: rock, heath and shade, no maps
+const FS3 = COMMON + /* glsl */`
+in vec3 vW; out vec4 o; uniform float uClip; void main(){ if(vW.y<-1.6||vW.y<uClip)discard; vec3 V=uCam-vW;float d=length(V);V/=d;vec3 n=normalize(cross(dFdx(vW),dFdy(vW)));if(n.y<0.)n=-n;
+  float g=hash(floor(vW.xz*3.))*.25+hash(floor(vW.xz*.7))*.25,he=smoothstep(.80,.93,n.y+g*.12)*smoothstep(1.2,3.,vW.y);vec3 a=mix(vec3(.30,.29,.28)*(.7+g),mix(vec3(.09,.10,.035),vec3(.15,.12,.06),g*2.),he);a=mix(a,vec3(.03),smoothstep(1.1,.3,vW.y));
+  vec3 c=a*.3183*(irr(n)+uSunCol*max(dot(n,uSunDir),0.))+a*.3183*beam(vW,n);o=vec4(min(haze(c,-V,d),60.),1.);}`;
 export class Terrain {
-  constructor(q) {
+  // 0: the card finds the heights. 1: the page does (land.js). 2: and fewer pictures. 3: and no maps at all
+  setMode(m, e) {
+    if (m === this.mode) return; this.mode = m; if (m && !this.land) { this.land = new Land(e, this); this.land.rock = this.grain; } this.group.children.forEach((o, l) => { const M = o.material; M.vertexShader = m ? VS1 : VS; M.fragmentShader = m > 2 ? FS3 : m > 1 ? LEAN(FS) : FS; M.needsUpdate = true; o.geometry = m ? this.land.L[l].g : l ? this.g1 : this.g0; }); if (m) this.land.place(e.worlds[WORLD.id], e.assets); }
+  constructor(q) { this.mode = 0;
     this.group = new THREE.Group(); this.lv = []; const N = q.grid, h = N / 2; this.N = N; this.s0 = q.s0;
     const mk = hole => { const P = [], I = [], id = new Map(), v = (x, z) => { const k = x * 4096 + z; let i = id.get(k); if (i === undefined) { i = P.length / 2; P.push(x, z); id.set(k, i); } return i; };
       for (let z = -h; z < h; z++) for (let x = -h; x < h; x++) { if (hole && x >= -h / 2 + 1 && x < h / 2 - 1 && z >= -h / 2 + 1 && z < h / 2 - 1) continue; const a = v(x, z), b = v(x + 1, z), c = v(x, z + 1), d = v(x + 1, z + 1); if ((x + z) & 1) I.push(a, c, b, b, c, d); else I.push(a, c, d, a, d, b); }
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 2)); g.setIndex(I); return g; };
-    const g0 = mk(false), g1 = mk(true); g0.boundingSphere = g1.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
+    const g0 = mk(false), g1 = mk(true); this.g0 = g0; this.g1 = g1; g0.boundingSphere = g1.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5);
     this.shared = { tRock: { value: null }, tRockN: { value: null }, tHeath: { value: null }, uQ: { value: q.level }, uHalf: { value: h }, uClip: { value: -99 } };
     for (let l = 0; l < q.levels; l++) {
       const u = { ...U, ...this.shared, uOrg: { value: new THREE.Vector4() }, uFine: { value: new THREE.Vector3() } };
@@ -85,6 +103,6 @@ export class Terrain {
   }
   update(cam) {
     const h = this.N / 2; let pf = null;
-    this.lv.forEach((u, l) => { const s = this.s0 * 2 ** l, g = s * 2, x = Math.round(cam.x / g) * g, z = Math.round(cam.z / g) * g; u.uOrg.value.set(x, z, s, 0); if (pf) u.uFine.value.set(pf[0], pf[1], pf[2]); else u.uFine.value.set(0, 0, 0); pf = [x, z, h * s]; });
+    this.lv.forEach((u, l) => { const s = this.s0 * 2 ** l, g = s * 2, x = Math.round(cam.x / g) * g, z = Math.round(cam.z / g) * g; if (this.mode) { const q = this.land.L[l]; if (q.x !== x || q.z !== z || q.s !== s || q.id !== WORLD.id) this.land.move(q, x, z, s); } u.uOrg.value.set(x, z, s, 0); if (pf) u.uFine.value.set(pf[0], pf[1], pf[2]); else u.uFine.value.set(0, 0, 0); pf = [x, z, h * s]; }); if (this.mode) this.land.update();
   }
 }
