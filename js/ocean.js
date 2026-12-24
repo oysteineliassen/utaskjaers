@@ -8,7 +8,7 @@ void main(){
   vec2 p=uCam.xz+d*r-vec2(-uYaw.y,uYaw.x)*-0.; float sp=max(r*uRatio*uWide,.05); float A=seaAmp(p);
   vec3 o=(arr(tD0,p/LL.x,16.,64.,log2(max(sp/1.46,1.))).xyz*2.-1.)*uDs0*A; float f1=1.-smoothstep(40.,130.,r);
   if(f1>0.)o+=(arr(tD1,p/LL.y,6.,64.,log2(max(sp/.242,1.))).xyz*2.-1.)*uDs1*min(A*1.2,1.)*f1;
-  {vec3 sg;o+=swell(p,sg);}
+  {vec3 sg;o+=swell(p,sg);o.y+=wake(p,sg)*min(1.,A*2.4);}
   float far=length(p-uCam.xz); vec3 w=vec3(p.x+o.x,o.y-far*far*3.2e-7,p.y+o.z);
   vP=p;vW=w;vA=A;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
 }`;
@@ -22,7 +22,7 @@ void main(){
   float A=vA, a1=min(A*1.25+.18,1.15), gust=.72+.56*texture(tFoam,vP*.0011+uTime*.0012).b, a2=(.45+.75*min(A*1.3,1.))*gust;
   vec4 s0=arrg(tS0,vP/187.,16.,64.),s1=arrg(tS1,vP/31.,6.,64.),s2=arrg(tS2,vP/5.3,2.,48.);
   vec2 S=(s0.xy-.502)*1.4*A+(s1.xy-.502)*2.2*a1+(s2.xy-.502)*2.2*a2;
-  vec3 sW;swell(vP,sW);S+=sW.xy;
+  vec3 sW;swell(vP,sW);S+=sW.xy;vec3 wK;wake(vP,wK);wK*=min(1.,vA*2.4);S+=wK.xy;
   // slope variance that the mip levels average away comes back as roughness
   float var=uMss0*A*A*(1.-exp2(-l0*.9))+uMss1*a1*a1*(1.-exp2(-l1*.8))+uMss2*a2*a2*(1.-exp2(-l2*.7))+.0030*a2;
   // rain rings
@@ -59,7 +59,7 @@ void main(){
   float cap=smoothstep(.62,1.05,s0.a*A*1.10+s1.a*.42*a1-.16+(f2.b-.5)*.55)*smoothstep(.30,.75,A);
   float wash=sin(uTime*.9-depth*3.2+f2.b*7.)*.5+.5; float shore=smoothstep(1.5+A*1.7,.05,depth+(f2.b-.5)*1.2)*(.40+.6*wash)*smoothstep(.02,.3,A+.12)+smoothstep(.30,.0,depth)*.45;
   shore*=mix(1.,.30+.70*smoothstep(.16,.42,A),uDet);
-  float am=sat(cap*.85+shore*.95+smoothstep(.50,.98,sW.z+(f2.b-.5)*.55+(f1.r-.5)*.25)*smoothstep(.5,1.4,uSw.w)*.80); float lace=f1.r*.62+f3.r*.42+f2.r*.12;
+  float am=sat(cap*.85+shore*.95+smoothstep(.34,.95,wK.z+(f2.b-.5)*.5+(f1.r-.5)*.3)*.75+smoothstep(.50,.98,sW.z+(f2.b-.5)*.55+(f1.r-.5)*.25)*smoothstep(.5,1.4,uSw.w)*.80); float lace=f1.r*.62+f3.r*.42+f2.r*.12;
   float foam=smoothstep(1.02-am,1.42-am*1.05,lace+.12)*step(.01,am); float t2=sat(tr.r); foam=max(foam,smoothstep(1.04-t2,1.35-t2*1.0,lace+.16+f3.g*.10)*step(.01,t2)); foam=max(foam,t2*t2*t2*.72);
   float under=sat(am*.55+tr.g*.75); c=mix(c,c*.72+teal*(uSH[0]*.75+uSunCol*.05*vis),under*.55*(1.-foam));
   vec3 fn=normalize(n+vec3(f3.g-.5,0.,f3.r-.5)*.5); vec3 fc=vec3(.74,.77,.78)*.3183*(irr(fn)*1.05+uSunCol*(max(dot(fn,uSunDir),0.)*.75+.10)*vis)*(.70+.42*f3.g);

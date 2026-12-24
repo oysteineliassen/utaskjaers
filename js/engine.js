@@ -1,6 +1,6 @@
 // Loads everything and draws one frame.
 import * as THREE from 'three';
-import { SEA } from './donning.js';
+import { SEA, WAKE } from './donning.js';
 import { U, WORLD } from './glsl.js';
 import { Waves } from './waves.js';
 import { Ocean } from './ocean.js';
@@ -105,9 +105,9 @@ export class Engine {
     this.refl?.dispose(); if (this.q.refl) { const s = this.q.refl; this.refl = new THREE.WebGLRenderTarget(Math.max(32, W * s | 0), Math.max(32, H * s | 0), { type: THREE.HalfFloatType, format: THREE.RGBAFormat, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true }); this.ocean.uni.tRefl.value = this.refl.texture; }
     this.ocean.uni.uRes.value.set(W, H); this.reflOk = false;
   }
-  fov(kick = 0) { const a = this.asp, c = this.cam; let v = 60; const h = 2 * Math.atan(Math.tan(v * Math.PI / 360) * a) * 57.2958; if (h < 62) v = 2 * Math.atan(Math.tan(31 * Math.PI / 180) / a) * 57.2958; v = Math.min(v, 84) + kick; c.fov = v; c.aspect = a; c.updateProjectionMatrix(); this.projC.fov = v; this.projC.aspect = a; this.projC.updateProjectionMatrix(); this.cock.uni.uProjC.value.copy(this.projC.projectionMatrix); }
+  fov(kick = 0) { const a = this.asp, c = this.cam; let v = 60; const h = 2 * Math.atan(Math.tan(v * Math.PI / 360) * a) * 57.2958; if (h < 62) v = 2 * Math.atan(Math.tan(31 * Math.PI / 180) / a) * 57.2958; v = Math.min(v, 84) + kick; c.fov = v - (this.zoom || 0); c.aspect = a; c.updateProjectionMatrix(); this.projC.fov = v; this.projC.aspect = a; this.projC.updateProjectionMatrix(); this.cock.uni.uProjC.value.copy(this.projC.projectionMatrix); }
   render(dt, o) {
-    const r = this.r, cam = this.cam, s = this.sky.cur; this.frame++; cam.updateMatrixWorld(); U.uCam.value.copy(cam.position); U.uTime.value = this.t; SEA.on = WORLD.id === 'paulen'; U.uSw.value.set(SEA.x, SEA.z, SEA.R, SEA.on ? SEA.h : 0); r.info.reset();
+    const r = this.r, cam = this.cam, s = this.sky.cur; this.frame++; cam.updateMatrixWorld(); U.uCam.value.copy(cam.position); U.uTime.value = this.t; SEA.on = WORLD.id === 'paulen'; U.uSw.value.set(SEA.x, SEA.z, SEA.R, SEA.on ? SEA.h : 0); U.uWk.value.set(WAKE.x, WAKE.z, WAKE.fx, WAKE.fz); U.uWl.value.set(WAKE.on ? WAKE.A : 0, WAKE.L, WAKE.B, 0); r.info.reset();
     const d = cam.getWorldDirection(new THREE.Vector3()); this.ocean.update(Math.atan2(d.x, -d.z), Math.hypot(d.x, d.z)); this.terrain.update(cam.position); this.objects.cull(cam.position, 1); if (this.stream?.group.visible) { this.stream.update(cam.position, d); this.roads.update(cam.position); } if (this.bua && this.paulen.group.visible) this.bua.lod(cam.position); if (this.paulen?.group.visible) for (const m of this.paulen.group.children) if (m.userData.far) { const c = m.userData.r; m.visible = Math.hypot(c.center.x - cam.position.x, c.center.z - cam.position.z) - c.radius < m.userData.far; }
     { const s = this.sky.cur; this.lights[WORLD.id === 'paulen' ? 'paulen' : 'main']?.update(this.t, cam.position, Math.max(U.uLamp.value, (s.storm || 0) * .6), U.uFog.value.x); }
     this.lamps?.update(dt, cam.position);

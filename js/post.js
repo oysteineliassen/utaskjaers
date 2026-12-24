@@ -32,7 +32,7 @@ export class Post {
       vec2 g=(v-(1.-uSun))*vec2(uAsp,1.); col+=uFlare*vec3(.35,.8,.7)*smoothstep(.115,.095,length(g))*.012; g=(v-mix(uSun,vec2(.5),1.42))*vec2(uAsp,1.);col+=uFlare*vec3(1.,.6,.3)*smoothstep(.05,.035,length(g))*.018;
       col*=uExp; float vg=1.-uVig*smoothstep(.12,1.05,r2*1.25); col*=vg;
       float lu=dot(col,vec3(.2126,.7152,.0722)); col=max(mix(vec3(lu),col,uSat),0.);
-      col=aces(col*1.38); col=pow(col,vec3(1./2.2)); col=mix(col,col*col*(3.-2.*col),.36);
+      col=aces(col*1.38); col=pow(col,vec3(1./2.2)); col=mix(col,col*col*(3.-2.*col),.38*smoothstep(.02,.42,col)); col+=.055*col*exp(-col*7.)*7.*.42;
       {float m=max(col.r,max(col.g,col.b)),n=min(col.r,min(col.g,col.b)),l2=dot(col,vec3(.30,.59,.11));col=clamp(mix(vec3(l2),col,1.+.30*(1.-(m-n))),0.,1.);} // dull colours are lifted most
       col+=(vec3(-.006,.004,.012))*(1.-col)*(1.-smoothstep(0.,.5,lu));
       float gr=h1(gl_FragCoord.xy+fract(uT*7.13)*113.)-.5; col+=gr*.026*(1.-.5*clamp(lu,0.,1.));

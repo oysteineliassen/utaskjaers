@@ -1,8 +1,8 @@
 // Boats that give way: a boat that is hit is pushed, turns, heels over and is drawn back by its moorings.
 // Everything lies still and costs nothing until something touches it.
-export const MASS = { jet: 450, bat: 1450, jolle: 260, open: 650, trukket: 800, rib: 900, cuddy: 1300, snekke: 1900, cruiser: 4200, sail: 4600, sjark: 8500, skute: 38000, ferry: 9e6 };
+export const MASS = { jet: 450, bat: 1450, jolle: 260, open: 650, trukket: 800, rib: 900, cuddy: 1300, snekke: 1900, cruiser: 4200, sail: 4600, sjark: 8500, skute: 38000, ferry: 9e6, konge: 2e7 };
 import { LEN } from './mooring.js';
-export const HALF = { ...LEN, jet: [1.6, .60], bat: [2.95, 1.2], sail: [5.4, 1.6], skute: [8.4, 2.2], ferry: [55, 9] };
+export const HALF = { ...LEN, jet: [1.6, .60], bat: [2.95, 1.2], sail: [5.4, 1.6], skute: [8.4, 2.2], ferry: [52, 6.5], konge: [105, 13] };
 const clamp = (v, a, b) => v < a ? a : v > b ? b : v, live = new Set();
 export class Float {
   // o: kind, x, z, yaw (home), c (its collider), put(x, z, yaw, roll), hold: pull of the moorings, near(x, z): colliders round it, free(x, z): is it water

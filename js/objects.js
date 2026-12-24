@@ -1,4 +1,5 @@
 // Houses, lighthouses, town, boats, sea marks and trees.
+import { ferje } from './ferje.js';
 import * as THREE from 'three';
 import { GLSL as INDOOR } from './indoor.js';
 import { VPRE, COMMON, HEIGHT, U, WORLD } from './glsl.js';
@@ -121,7 +122,7 @@ function landmarks(L, hAt) {
   { const g = new Geo(), C = [.70, .68, .63]; g.lathe(0, -3, 0, [[13.5, 0], [12.6, 10.4], [13.2, 10.4], [13.2, 11.1], [0, 15.5]], C, 4, 36); g.lathe(0, 8.1, 0, [[13.6, 0], [2, 4.6], [0, 5]], [.36, .20, .15], 2, 36); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; g.window(Math.sin(a) * 13.0, 4.8, Math.cos(a) * 13.0, 1.0, .8, a, C, 0, 0); } add(g, L.festn[0], 2.6, L.festn[1]); }
   return M;
 }
-export function boat(kind) {
+export function boat(kind) { if (kind === 'ferry' || kind === 'konge') return ferje(kind === 'ferry' ? .5 : 1); // on the small map the ship is half as long
   const g = new Geo(); const motor = (y, z, k = 1) => { const c = [.09, .095, .10], T = (Y, a, b, o) => [[-a * k, y + Y * k, z + (o - b) * k], [a * k, y + Y * k, z + (o - b) * k], [a * k, y + Y * k, z + (o + b) * k], [-a * k, y + Y * k, z + (o + b) * k]], R = [T(.18, .13, .22, .02), T(.30, .19, .30, .04), T(.62, .19, .30, .02), T(.78, .13, .20, -.02)], v0 = g.p.length / 3; for (let i = 0; i < 3; i++) for (let j = 0; j < 4; j++) { const q = (j + 1) % 4; g.quad(R[i][q], R[i][j], R[i + 1][j], R[i + 1][q], c, 9); } g.quad(R[3][3], R[3][2], R[3][1], R[3][0], c, 9); g.smooth(v0, .3); g.box(0, y - .75 * k, z + .03 * k, .13 * k, .98 * k, .26 * k, c, 9); g.box(0, y + .02 * k, z - .30 * k, .34 * k, .16 * k, .30 * k, [.3, .3, .3], 7); g.box(0, y + .44 * k, z + .325 * k, .22 * k, .05 * k, .02, [.8, .8, .8], 7); };
   const hull = (L, B, D, sheer, col, stripe, N = 18) => { const v0 = g.p.length / 3, S = 7, P = (i, j) => { const t = i / N, u = t * 2 - 1, f = t > .5 ? Math.pow(Math.max(0, 1 - ((t - .5) / .5) ** 2.6), .62) : .80 + .20 * Math.sin(t * Math.PI), v = j / S, y = -D * .42 + v * (D + sheer * Math.max(0, u) ** 2 * 1.4 + sheer * .25 * u * u), hw = B / 2 * f * Math.pow(v, .42 + .5 * Math.max(0, u)); return [hw, y, -u * L / 2 - (t > .9 ? v * L * .045 : 0)]; };
       for (let i = 0; i < N; i++) for (let j = 0; j < S; j++) for (const s of [1, -1]) { const a = P(i, j), b = P(i + 1, j), c = P(i + 1, j + 1), d = P(i, j + 1); [a, b, c, d].forEach(q => q[0] *= s); const cc = j >= S - 2 ? stripe : j < 3 ? [.30, .06, .05] : col; s > 0 ? g.quad(a, b, c, d, cc, 9) : g.quad(b, a, d, c, cc, 9); } g.smooth(v0);
@@ -140,7 +141,6 @@ export function boat(kind) {
     motor(.5, 2.82, 1.0); }
   if (kind === 'jolle') { hull(4.5, 1.75, .85, .45, [.92, .92, .91], [.92, .92, .91]); for (const z of [-.8, .4, 1.5]) g.box(0, .18, z, 1.35, .07, .32, [.62, .50, .34], 5); motor(.40, 2.36, .72); }
   if (kind === 'skute') { hull(15, 4.6, 2.4, 1.5, [.05, .20, .15], [.33, .20, .10], 24); g.box(0, 1.25, 3.2, 2.6, 1.5, 3.4, [.62, .42, .22], 5); g.box(0, 2.75, 3.2, 3.0, .12, 3.8, [.25, .15, .09], 0); g.box(0, 1.2, -1.2, 2.0, .6, 2.6, [.55, .36, .18], 5); g.rod([0, 1, -2.2], [0, 14.5, -1.8], .13, [.52, .33, .16], 9, 8); g.rod([0, 1, 4.6], [0, 9.5, 4.9], .10, [.52, .33, .16], 9, 8); g.rod([0, 2.3, -7.3], [0, 4.0, -11.6], .11, [.52, .33, .16], 9, 8); g.rod([0, 2.6, -1.9], [0, 3.0, 3.6], .15, [.45, .16, .10], 0, 8); for (const [a, b] of [[[0, 14.2, -1.8], [0, 4.0, -11.4]], [[0, 11, -1.9], [0, 2.4, -7.2]], [[0, 14.2, -1.8], [2.1, 1.7, -1]], [[0, 14.2, -1.8], [-2.1, 1.7, -1]], [[0, 14.2, -1.8], [2.1, 1.7, -2.6]], [[0, 14.2, -1.8], [-2.1, 1.7, -2.6]], [[0, 9.3, 4.9], [1.9, 1.8, 5.8]], [[0, 9.3, 4.9], [-1.9, 1.8, 5.8]], [[0, 14.2, -1.8], [0, 9.3, 4.9]]]) g.rod(a, b, .02, [.18, .14, .10], 0, 3); }
-  if (kind === 'ferry') { const W = [.93, .935, .94], B = [.06, .13, .30]; hull(104, 17, 9, 3, W, W, 26); const y = 6.6; g.w = 3; g.box(0, y, 5, 16.4, 9.4, 82, W, 8); g.w = 2; g.box(0, y + 9.4, 8, 15, 6.2, 66, W, 8); g.w = 1; g.box(0, y + 15.6, -14, 16.8, 3.2, 14, W, 8); g.w = 0; g.box(0, y + 15.6, 22, 7, 6, 11, B, 7); g.box(0, y + 21.6, 22, 5, .8, 8, [.1, .1, .1], 7); g.box(0, y + .2, 5, 16.55, .9, 82.2, B, 9); for (const s of [1, -1]) for (let i = 0; i < 4; i++) { g.box(s * 8.3, y + 9.5, -8 + i * 13, 2.0, 2.0, 8, [.90, .30, .06], 9); } g.rod([0, y + 18.8, -15], [0, y + 27, -14], .3, W); }
   return g;
 }
 export function mark(kind) {

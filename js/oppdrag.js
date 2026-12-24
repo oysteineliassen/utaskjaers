@@ -19,7 +19,7 @@ function board() { // cork board with five notes and a sign over it
   text(g, 'OPPDRAG', (a, b) => P(a - .17, b + H - .055, .008), .055, [.16, .12, .08], IN);
   NOTE.forEach(([u, v, c], i) => { const r = ((i * 37) % 7 - 3) * .02, R = (a, b, o) => P(u + a * Math.cos(r) - b * Math.sin(r), v + a * Math.sin(r) + b * Math.cos(r), o); g.quad(R(-.078, -.062, .010), R(.078, -.062, .010), R(.078, .062, .010), R(-.078, .062, .010), c, IN); for (let k = 0; k < 4; k++) { const w = [.12, .10, .125, .07][(k + i) % 4]; g.quad(R(-.065, .012 - k * .021, .0115), R(-.065 + w, .012 - k * .021, .0115), R(-.065 + w, .018 - k * .021, .0115), R(-.065, .018 - k * .021, .0115), [.25, .27, .32], IN); } const p = R(0, .048, .012); g.lathe(p[0], p[1] - .008, p[2] - .006, [[0, 0], [.009, .004], [.009, .012], [0, .016]], [.75, .08, .07], IN + 9, 8); }); return g;
 }
-const NOTE = [[-.30, .135], [-.10, .125], [.10, .138], [.30, .128], [-.30, -.030], [-.10, -.020], [.10, -.035], [.30, -.026], [-.22, -.190], [-.01, -.182], [.20, -.195]].map(([u, v], i) => [u, v, [[.95, .93, .86], [.97, .86, .45], [.78, .88, .94], [.95, .78, .72], [.95, .94, .90], [.80, .92, .78]][i * 5 % 6]]);
+const NOTE = [[-.30, .135], [-.10, .125], [.10, .138], [.30, .128], [-.30, -.030], [-.10, -.020], [.10, -.035], [.30, -.026], [-.30, -.190], [-.10, -.182], [.10, -.195], [.30, -.186]].map(([u, v], i) => [u, v, [[.95, .93, .86], [.97, .86, .45], [.78, .88, .94], [.95, .78, .72], [.95, .94, .90], [.80, .92, .78]][i * 5 % 6]]);
 function tick(i) { const g = new Geo(), [x, y, z] = BOARD, [u, v] = NOTE[i], P = (a, b) => [x - u - .035 - a, y + v - .035 + b, z - .014], L = (a, b, c, d, w) => { const l = hyp(c - a, d - b), p = -(d - b) / l * w, q = (c - a) / l * w; g.quad(P(a - p, b - q), P(c - p, d - q), P(c + p, d + q), P(a + p, b + q), [.05, .42, .14], IN); }; g.at(0, 0, 0); L(-.03, .02, 0, -.018, .0085); L(-.004, -.022, .055, .055, .0085); return g; }
 function bag(kind, off) { // origin at the hand
   const g = new Geo(), sh = kind === 'reker', c = sh ? [.93, .94, .95] : [.86, .84, .76], b = sh ? [.16, .36, .66] : [.16, .52, .14], w = sh ? .11 : .165, h = sh ? .24 : .34, d = sh ? .07 : .09, y = -.16; g.at(0, 0, 0);
@@ -44,6 +44,7 @@ export class Oppdrag {
   // the fishing and the fridge report here
   caught(q) { const m = this.m; if (m?.id === 'middag' && !m.st && q.k !== 'krabbe') { m.n++; if (m.n >= 3) m.st = 1; } }
   stored() { if (this.m?.id === 'middag' && this.m.st) this.done('Middagen er sikret'); }
+  bagged() { const m = this.m; if (m?.id === 'jakt') m.n++; }
   drop() { const { e } = this.G; const L = e()?.lights?.paulen?.list?.[0]; if (L) L.off = false; this.G.S.fog = 0; for (const o of this.props || []) o.parent?.remove(o); this.props = []; for (const c of this.cols || []) c.x = -9999; this.cols = []; if (this.rope) this.rope.visible = false; this.carry(null); this.left = null; }
   carry(k) { this.load = k; if (this.hand) for (const q in this.hand) this.hand[q].forEach(o => o.visible = false); }
   done(msg) { const m = this.m, l = this.log[m.id] || { n: 0 }, first = !l.n, rec = !l.t || m.t < l.t; this.log[m.id] = { n: l.n + 1, t: rec ? m.t : l.t }; this.G.store.set('oppdrag', this.log); this.m = this.goal = null; this.marks(); const { snd, toast, fmt, buzz } = this.G; snd.tone(660, .16, .16); snd.tone(880, .16, .16, .14); snd.tone(1320, .55, .14, .28); buzz(40); toast(msg + ' ' + fmt(m.t), 'good', 4200); if (first && LIST.every(q => this.log[q.id])) setTimeout(() => toast('Alle oppdragene er gjort', 'good', 4200), 4600); }
@@ -85,7 +86,7 @@ export class Oppdrag {
   }
 }
 const Zp = new THREE.Vector3(0, 0, 1), pick = (L, last) => { let i; do i = Math.random() * L.length | 0; while (L.length > 1 && i === last); return i; }, at = (c, x, z, r) => hyp(c.x - x, c.z - z) < r;
-let lastD = -1, lastT = -1;
+let lastD = -1, lastT = -1; const SKJ = [405, -305]; // the skerry where the duck hunt goes
 
 /* ---- the errands ---- */
 export const LIST = [
@@ -123,6 +124,9 @@ export const LIST = [
       else if (m.st === 2) { const q = m.G[m.g]; this.goal = { t: 'Kjør gjennom portene', p: [q[0], 5.5, q[1]], sub: `Port ${m.g + 1} av 6` }; if (hyp(c.x - q[0], c.z - q[1]) < 8.6) { m.g++; snd.tone(990, .14, .10); if (m.g >= 6) { m.st = 3; m.w = .6; } } }
       else this.goal = { t: 'Ta kjempehoppet', p: null, sub: 'Minst 1,6 s i lufta. Lengst til nå ' + m.best + ' m' };
     } },
+  { id: 'jakt', n: 'Andejakt', k: 'Hagle', d: 'Ta hagla fra veggen, dra ut på skjærene og kom hjem med tre ender. Ærfugl og måker er fredet.',
+    start(m) { m.n = 0; }, tick(m) { const c = this.G.craft(), j = this.G.jakt(), d = hyp(c.x - SKJ[0], c.z - SKJ[1]), p = [275.95, 3.6, 630.2]; if (m.n >= 3) { if (d < 400) this.via(['bat', 'jet'], 'Ta endene med hjem', p); else this.goal = { t: c.inn ? 'Legg endene i kjøleskapet' : 'Ta endene med hjem', p }; return; } if (!j.gun) { this.goal = { t: 'Ta hagla fra veggen i bua', p: [278.6, 3.9, 628.2] }; return; } if (d < 175) this.goal = { t: j.on ? 'Vent på flokkene' : 'Ta fram hagla', p: null, area: [...SKJ, 150], sub: `${m.n} av 3 ender` }; else { this.via(['bat', 'jet'], 'Dra ut til skjæret nord for bukta', [SKJ[0], 9, SKJ[1]], m.n ? `${m.n} av 3 ender` : ''); this.goal.area = [...SKJ, 150]; } },
+    offer(m, c) { return m.n >= 3 && this.G.foot() && c.inn && c.y < 2.4 && at(c, 276.35, 630.1, 1.1) ? { t: 'Legg endene i kjøleskapet', f: () => { this.G.snd.thud(.08); this.done('Det blir and til middag'); } } : null; } },
   { id: 'sel', n: 'Tell selene', k: 'Båt eller scooter', d: 'Finn to flokker på skjærene og tell dem uten å skremme dem i sjøen.',
     start(m) { m.ok = []; }, tick(m) { const c = this.G.craft(), L = (this.G.liv().herds || []).filter(h => !m.ok.includes(h)).sort((a, b) => hyp(a.x - c.x, a.z - c.z) - hyp(b.x - c.x, b.z - c.z)), h = L[0]; if (!h) { this.goal = { t: 'Let etter sel', p: null }; return; } const d = hyp(h.x - c.x, h.z - c.z); if (d < 90 && !h.up && m.t > 2) { if (!m.said) this.G.toast('De stakk til sjøs. Finn en annen flokk.', 'bad', 3000); m.said = 1; if (L[1]) { m.skip = h; } } else if (d > 120) m.said = 0; const q = m.skip === h && L[1] ? L[1] : h; this.via(['jet', 'bat'], 'Finn selene', [q.x, 3.4, q.z], d < 160 ? 'Rolig nå. Fart skremmer dem.' : `${m.ok.length} av 2 flokker`); },
     offer(m, c) { const h = this.G.liv().watch(62); return h && !m.ok.includes(h) && h.up === h.s.length && (c.speed || 0) < 3.5 && !this.G.foot() ? { t: 'Tell selene', f: () => { m.ok.push(h); this.G.snd.tone(990, .1, .1); this.G.toast(`${h.s.length} sel på skjæret`, 'good', 2400); if (m.ok.length >= 2) this.done('Selene er talt'); } } : null; } },
