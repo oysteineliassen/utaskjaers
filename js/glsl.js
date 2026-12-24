@@ -11,11 +11,11 @@ export const U = {
   uSH: { value: Array.from({ length: 9 }, v3) },
   uFog: { value: new THREE.Vector2(.0002, 1) }, uWet: { value: 0 }, uStorm: { value: 0 }, uAmp: { value: 1 },
   tHeight: { value: null }, tNormal: { value: null }, tLight: { value: null }, tMats: { value: null }, tSea: { value: null }, iHeight: { value: null }, iNormal: { value: null }, iLight: { value: null }, iMats: { value: null }, uMO: { value: new THREE.Vector4(0, 0, 0, 0) }, uTF: { value: 1e5 }, uWin: { value: new THREE.Vector4(0, 0, -1, -1) }, uGr: { value: new THREE.Vector4(5120, 12.5, 0, 0) }, uFn: { value: new THREE.Vector4(0, 0, -1, -1) }, uRW: { value: new THREE.Vector4(0, 0, -1, -1) },
-  uLamp: { value: 0 }, tRoad: { value: null }, uRO: { value: new THREE.Vector4(0, 0, 1, 0) }, uNr: { value: 0 }, uHLp: { value: v3() }, uHLd: { value: new THREE.Vector4(0, 0, -1, 0) }, uWS: { value: new THREE.Vector2(WORLD.sx, WORLD.sz) }, uDet: { value: 0 }, uEve: { value: 0 }, uNight: { value: 0 }, uRoom: { value: 0 }, uRc: { value: new THREE.Vector4(0, 0, 1, 0) }, uRy: { value: 0 }, uRo: { value: 0 }, uRw: { value: new THREE.Vector4() }, uRt: { value: new THREE.Vector4() }, uIx: { value: 1 }, uCut: { value: new THREE.Vector4(0, 0, 0, 0) }, uPn: { value: 0 }, uPL: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uSkR: { value: new THREE.Vector3(0, 1, 0) }, uWk: { value: new THREE.Vector4(0, 0, 0, 1) }, uWl: { value: new THREE.Vector4() }, uSw: { value: new THREE.Vector4(0, 0, 1, 0) },
+  uLamp: { value: 0 }, tRoad: { value: null }, uRO: { value: new THREE.Vector4(0, 0, 1, 0) }, uNr: { value: 0 }, uHLp: { value: v3() }, uHLd: { value: new THREE.Vector4(0, 0, -1, 0) }, uWS: { value: new THREE.Vector2(WORLD.sx, WORLD.sz) }, uDet: { value: 0 }, uEve: { value: 0 }, uNight: { value: 0 }, uRoom: { value: 0 }, uRc: { value: new THREE.Vector4(0, 0, 1, 0) }, uRy: { value: 0 }, uRo: { value: 0 }, uRw: { value: new THREE.Vector4() }, uRt: { value: new THREE.Vector4() }, uIx: { value: 1 }, uCut: { value: new THREE.Vector4(0, 0, 0, 0) }, uPn: { value: 0 }, uPL: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uSkR: { value: new THREE.Vector3(0, 1, 0) }, uWk: { value: new THREE.Vector4(0, 0, 0, 1) }, uWl: { value: new THREE.Vector4() }, uSw: { value: new THREE.Vector4(0, 0, 1, 0) }, uUw: { value: new THREE.Vector4(0, 0, 1, 0) },
 };
 export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray;
-uniform vec4 uPL[4],uRc,uCut,uRw,uRt; uniform float uNight,uPn,uRoom,uRy,uRo,uIx;
+uniform vec4 uPL[4],uRc,uCut,uRw,uRt,uUw,uHLd; uniform vec3 uHLp; uniform float uNight,uPn,uRoom,uRy,uRo,uIx;
 uniform float uTime,uSkyMix,uSunTan,uWet,uStorm,uAmp,uLamp,uDet,uEve; uniform vec3 uSkR; uniform vec2 uWS; uniform vec3 uCam,uSunDir,uSunCol,uSH[9]; uniform vec2 uFog;
 uniform vec4 uMO; uniform float uTF; uniform sampler2D tSkyA,tSkyB,tHeight,tNormal,tLight,tMats,tSea,iHeight,iNormal,iLight,iMats;
 #define WS uWS
@@ -42,7 +42,13 @@ MAPF(mTex,tMats,iMats)
 float sunVisL(vec2 p,float y,float px){vec3 l=lTex(p,px).rgb;float h=mix(l.r,l.b,uDet*uEve)*.8;h-=max(y,0.)*mix(.012,.045,uDet);float w=.018+max(h,0.)*.10;return smoothstep(h-w,h+w,uSunTan);}
 float sunVis(vec2 p,float y){return sunVisL(p,y,0.);}
 vec3 fogc(vec3 d){return sky(normalize(vec3(d.x,max(d.y,0.)*.8+.03,d.z)),5.)*uFog.y;}
-vec3 haze(vec3 c,vec3 d,float dist){float f=1.-exp(-pow(dist*uFog.x,1.25));return mix(c,fogc(d),f);}
+// Below the surface. uUw: 1 when the eye is under, the level of the sea above it, how murky it is, the torch
+// uwc: the colour of the water itself in a direction. uwf: how it swallows what lies far off, red first. caus: the net of light on the bottom
+vec3 uwc(vec3 d){float D=max(uUw.y-uCam.y,0.);vec3 E=uSH[0]*2.6+uSunCol*max(uSunDir.y,.05)*.9,s=normalize(vec3(uSunDir.x*.75,max(uSunDir.y,.15)+.62,uSunDir.z*.75));float u=d.y*.5+.5,g=max(dot(d,s),0.);g*=g;return vec3(.015,.092,.118)*E*exp(-D*vec3(.13,.036,.032))*(.24+1.15*u*u*u+.70*g*g);}
+vec3 uwf(vec3 c,vec3 d,float dist){return c*exp(-dist*uUw.z*vec3(.145,.055,.055))+uwc(d)*(1.-exp(-dist*uUw.z*.078));}
+float caus(vec2 p){p=mod(p*2.7,6.28318)-250.;vec2 i=p;float c=1.;for(int n=0;n<3;n++){float t=uTime*.85*(1.-3.5/float(n+1));i=p+vec2(cos(t-i.x)+sin(t+i.y),sin(t-i.y)+cos(t+i.x));c+=1./length(vec2(p.x/(sin(i.x+t)/.005),p.y/(cos(i.y+t)/.005)));}c/=3.;c=1.17-pow(c,1.4);return min(pow(abs(c),8.),4.);}
+vec3 uwh(vec3 c,vec3 d,float dist){float D=max(uUw.y-uCam.y-d.y*dist,0.),t=uUw.w*smoothstep(.84,.975,dot(d,uHLd.xyz))/(1.+dist*dist*.02),k=smoothstep(24.,6.,dist)*exp(-D*.09)*smoothstep(0.,.7,D);float ca=k>.01?caus(uCam.xz+d.xz*dist+uSunDir.xz*D*.6)*k:0.;return uwf(c*vec3(.86,1.,1.13)*mix(exp(-D*vec3(.115,.034,.032))*(.92+ca*.95*sat(uSunCol.r*.3)),vec3(1.),sat(t)),d,dist);}
+vec3 haze(vec3 c,vec3 d,float dist){if(uUw.x>.5)return uwh(c,d,dist);float f=1.-exp(-pow(dist*uFog.x,1.25));return mix(c,fogc(d),f);}
 float ggx(float nh,float a){float a2=a*a,d=nh*nh*(a2-1.)+1.;return a2/(3.14159*d*d);}
 // one lighting model for solid things. rough 0..1, met 0/1
 vec3 shade(vec3 alb,vec3 n,vec3 v,float rough,float met,float ao,float vis){
@@ -56,7 +62,7 @@ vec3 shade(vec3 alb,vec3 n,vec3 v,float rough,float met,float ao,float vis){
   vec3 env=sky(normalize(r),rough*7.5);env=mix(env,uSH[0]*.22,dn);
   return c+env*Fe*ao*mix(1.,.55,rough);}
 // the road map: signed distance to the edge of road and of path, and how gravelly it is
-uniform sampler2D tRoad; uniform vec4 uRO,uRW,uHLd; uniform vec3 uHLp;
+uniform sampler2D tRoad; uniform vec4 uRO,uRW;
 // how far inside the road map you are: beyond it roads are only a grey tone
 float roadW(vec2 p){if(uRO.w<.5)return 1.;vec2 b=min(p-uRW.xy,uRW.zw-p);return clamp((min(b.x,b.y)-6.)/40.,0.,1.);}
 vec3 roadT(vec2 p,float px){if(uRO.w<.5)return vec3(-9.,-9.,0.);vec2 b=min(p-uRW.xy,uRW.zw-p);if(min(b.x,b.y)<4.)return vec3(-9.,-9.,0.);vec2 q=(p-uRO.xy)*uRO.z;vec3 t=textureLod(tRoad,q,log2(max(px*float(textureSize(tRoad,0).x)*uRO.z,1.))).rgb;return vec3((t.r*255.-127.5)*.05,(t.g*255.-127.5)*.05,t.b);}
@@ -65,7 +71,7 @@ vec3 roadT(vec2 p,float px){if(uRO.w<.5)return vec3(-9.,-9.,0.);vec2 b=min(p-uRW
 vec3 lamps(vec3 p,vec3 n){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec3 d=uPL[i].xyz-p;float q=dot(d,d);c+=uPL[i].w*max(dot(n,d)/sqrt(q)*.8+.2,0.)/(.8+q*(.55+q*.004));}return c*vec3(1.,.60,.27)*2.1;}
 vec3 beam0(vec3 p,vec3 n);
 vec3 beam(vec3 p,vec3 n){vec3 c=beam0(p,n);if(uPn>.5)c+=lamps(p,n);return c;}
-vec3 beam0(vec3 p,vec3 n){if(uHLd.w<.01)return vec3(0.);vec3 d=p-uHLp;float L=length(d);d/=L;vec3 f=uHLd.xyz;float lat=dot(d,normalize(vec3(-f.z,0.,f.x))),up=d.y-f.y,fw=dot(d,f);if(fw<.2)return vec3(0.);float c=smoothstep(.62,.10,abs(lat))*smoothstep(.045,-.02,up)+.05*smoothstep(.5,.1,abs(lat))*smoothstep(.4,.0,up);return vec3(1.,.95,.86)*uHLd.w*c*smoothstep(1.,5.,L)*smoothstep(110.,25.,L)/(1.+L*L*.0042)*(max(dot(n,-d),0.)*1.6+.10);}
+vec3 beam0(vec3 p,vec3 n){if(uHLd.w<.01)return vec3(0.);if(uUw.x>.5){vec3 q=p-uHLp;float l=length(q);q/=l;return vec3(1.,.95,.86)*uHLd.w*smoothstep(.84,.975,dot(q,uHLd.xyz))/(1.+l*l*.07)*(max(dot(n,-q),0.)*.9+.12);}vec3 d=p-uHLp;float L=length(d);d/=L;vec3 f=uHLd.xyz;float lat=dot(d,normalize(vec3(-f.z,0.,f.x))),up=d.y-f.y,fw=dot(d,f);if(fw<.2)return vec3(0.);float c=smoothstep(.62,.10,abs(lat))*smoothstep(.045,-.02,up)+.05*smoothstep(.5,.1,abs(lat))*smoothstep(.4,.0,up);return vec3(1.,.95,.86)*uHLd.w*c*smoothstep(1.,5.,L)*smoothstep(110.,25.,L)/(1.+L*L*.0042)*(max(dot(n,-d),0.)*1.6+.10);}
 float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 `;
 // smooth (B-spline) height lookup, four bilinear taps

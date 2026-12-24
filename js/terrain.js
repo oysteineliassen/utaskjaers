@@ -30,7 +30,7 @@ void main(){ float s=uOrg.z; vec2 w=uOrg.xy+position*s; vec2 d=abs(w-uCam.xz)/(u
 const FS = COMMON + DET + /* glsl */`
 in vec3 vW; out vec4 o; uniform sampler2D tRock,tHeath; uniform float uQ,uClip;
 void main(){
-  if(vW.y<-1.6||vW.y<uClip||(uCut.z>0.&&vW.y>uCut.w&&distance(vW.xz,uCut.xy)<uCut.z))discard;
+  if(vW.y<-1.6&&uUw.x<.5||vW.y<uClip||(uCut.z>0.&&vW.y>uCut.w&&distance(vW.xz,uCut.xy)<uCut.z))discard;
   vec2 cu=clamp(vW.xz,uMO.xy+3.,uMO.xy+WS-3.); vec2 fx=dFdx(vW.xz),fy=dFdy(vW.xz); float px=sqrt(max(dot(fx,fx),dot(fy,fy))); vec3 V=uCam-vW; float dist=length(V); V/=dist;
   vec3 nb=nTex(cu,px);
   vec4 m=mTex(cu,px); vec3 L=lTex(cu,px).rgb; float ao=L.g; float urb=mix(L.b,smoothstep(.70,.86,m.b),uDet), lawn=uDet*smoothstep(.10,.34,m.b)*(1.-urb)*smoothstep(.75,1.25,vW.y); urb*=mix(1.,smoothstep(.45,.8,vW.y),uDet);
@@ -69,9 +69,16 @@ void main(){
     float C=max(R,K); a=mix(a,as,R); a=mix(a,side,K); a=mix(a,vec3(.225,.22,.212)*(.65+.6*g1),kb*smoothstep(.35,.05,px)); C=max(C,kb);
     float pud=smoothstep(.60,.72,1.-g3+(g2-.5)*.25)*smoothstep(.35,.9,uWet)*R; a=mix(a,a*mix(1.,.50,uWet),C); rough=mix(rough,mix(mix(.90,.96,gv),.30-.24*pud,uWet*(1.-gv*.6)),C); vec3 bn=nb+vec3(g1-.42,0.,g2-.42)*.10*(1.-pud)*(1.+gv*2.); n=normalize(mix(n,bn,C)); hh=mix(hh,.52,C);
   }
+  float sea=0.; if(uUw.x>.5&&vW.y<.6){ // the sea bed: sand where it lies flat, elsewhere rock with a skin of weed and pink crust
+    float D=-vW.y,s1=texture(tRock,vW.xz*.9).g,s2=texture(tRock,vW.xz*.21+.3).g,s3=texture(tRockN,vW.xz/5.3).b,al=texture(tHeath,vW.xz/2.7).g,co=texture(tRockN,vW.xz/3.1+.4).b; sea=smoothstep(.6,-.2,vW.y);
+    float fl=smoothstep(.88,.955,nb.y+(big2-.5)*.10+(s3-.5)*.10)*smoothstep(-.4,.9,D),rip=sin(dot(vW.xz,vec2(.82,.57))*9.+2.4*sin(vW.x*.33+vW.z*.19)+1.9*sin(vW.z*.47-vW.x*.23)+.8*sin(vW.x*1.7+1.3*sin(vW.z*1.1))+s2*1.5)*.5+.5; rip=mix(.5,rip,smoothstep(.30,.07,px));
+    vec3 sa=mix(vec3(.40,.375,.31),vec3(.27,.26,.215),sat(D/16.))*(.55+.62*s1)*(.78+.32*rip)*(.75+.5*s2); sa=mix(sa,vec3(.50,.47,.40),smoothstep(.74,.80,texture(tRock,vW.xz*2.3).g)*.5);
+    vec3 ro=mix(vec3(.062,.060,.038),vec3(.150,.132,.098),sat(hh*1.5-.2))*(.55+.95*s1); ro=mix(ro,vec3(.230,.090,.100)*(.5+s1),smoothstep(.53,.66,co)*smoothstep(1.5,6.,D)*.85); ro=mix(ro,vec3(.050,.064,.018)*(.5+1.4*al),smoothstep(.32,.6,al)*smoothstep(11.,3.,D));
+    a=mix(a,mix(ro,sa,fl),sea); rough=mix(rough,.92,sea); n=normalize(mix(n,normalize(nm+(n-nm)*mix(.6,.10,fl)+vec3(rip-.5,0.,(rip-.5)*.65)*.22*fl),sea)); hh=mix(hh,.58,sea*fl); }
   float vis=sunVisL(vW.xz-uSunDir.xz*mix(3.,.6,uDet),max(vW.y-hTex(cu),0.),px);
   // a rock face turned from the sun gets none of it, not even on the edges of its cracks
   vis*=smoothstep(-.10,.05,dot(nm,uSunDir));
+  vis=mix(vis,max(vis,.75),sea);
   ao*=.50+.95*sat(hh);
   // and it cannot mirror a sky that lies behind the rock itself: such a glance is turned back out along the face
   {vec3 r=reflect(-V,n);float k=dot(r,nm);if(k<.04&&dot(V,nm)>0.){n=normalize(V+normalize(r+nm*(.04-k)));ao*=mix(1.,.55,sat(-k*2.5));}}
@@ -85,8 +92,8 @@ void main(){
 const LEAN = s => s.replace(/#define MAPF[^\n]*/, `#define MAPF(N,T,I) vec4 N(vec2 p,float px){float n=float(textureSize(T,0).x);if(uMO.z<.5)return textureLod(T,wuv(p),log2(max(px*n/WS.x,1.)));return mix(I,textureLod(T,tuv(p),log2(max(px*n/uGr.x,1.))),winW(p));}`).replace('MAPF(nTx,tNormal,iNormal)', 'MAPF(nTx,tNormal,vec4(.5,.5,0.,0.))').replace('MAPF(lTex,tLight,iLight)', 'MAPF(lTex,tLight,vec4(0.,1.,0.,0.))').replace('MAPF(mTex,tMats,iMats)', 'MAPF(mTex,tMats,vec4(0.,.55,.15,0.))').replace(/float hTex\(vec2 p\)\{[^\n]*/, 'float hTex(vec2 p){return 9e3;}' /* the ground is never above itself: a low figure here lit it as if it hung in the air, with no shadow */);
 // and the plainest of all, should everything else fail: rock, heath and shade, no maps
 const FS3 = COMMON + /* glsl */`
-in vec3 vW; out vec4 o; uniform float uClip; void main(){ if(vW.y<-1.6||vW.y<uClip)discard; vec3 V=uCam-vW;float d=length(V);V/=d;vec3 n=normalize(cross(dFdx(vW),dFdy(vW)));if(n.y<0.)n=-n;
-  float g=hash(floor(vW.xz*3.))*.25+hash(floor(vW.xz*.7))*.25,he=smoothstep(.80,.93,n.y+g*.12)*smoothstep(1.2,3.,vW.y);vec3 a=mix(vec3(.30,.29,.28)*(.7+g),mix(vec3(.09,.10,.035),vec3(.15,.12,.06),g*2.),he);a=mix(a,vec3(.03),smoothstep(1.1,.3,vW.y));
+in vec3 vW; out vec4 o; uniform float uClip; void main(){ if(vW.y<-1.6&&uUw.x<.5||vW.y<uClip)discard; vec3 V=uCam-vW;float d=length(V);V/=d;vec3 n=normalize(cross(dFdx(vW),dFdy(vW)));if(n.y<0.)n=-n;
+  float g=hash(floor(vW.xz*3.))*.25+hash(floor(vW.xz*.7))*.25,he=smoothstep(.80,.93,n.y+g*.12)*smoothstep(1.2,3.,vW.y);vec3 a=mix(vec3(.30,.29,.28)*(.7+g),mix(vec3(.09,.10,.035),vec3(.15,.12,.06),g*2.),he);a=mix(a,vec3(.03),smoothstep(1.1,.3,vW.y));if(uUw.x>.5)a=mix(a,mix(vec3(.10,.09,.065),vec3(.27,.255,.21),smoothstep(.88,.96,n.y))*(.7+g*1.2),smoothstep(.3,-.4,vW.y));
   vec3 c=a*.3183*(irr(n)+uSunCol*max(dot(n,uSunDir),0.))+a*.3183*beam(vW,n);o=vec4(min(haze(c,-V,d),60.),1.);}`;
 export class Terrain {
   // 0: the card finds the heights. 1: the page does (land.js). 2: and fewer pictures. 3: and no maps at all

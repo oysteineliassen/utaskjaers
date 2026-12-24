@@ -19,7 +19,7 @@ vec3 stars(vec3 d,float px){vec3 c=vec3(0.);float mw=exp(-pow(dot(d,normalize(ve
  for(int i=0;i<2;i++){float K=i==0?70.:150.;vec3 p=d*K,q=floor(p);float h=h31(q+float(i)*41.);float th=i==0?.985:.972-.05*mw;if(h>th){vec3 s=normalize(q+.5+(vec3(h31(q+7.),h31(q+13.),h31(q+29.))-.5)*.5);float a=length(d-s),r=max(px*.85,.0010);float b=pow((h-th)/(1.-th),i==0?3.:5.)*(i==0?1.7:.55)+.04;b*=.80+.20*sin(uTime*(2.+5.*h31(q+3.))+h*90.);c+=mix(vec3(1.,.82,.62),vec3(.72,.84,1.),h31(q+19.))*b*smoothstep(r,r*.25,a)*min(1.,.0016*.0016/(r*r)*2.2);}}
  return c*1.5+vec3(.62,.70,1.)*mw*.012*(.5+nb);}
 vec3 moon(vec3 d,vec3 m,float a){float R=.0125;vec3 u=normalize(cross(vec3(0,1,0),m)),v=cross(m,u);vec2 q=vec2(dot(d,u),dot(d,v))/R;float l=length(q),f=smoothstep(1.,.93,l);float mr=vn(vec3(q*1.7+4.,2.))*.6+vn(vec3(q*4.1,7.))*.4;return vec3(1.,.96,.88)*(f*(.52+.62*smoothstep(.62,.30,mr))*sqrt(max(1.-l*l*.45,0.))*.95+exp(-a*46.)*.075+exp(-a*9.)*.016);}
-void main(){vec3 d=normalize(vD);vec3 c=sky(vec3(d.x,max(d.y,.0),d.z),0.);float f=smoothstep(.10,-.01,d.y);c=mix(c,fogc(d),f*(1.-exp(-9000.*uFog.x))*.65);
+void main(){vec3 d=normalize(vD);if(uUw.x>.5){o=vec4(uwc(d),1.);return;}vec3 c=sky(vec3(d.x,max(d.y,.0),d.z),0.);float f=smoothstep(.10,-.01,d.y);c=mix(c,fogc(d),f*(1.-exp(-9000.*uFog.x))*.65);
  c=mix(c,fogc(d),sat((uFog.x-.004)*70.)*smoothstep(1.15,.10,d.y));
  float a=acos(clamp(dot(d,uSunDir),-1.,1.));if(uStar>.001){vec3 m=moon(d,uSunDir,a);float lum=dot(c,vec3(.33));c+=stars(d,length(fwidth(d)))*uStar*smoothstep(.01,.22,d.y)*smoothstep(.10,.02,lum)*step(.0135,a)+m*uStar;}vec3 s=uSunCol*uDisc*(1.-uStar);c+=s*(smoothstep(.0072,.0058,a)*46.+exp(-a*a*2600.)*1.5+exp(-a*30.)*.35);o=vec4(min(c,vec3(400.)),1.);}`;
 export class Sky {

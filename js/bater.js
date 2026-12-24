@@ -24,7 +24,7 @@ export function under(g, i0, y, col) {
 /* ---- the hull ---- */
 // L length, B beam, kd draught, hs/hb height of the side aft and forward, sw width of the stern, dip, t0 where the foredeck begins,
 // fl height of the floor, V hard chine or round bilge, dbl pointed at both ends
-function skrog(g, o, hi) {
+export function skrog(g, o, hi) {
   const { L, B, kd, hs, hb, sw = .88, dip = .03, t0 = .6, fl = .12, V = 1, dbl = 0, gw = .12, cam = .05, col = WHITE, top = col, bot = RED, boot = 0, wl = .05, inn = CREAM, dek = WHITE, gul = GREY, rub = BLK, bow = 2.5, tr = .06, plank = 0, deckId = 9 } = o, N = hi ? 34 : lett ? 9 : 13, i0 = g.i.length, end = u => Math.pow(Math.max(0, 1 - u ** bow), .72), TT = i => { const u = i / N; return dbl ? .5 - .5 * Math.cos(Math.PI * u) * (.55 + .45 * Math.abs(Math.cos(Math.PI * u))) : 1 - (1 - u) ** 1.45; };
   const plan = t => (dbl ? t > .5 ? end((t - .5) / .5) : end((.5 - t) / .5) * .5 + .5 * Math.pow(end((.5 - t) / .5), 1.6) : t > .42 ? end((t - .42) / .58) : sw + (1 - sw) * Math.sin(t / .42 * Math.PI / 2)), bd = t => Math.max(.012, B / 2 * plan(t)), sheer = t => hs + (hb - hs) * Math.pow(t, 2.1) - dip * Math.sin(Math.PI * t) + (dbl ? (hb - hs) * .62 * Math.pow(1 - t, 3) : 0), keel = t => { const a = sat((t - .70) / .30), b = dbl ? sat((.26 - t) / .26) : 0; return -kd + (sheer(1) * .86 + kd) * (a ** 2.7) + (sheer(0) * .80 + kd) * (b ** 2.8); }, z = t => L / 2 - t * L;
   const side = hi ? 6 : lett ? 2 : 3, sec = t => { const w = bd(t), y1 = sheer(t), k = Math.min(keel(t), y1 - .03), p = [];

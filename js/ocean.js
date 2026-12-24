@@ -29,6 +29,10 @@ void main(){
   if(uWet>.01&&dist<45.){vec2 q=vP*3.1;for(int i=0;i<2;i++){vec2 c=floor(q);vec2 f=fract(q)-.5;float h=hash(c+float(i)*17.);float t=fract(uTime*1.7+h);vec2 k=f-(vec2(hash(c+3.),hash(c+7.))-.5)*.5;float r=length(k);S+=k/(r+.02)*sin((r-t*.45)*42.)*smoothstep(.09,0.,abs(r-t*.45))*(1.-t)*.42*uWet*(1.-dist/45.);q=q*1.73+5.2;}}
   // foam trail from hulls
   vec2 tu=(vW.xz-uTrail.xy)/uTrail.z+.5; vec4 tr=vec4(0); float tm=step(max(abs(tu.x-.5),abs(tu.y-.5)),.49); if(tm>0.){tr=texture(tTrail,tu);vec2 e=vec2(1./512.,0.);S+=vec2(texture(tTrail,tu-e.xy).r-texture(tTrail,tu+e.xy).r,texture(tTrail,tu-e.yx).r-texture(tTrail,tu+e.yx).r)*.55;var+=tr.r*.02;}
+  if(uUw.x>.5){ // seen from below: a round window up to the sky, and outside it the sea mirrors itself
+   vec3 I=-V,m=normalize(vec3(-S.x*1.15,1.,-S.y*1.15));if(dot(I,m)<.03)m=normalize(m+I*(.03-dot(I,m))*1.02);vec3 r=refract(I,-m,1.33);float ct=dot(r,r)<.01?0.:max(dot(r,m),0.),T=1.-(.02+.98*pow(1.-ct,5.));T*=step(.001,ct);
+   vec3 sk=T>0.?sky(normalize(r+vec3(0.,.004,0.)),1.2)*vec3(.80,.97,.96):vec3(0.);if(T>0.){float q=max(dot(r,uSunDir),0.);sk+=uSunCol*(smoothstep(.9975,.9997,q)*18.+pow(q,260.)*1.1);}
+   vec3 q=reflect(I,-m);vec3 c=mix(uwc(q)*(.75+.5*sat(S.x*2.+.5)),sk,T);float f=sat(tr.r*1.3+tr.g*.35);c=mix(c,uSH[0]*.30+uSunCol*.02,f*.55);o=vec4(clamp(uwf(c,I,dist),0.,80.),1.);return;}
   vec3 n=normalize(vec3(-S.x,1.,-S.y)); float nv=dot(n,V); if(nv<.02){n=normalize(n+V*(.02-nv)*1.02);nv=.02;}
   float bed=hTex(vW.xz); if(any(greaterThan(abs(wuv(vW.xz)-.5),vec2(.5))))bed=-26.;
   float depth=max(vW.y-bed,0.);
