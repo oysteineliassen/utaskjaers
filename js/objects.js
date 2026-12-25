@@ -4,6 +4,7 @@ export { boat };
 import * as THREE from 'three';
 import { GLSL as INDOOR } from './indoor.js';
 import { VPRE, COMMON, HEIGHT, U, WORLD } from './glsl.js';
+import { kildenForm } from './kilden.js';
 const VS = VPRE + /* glsl */`
 in vec3 position,normal; in vec4 color; in vec3 uvm; in vec4 iP; in vec4 iS; out vec3 vW,vN,vC; out vec3 vU; out float vI;
 void main(){float c=cos(iP.w),s=sin(iP.w);mat3 R=mat3(c,0.,-s,0.,1.,0.,s,0.,c);vec3 p=R*(position*iS.x)+iP.xyz;if(iS.w>.5){float t=uTime*1.15+iP.x*.7+iP.z*.31;p.y+=(sin(t)*.045+sin(t*1.7+2.)*.03);p+=R*vec3(-position.y,position.x,0.)*(sin(t*.8+1.)*.030+iS.w-1.);}vec4 w=modelMatrix*vec4(p,1.);vN=normalize(mat3(modelMatrix)*(R*normal));
@@ -18,7 +19,7 @@ void main(){
  else if(id==2){vec2 q=vec2(u.x/.24,u.y/.34);float f=smoothstep(.16,.05,px);float c=fract(q.x+.5*floor(q.y)*0.)-.5;n=normalize(n+T*c*1.1*f);float e=fract(q.y);a*=mix(1.,.62+.42*smoothstep(0.,.22,e),f);a*=.72+.5*hash(floor(q))*f+.25*(1.-f)+.18*dirt;r=.6;}
  else if(id==3){r=.06;met=0.;a=vec3(.012,.016,.02);float lit=step(.62,hash(floor(vec2(vI*13.7,vI*3.1))));em=vec3(1.,.52,.20)*lit*uLamp*.62;}
  else if(id==4){a*=.80+.35*dirt;float k=smoothstep(.06,.02,abs(fract(u.y/2.4)-.5)*2.4)*smoothstep(.3,.08,px);a*=1.-k*.22;r=.85;}
- else if(id==5){float k=fract(u.x/.15),f=smoothstep(.09,.03,px),lt=smoothstep(.45,.85,dot(vC,vec3(.333)));n=normalize(n+T*(k-.5)*.35*f);a*=1.-(1.-smoothstep(0.,.13,k))*mix(.55,.38,lt)*f;float hv=hash(vec2(floor(u.x/.15),3.));a*=mix(1.,mix(.80+.42*hv,.95+.07*hv,lt),f);a*=mix(1.,.90+.16*dirt,lt);r=.7;}
+ else if(id==5||id==31){float k=fract(u.x/.15),f=smoothstep(.09,.03,px),lt=smoothstep(.45,.85,dot(vC,vec3(.333)));n=normalize(n+T*(k-.5)*.35*f);a*=1.-(1.-smoothstep(0.,.13,k))*mix(.55,.38,lt)*f;float hv=hash(vec2(floor(u.x/.15),3.));a*=mix(1.,mix(.80+.42*hv,.95+.07*hv,lt),f);a*=mix(1.,.90+.16*dirt,lt);r=.7;if(id==31)em=a*vec3(1.,.82,.56)*uLamp*(.10+.75*exp(-u.y*.22));}
  else if(id==6){em=a*3.*uLamp;}
  else if(id==7){met=0.;r=.35;}
  else if(id==8){vec2 c=vec2(2.7,3.15),q=u/c,i=floor(q),f=(fract(q)-.5)*c;float top=step(u.y,vI*3.15)*step(.0,u.y);vec2 h=vec2(.62,.86);if(i.y<.5){h=vec2(1.05,1.05);}vec2 d=abs(f-vec2(0.,.08))-h;float w=max(d.x,d.y);
@@ -39,6 +40,7 @@ void main(){
  else if(id==26){float g1=texture(tRock,vW.xz*1.7).g,g3=texture(tRockN,vW.xz/37.).b,g5=texture(tRock,vW.xz*6.3).g;a=mix(vec3(.052,.053,.056),vec3(.098,.097,.094),sat(g3*1.7-.35))*(.74+.46*g1)*(.62+.76*g5)*(1.-.18*smoothstep(1.1,.5,abs(abs(u.x)-1.05)));r=mix(.90,.30,uWet);}
  else if(id==25){float k=abs(fract(u.x/.17)-.5),f=smoothstep(.040,.010,px);a*=1.-.26*smoothstep(.40,.48,k)*f;n=normalize(n+T*sign(fract(u.x/.17)-.5)*smoothstep(.34,.46,k)*.22*f);a*=.90+.16*dirt;r=.6;}
  else if(id==24){float k=abs(fract(u.y/.42)-.5);a*=.90+.10*smoothstep(.49,.44,k);n=normalize(n+vec3(0,1,0)*(k-.25)*.10);r=.45;}
+ else if(id==30){vec2 c=vec2(1.62,2.10),e=min(fract(u/c),1.-fract(u/c))*c;float w=max(px*.75,.034),m=(1.-smoothstep(w*.7,w*1.5,min(e.x,e.y)))*min(1.,.05/w);em=vec3(1.,.60,.25)*uLamp*(.05+3.2*a.r)*(1.-m);a=mix(a*.55,vec3(.040,.050,.047),m);r=mix(.045,.5,m);}
  else if(id==9){r=.28;a*=.9+.15*dirt;}
  else if(id==10){a*=.85+.2*dirt;r=.9;float th=pow(max(dot(-V,uSunDir),0.),2.);em=a*uSunCol*.05*th;}
  else if(id==27){float d=abs(fract(u.y/.12)-.5)*.12,w=max(px*.8,.0042);d=.06-d;a*=1.-.36*(.0042/w)*smoothstep(w*1.7,w*.35,d);r=.5;}
@@ -113,10 +115,8 @@ function landmarks(L, hAt) {
   add(station(3.1, 6.6, [.70, .08, .05], 11, 0), L.odd[0], hAt(...L.odd), L.odd[1], -2.0);
   { const g = new Geo(), W = [.94, .94, .92], R = [.68, .08, .05]; g.lathe(0, -3, 0, [[1.35, 0, W], [1.35, 4.4, W], [1.35, 4.4, R], [1.35, 5.6, R], [1.35, 5.6, W], [1.35, 6.8, W], [1.35, 6.8, R], [1.35, 7.8, R], [1.7, 7.8, W], [1.7, 8, W], [0, 8, W]], W, 0, 20); lantern(g, 0, 5, 0, .7, 1.7, W, R); const x = L.odd[0] - 9, z = L.odd[1] + 8; add(g, x, Math.max(hAt(x, z), .8), z); }
   { const g = new Geo(), W = [.94, .94, .92], R = [.68, .08, .05]; g.lathe(0, -3, 0, [[1.5, 0, W], [1.4, 7, W], [1.75, 7, R], [.1, 8.5, R]], W, 0, 20); g.window(0, 3.4, 1.4, .4, .8, 0, WHITE, 0, 0); const [x, z] = L.nyfyr; add(g, x, hAt(x, z), z, 1.2); }
-  { // Kilden: a wave of oak boards over a glass foyer
-    const g = new Geo(), w = 66, H = 17, N = 54, V = 10, OAK = [.66, .47, .29]; const f = (u, v) => { const x = (u - .5) * w, top = 14.5, b = 3.0 + 3.6 * Math.sin(u * 9.2 + .6) + 2.2 * Math.sin(u * 17 + 2) + 1.4; const t = v * v * (3 - 2 * v); return [x, 3.6 + 1.3 * Math.sin(u * 11) * (1 - v) + v * (H - 3.6), b * (1 - t) + top * t]; };
-    for (let i = 0; i < N; i++) for (let j = 0; j < V; j++) g.quad(f(i / N, j / V), f((i + 1) / N, j / V), f((i + 1) / N, (j + 1) / V), f(i / N, (j + 1) / V), OAK, 5, [i * w / N, j, (i + 1) * w / N, j + 1]);
-    g.w = 2; g.quad([-w / 2, -2, 1.5], [w / 2, -2, 1.5], [w / 2, 8, 1.5], [-w / 2, 8, 1.5], [.10, .11, .12], 8, [0, 0, w, 6.3]); g.w = 0; g.box(0, 0, -12, w, H, 27, [.12, .12, .13], 4); g.box(0, H, -.5, w + .6, .6, 31, [.10, .10, .11], 7); g.box(-8, H, -14, 24, 7, 14, [.11, .11, .12], 4); add(g, L.kilden[0] + 10, 2.3, L.kilden[1] + 6, -Math.PI / 2 - .10); }
+  { // Kilden: a wave of oak over a glass foyer
+    const g = new Geo(); kildenForm(g, null, .72, -12.5, 72, 8); add(g, L.kilden[0] + 10, 2.3, L.kilden[1] + 6, -Math.PI / 2 - .10); }
   { // the old grain silo, now an art museum
     const g = new Geo(), C = [.80, .79, .76]; for (let i = 0; i < 8; i++) for (let j = 0; j < 2; j++) g.lathe(-17.5 + i * 5, -2, -2.6 + j * 5.2, [[2.62, 0], [2.62, 32], [0, 32]], C, 4, 20); g.box(0, 30, 0, 41, 4.4, 9, [.74, .73, .70], 4); g.w = 13; g.box(22.5, -2, 0, 7.5, 44, 11, [.78, .77, .74], 8); g.w = 0; g.box(0, 34.4, 0, 39, .3, 8, [.2, .2, .2], 7); g.box(-4, -2, -10, 34, 12, 9, [.86, .86, .85], 4); add(g, L.silo[0] + 14, 2.3, L.silo[1] + 12, -Math.PI / 2 - .14); }
   { // cathedral with its tall spire
