@@ -51,6 +51,7 @@ export class People {
     p.geo = d.i.map(s => { const g = new THREE.BufferGeometry(); for (const k in A) g.setAttribute(k, A[k]); g.setIndex(new THREE.BufferAttribute(raw(s, Uint16Array), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .8, 0), 1.7); return g; }); p.map = map; p.nor = nor; p.J = d.J; p.tip = d.tip; p.h = d.h; if (d.top) p.leg = hyp(...sub(d.J[I.shinL], d.J[I.thighL])) + hyp(...sub(d.J[I.footL], d.J[I.shinL])); p.d = 1;
   }
 }
+export { I, NB, PAR, qm, qc, qv, nl, ax, sub, add, dot, cr, nz, basis, skin, ID, VS, FS };
 const SEGS = [[I.shinL, I.footL, .062, .05], [I.shinR, I.footR, .062, .05], [I.thighL, I.shinL, .095, .065], [I.thighR, I.shinR, .095, .065], [I.hips, I.uchest, .155, .16], [I.uarmL, I.uarmR, .075, .075], [I.uarmL, I.farmL, .06, .048], [I.uarmR, I.farmR, .06, .048], [I.farmL, I.fingAL, .046, .04], [I.farmR, I.fingAR, .046, .04], [I.neck, -1, .055, .10]];
 // the mesh with its material, and the shadow under it
 function dress(q) {

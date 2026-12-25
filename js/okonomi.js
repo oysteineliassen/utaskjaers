@@ -49,6 +49,7 @@ export class Kasse {
     if (k === 'bat') c.p = { ...BOAT, vm: BOAT.vm * [1, 1.07, 1.16, 1.25][m], acc: BOAT.acc * [1, 1.06, 1.12, 1.20][m] * [1, 1.18, 1.38][s], hump: BOAT.hump * [1, .8, .6][s] };
     if (k === 'bil') Object.assign(c.p, { pw: [1, 1.15, 1.30, 1.50][m], gr: [1, 1.10, 1.22][s] }); if (k === 'mc') Object.assign(c.p, { pw: [1, 1.12, 1.25, 1.40][m], dm: [0, 2.5, 5.5][s] }); if (k === 'fly') Object.assign(c.p, { mo: [1, 1.15, 1.30, 1.50][m], vi: [1, 1.10, 1.22][s] }); }
   // new paint: only the panels that carry the colour change, and the first colours are kept so that you can go back
+  farge(k) { return LAKK[this.eier['l_' + k] || '']?.[1]; }
   paint(k, ...L) { const id = this.eier['l_' + k] || '', C = LAKK[id]?.[1], F = FRA[k]; if (!F) return; for (const o of L) o?.traverse(m => { const a = m.isMesh && m.geometry.getAttribute('color'), u = m.geometry?.userData; if (!a || (u.lakk || '') === id) return; if (!u.panel) { const L = []; let hit = 0; for (let i = 0; i < a.count; i++) for (const f of F) if (Math.abs(a.getX(i) * 255 - f[0]) < 7 && Math.abs(a.getY(i) * 255 - f[1]) < 7 && Math.abs(a.getZ(i) * 255 - f[2]) < 7) { L.push(i, a.getX(i), a.getY(i), a.getZ(i)); hit++; break; } u.panel = Float32Array.from(L); if (!hit) { u.lakk = id; return; } }
       const P = u.panel; for (let i = 0; i < P.length; i += 4) { if (C) { a.setXYZ(P[i], ...C); } else a.setXYZ(P[i], P[i + 1], P[i + 2], P[i + 3]); } u.lakk = id; a.needsUpdate = true; }); }
   bil() { const id = this.eier.l_bil; return id ? LAKK[id][1] : null; }

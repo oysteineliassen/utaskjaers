@@ -21,7 +21,7 @@ export class Shadows {
   pass(rt, x, w, h, L, own) {
     const r = this.e.r, keep = []; for (const g of L) { if (own.has(g)) { keep.push([g, g.visible]); g.visible = true; } g.traverse(m => { if (m.isMesh && m.material.uniforms) { m.userData.sm = m.material; m.material = this.ok(m.material) ? this.mat(m.material) : this.none; } }); }
     rt.viewport.set(x, 0, w, h); rt.scissor.set(x, 0, w, h); r.setRenderTarget(rt); r.clear(true, true, false); this.proxy.children = L; r.render(this.proxy, this.cam); this.proxy.children = []; for (const g of L) g.traverse(m => { if (m.userData.sm) { m.material = m.userData.sm; m.userData.sm = null; } }); for (const [g, v] of keep) g.visible = v; }
-  ok(M) { const e = this.e; return M === e.objects.mat || M === e.stream?.mat || M === e.stream?.byMat || M === e.trees.material || M === e.trees2?.material; }
+  ok(M) { const e = this.e; return M === e.objects.mat || M === e.stream?.mat || M === e.stream?.byMat || M === e.trees.material || M === e.trees2?.material || !!M.userData.sk; }
   none = new THREE.MeshBasicMaterial({ visible: false });
   // what stands still near you
   things(c, R, far) {
