@@ -52,7 +52,7 @@ void main(){
   else if(id==31){vec2 e=abs(fract(u/.15)-.5);float k=smoothstep(.468,.485,max(e.x,e.y))*smoothstep(.05,.01,px);a*=1.-.30*k;r=mix(.16,.7,k);}
   if(ind){if(id==6)em=uRoom>.5?a*1.7*uIx:a*(.45+2.6*uLamp);o=vec4(min(indoor(a,vW,n,V,r)+em,60.),1.);return;}
   a*=mix(1.,.72,uWet*step(float(id),2.5));if(id!=3)r=mix(r,min(r,.42),uWet*.7);
- if(uSnow>.01&&id!=14&&id!=33){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;float s=sno(vW,N)*smoothstep(.2,.7,vW.y);if(s>.01){a=mix(a,snc(vW.xz),s);r=mix(r,.75,s);met*=1.-s;em*=1.-s;n=normalize(mix(n,N,s*.8));}}
+ if(uSnow>.01&&id!=14&&id!=33&&id!=34){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;float s=sno(vW,N)*smoothstep(.2,.7,vW.y);if(s>.01){a=mix(a,snc(vW.xz),s);r=mix(r,.75,s);met*=1.-s;em*=1.-s;n=normalize(mix(n,N,s*.8));}}
  // weather-worn foot of anything that stands in the sea
  float ft=vW.y+(dirt-.5)*.5*uDet; a=mix(a,vec3(.03,.034,.02),smoothstep(mix(.5,.72,uDet),mix(0.,.18,uDet),ft)*mix(.8,.92,uDet)*step(float(id),7.5));
  ao*=.62+.38*sat(n.y*.5+.65); float vis=sunVis(vW.xz+n.xz*1.2*uDet,max(vW.y-hTex(vW.xz),0.)*mix(1.6,1.,uDet)); vis*=shm(vW,normalize(vN)*(gl_FrontFacing?1.:sign(dot(vN,V))));
