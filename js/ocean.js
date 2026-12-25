@@ -8,7 +8,7 @@ void main(){
   vec2 p=uCam.xz+d*r-vec2(-uYaw.y,uYaw.x)*-0.; float sp=max(r*uRatio*uWide,.05); float A=seaAmp(p);
   vec3 o=(arr(tD0,p/LL.x,16.,64.,log2(max(sp/1.46,1.))).xyz*2.-1.)*uDs0*A; float f1=1.-smoothstep(40.,130.,r);
   if(f1>0.)o+=(arr(tD1,p/LL.y,6.,64.,log2(max(sp/.242,1.))).xyz*2.-1.)*uDs1*min(A*1.2,1.)*f1;
-  {vec3 sg;o+=swell(p,A,sg);o.y+=wake(p,sg)*(uWl.w>0.?1.:min(1.,A*2.4));}
+  {vec3 sg;o+=swell(p,A,sg);o.y+=wake(p,sg)*(uWl.w>0.?1.:min(1.,A*2.4));} if(!(dot(o,o)<1e4))o=vec3(0.);
   float far=length(p-uCam.xz); vec3 w=vec3(p.x+o.x,o.y-far*far*3.2e-7,p.y+o.z);
   vP=p;vW=w;vA=A;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
 }`;
@@ -28,7 +28,7 @@ void main(){
   // rain rings
   if(uWet>.01&&dist<45.){vec2 q=vP*3.1;for(int i=0;i<2;i++){vec2 c=floor(q);vec2 f=fract(q)-.5;float h=hash(c+float(i)*17.);float t=fract(uTime*1.7+h);vec2 k=f-(vec2(hash(c+3.),hash(c+7.))-.5)*.5;float r=length(k);S+=k/(r+.02)*sin((r-t*.45)*42.)*smoothstep(.09,0.,abs(r-t*.45))*(1.-t)*.42*uWet*(1.-dist/45.);q=q*1.73+5.2;}}
   // foam trail from hulls
-  vec2 tu=(vW.xz-uTrail.xy)/uTrail.z+.5; vec4 tr=vec4(0); float tm=step(max(abs(tu.x-.5),abs(tu.y-.5)),.49); if(tm>0.){tr=texture(tTrail,tu);vec2 e=vec2(1./512.,0.);S+=vec2(texture(tTrail,tu-e.xy).r-texture(tTrail,tu+e.xy).r,texture(tTrail,tu-e.yx).r-texture(tTrail,tu+e.yx).r)*.55;var+=tr.r*.02;}
+  vec2 tu=(vW.xz-uTrail.xy)/uTrail.z+.5; vec4 tr=vec4(0); float tm=step(max(abs(tu.x-.5),abs(tu.y-.5)),.49); if(tm>0.){tr=texture(tTrail,tu);if(!(dot(tr,tr)<1e4))tr=vec4(0.);vec2 e=vec2(1./512.,0.);S+=vec2(texture(tTrail,tu-e.xy).r-texture(tTrail,tu+e.xy).r,texture(tTrail,tu-e.yx).r-texture(tTrail,tu+e.yx).r)*.55;var+=tr.r*.02;}
   if(uUw.x>.5){ // seen from below: a round window up to the sky, and outside it the sea mirrors itself
    vec3 I=-V,m=normalize(vec3(-S.x*1.15,1.,-S.y*1.15));if(dot(I,m)<.03)m=normalize(m+I*(.03-dot(I,m))*1.02);vec3 r=refract(I,-m,1.33);float ct=dot(r,r)<.01?0.:max(dot(r,m),0.),T=1.-(.02+.98*pow(1.-ct,5.));T*=step(.001,ct);
    vec3 sk=T>0.?sky(normalize(r+vec3(0.,.004,0.)),1.2)*vec3(.80,.97,.96):vec3(0.);if(T>0.){float q=max(dot(r,uSunDir),0.);sk+=uSunCol*(smoothstep(.9975,.9997,q)*18.+pow(q,260.)*1.1);}
@@ -74,11 +74,26 @@ void main(){
   vec3 fn=normalize(n+vec3(f3.g-.5,0.,f3.r-.5)*.5); vec3 fc=vec3(.74,.77,.78)*.3183*(irr(fn)*1.05+uSunCol*(max(dot(fn,uLit),0.)*.75+.10)*vis)*(.70+.42*f3.g);
   c=mix(c,fc,foam*.93);
   if(uNight>.01){float gl=sat(tr.r*1.25)*(.35+.9*lace)+sat(tr.g*tr.g*1.5)*(.42+.5*f3.b)+foam*am*.10; // sea sparkle where the water is stirred: an even glow, and points in it that flash
-   float gn=smoothstep(.50,.86,texture(tFoam,vP*1.31+S*.21+uTime*.021).r)*smoothstep(.35,.8,texture(tFoam,vP*.83-uTime*.033).g);c+=(vec3(.006,.30,.50)*(gl*gl*.62+gl*.05)+vec3(.10,.85,1.)*gn*gl*.95)*uNight*uMor;
+   float gn=smoothstep(.50,.86,f3.r)*smoothstep(.35,.8,f1.g);c+=(vec3(.006,.30,.50)*(gl*gl*.62+gl*.05)+vec3(.10,.85,1.)*gn*gl*.95)*uNight*uMor;
    if(uPn>.5)for(int i=0;i<4;i++){vec3 d=uPL[i].xyz-vW;float q=dot(d,d);vec3 l=d/sqrt(q),h=normalize(V+l);float sp=ggx(max(dot(n,h),0.),clamp(al*1.1,.05,.6))*(.02+.98*pow(1.-max(dot(V,h),0.),5.))/(4.*max(nv,.12));c+=vec3(1.,.60,.27)*uPL[i].w*(min(sp,14.)*1.4+.006)/(1.+q*.020);}}
   o=vec4(clamp(haze(c,-V,dist),0.,80.),1.);
 }`;
+// Lighter ways of drawing the same sea, for cards that draw nothing at all when a surface asks for too many pictures at once
+// (PowerVR in the Pixel 10). 1: no map of the whole coast, no shadows on the water. 2: sky, foam and colour alone
+const LEAN = s => s.replace(/float hTex\(vec2 p\)\{[^\n]*/, 'float hTex(vec2 p){if(uMO.z<.5)return textureLod(tHeight,wuv(p),0.).r;float f=winW(p);return f<.02?-26.:mix(-26.,textureLod(tHeight,tuv(p),0.).r,f);}').replace(/float vis=sunVis\(vW\.xz,vW\.y\);[^\n]*/, 'float vis=1.;');
+const FS2 = COMMON + /* glsl */`
+in vec2 vP; in vec3 vW; in float vA; out vec4 o; uniform sampler2D tFoam;
+void main(){ vec3 V=uCam-vW; float dist=length(V); V/=dist; if(uUw.x>.5){o=vec4(clamp(uwf(mix(uwc(-V),sky(-V,2.),.4),-V,dist),0.,80.),1.);return;}
+  vec3 a=texture(tFoam,vP*.031+uTime*.006).rgb,b=texture(tFoam,vP*.17-uTime*.013).rgb,d=texture(tFoam,vP*.71+uTime*.021).rgb; float k=smoothstep(400.,20.,dist); vec2 S=((a.xy-.4)*.10+(b.xy-.4)*.16+(d.xy-.4)*.12*k)*(.5+vA);
+  vec3 n=normalize(vec3(-S.x,1.,-S.y)); float nv=max(dot(n,V),.03),F=.02+.98*pow(1.-nv,5.)*.75; vec3 R=reflect(-V,n);R.y=abs(R.y)+.02;
+  vec3 c=vec3(.0045,.0185,.021)*(uSH[0]*3.5+uSunCol*max(uSunDir.y,.05))*(1.-F)+sky(normalize(R),2.2)*F; vec3 H=normalize(V+uSunDir);c+=uSunCol*min(ggx(max(dot(n,H),0.),.10)*.02/(4.*max(nv,.1)),40.)*step(0.,uSunDir.y);
+  float cap=smoothstep(.55,.95,vA+a.b*.6-.35)*smoothstep(.62,.95,b.r+d.g*.4);c=mix(c,vec3(.23)*(irr(n)+uSunCol*max(n.y*uLit.y,0.)),cap*.8);o=vec4(clamp(haze(c,-V,dist),0.,80.),1.); }`;
+// 3: and not even waves lifted by pictures, only a few long swells worked out on the spot
+const VS3 = VPRE + /* glsl */`
+in vec3 position; uniform vec2 uYaw; uniform float uWide; out vec2 vP; out vec3 vW; out float vA;
+void main(){ float r=position.x; vec2 d=position.yz; if(uWide>1.){float a=atan(d.x,-d.y)*uWide;d=vec2(sin(a),-cos(a));} d=vec2(d.x*uYaw.x-d.y*uYaw.y,d.x*uYaw.y+d.y*uYaw.x); vec2 p=uCam.xz+d*r; float y=(sin(p.x*.21+uTime*1.1)+sin(p.y*.17-uTime*.9+p.x*.05))*.05*smoothstep(200.,40.,r),f=length(p-uCam.xz); vP=p;vA=.35;vW=vec3(p.x,y-f*f*3.2e-7,p.y);gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`;
 export class Ocean {
+  setMode(m) { if (m === this.mode) return; this.mode = m; this.mat.vertexShader = m > 2 ? VS3 : VS; this.mat.fragmentShader = m > 1 ? FS2 : m ? LEAN(FS) : FS; this.mat.needsUpdate = true; }
   constructor(waves, q) {
     const rings = q.rings, seg = q.segs, r0 = .5, r1 = 9000, ratio = Math.pow(r1 / r0, 1 / rings), half = 1.45, P = [], I = [];
     for (let i = 0; i <= rings; i++) for (let j = 0; j <= seg; j++) { const a = (j / seg * 2 - 1) * half; P.push(i === 0 ? 0 : r0 * ratio ** i, Math.sin(a), -Math.cos(a)); }
@@ -86,7 +101,7 @@ export class Ocean {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I);
     this.uni = { ...waves.uniforms, uYaw: { value: new THREE.Vector2(1, 0) }, uRatio: { value: Math.max(ratio - 1, 2 * half / seg) }, uWide: { value: 1 }, tFoam: { value: null }, tTrail: { value: null }, tRefl: { value: null }, uTrail: { value: new THREE.Vector4(0, 0, 200, 0) }, uRes: { value: new THREE.Vector2(1, 1) }, uReflOn: { value: q.refl ? 1 : 0 } };
     this.mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: FS, uniforms: { ...U, ...this.uni }, side: THREE.DoubleSide });
-    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5;
+    this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; this.mode = 0;
   }
   // a fan ahead of you; opened to a full circle when you look steeply down or up, so that no edge comes into view
   update(yaw, level = 1) { this.uni.uYaw.value.set(Math.cos(yaw), Math.sin(yaw)); const w = this.uni.uWide; w.value = level < (w.value > 1 ? .76 : .7) ? Math.PI / 1.45 : 1; }
