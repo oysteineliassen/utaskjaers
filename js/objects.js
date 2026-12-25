@@ -41,6 +41,7 @@ void main(){
  else if(id==26){float g1=texture(tRock,vW.xz*1.7).g,g3=texture(tRockN,vW.xz/37.).b,g5=texture(tRock,vW.xz*6.3).g;a=mix(vec3(.052,.053,.056),vec3(.098,.097,.094),sat(g3*1.7-.35))*(.74+.46*g1)*(.62+.76*g5)*(1.-.18*smoothstep(1.1,.5,abs(abs(u.x)-1.05)));r=mix(.90,.30,uWet);}
  else if(id==25){float k=abs(fract(u.x/.17)-.5),f=smoothstep(.040,.010,px);a*=1.-.26*smoothstep(.40,.48,k)*f;n=normalize(n+T*sign(fract(u.x/.17)-.5)*smoothstep(.34,.46,k)*.22*f);a*=.90+.16*dirt;r=.6;}
  else if(id==24){float k=abs(fract(u.y/.42)-.5);a*=.90+.10*smoothstep(.49,.44,k);n=normalize(n+vec3(0,1,0)*(k-.25)*.10);r=.45;}
+ else if(id==35){if(mod(floor(gl_FragCoord.x)+2.*floor(gl_FragCoord.y),3.)>.5)discard;r=.04;}
  else if(id==33){r=.05;em=a*(uLamp*1.05+.035);a=vec3(.014,.018,.021);}
  else if(id==30&&!ind){vec2 c=vec2(1.62,2.10),e=min(fract(u/c),1.-fract(u/c))*c;float w=max(px*.75,.034),m=(1.-smoothstep(w*.7,w*1.5,min(e.x,e.y)))*min(1.,.05/w);em=vec3(1.,.60,.25)*uLamp*(.05+3.2*a.r)*(1.-m);a=mix(a*.55,vec3(.040,.050,.047),m);r=mix(.045,.5,m);}
  else if(id==9){r=.28;a*=.9+.15*dirt;}

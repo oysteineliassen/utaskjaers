@@ -1,6 +1,6 @@
 # Utaskjærs
 
-Et 3D-spill i nettleseren fra skjærgården utenfor Kristiansand: Flekkerøya, Paulen, Oksøy, Grønningen og byen. Kjør vannscooter, båt, bil og motocross, fly paraglider eller gå til fots. Vennesla sentrum er et eget kart. Dit kommer du fra menyen, med toget eller på veien oppover dalen, og der er Strandstien, Kuleberget, kulturhuset og Hunsfospipa som kan klatres helt til topps. Velg vinter for snø, glatte veier, ski og spark. I skogen går det elg, hjort, rådyr, rev og hare, og det er mulig å jakte med rifle og elghund.
+Et 3D-spill i nettleseren fra skjærgården utenfor Kristiansand: Flekkerøya, Paulen, Oksøy, Grønningen og byen. Kjør vannscooter, båt, bil, offroadbil og motocross, fly paraglider eller gå til fots. Vennesla sentrum er et eget kart. Dit kommer du fra menyen, med toget eller på veien oppover dalen, og der er Strandstien, Kuleberget, kulturhuset og Hunsfospipa som kan klatres helt til topps. Velg vinter for snø, glatte veier, ski og spark. I skogen går det elg, hjort, rådyr, rev og hare, og det er mulig å jakte med rifle og elghund.
 
 Åpne siden i Chrome på telefonen og velg **Installer spillet** for å få det som app i fullskjerm. Kartet lagres på telefonen, så spillet virker også uten nett.
 

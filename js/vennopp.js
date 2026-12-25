@@ -30,7 +30,7 @@ function loype() {
 function blink(H) { const g = new Geo(), N = 40, R = [0, .7, 2, 3.4, 5], C = [RED, WHT, RED, WHT], P = (r, i) => { const a = i / N * 6.28319, x = LAND[0] + Math.cos(a) * r, z = LAND[1] + Math.sin(a) * r; return [x, H(x, z) + .17, z]; }; g.at(0, 0, 0); for (let k = 0; k < 4; k++) { const m = k ? 3 : 1; for (let j = 0; j < m; j++) { const a = R[k] + (R[k + 1] - R[k]) * j / m, b = R[k] + (R[k + 1] - R[k]) * (j + 1) / m; for (let i = 0; i < N; i++) a ? g.quad(P(a, i), P(a, i + 1), P(b, i + 1), P(b, i), C[k], 10) : g.tri(P(0, 0), P(b, i + 1), P(b, i), C[k], 10); } } return g; }
 /* ---- fire in the ring of stones ---- */
 function flamme() { const g = new Geo(); g.at(0, 0, 0); for (let i = 0; i < 7; i++) { const a = i * .9, r = i ? .13 + .05 * (i % 2) : 0, h = i ? .34 + .12 * (i % 3) : .62; g.lathe(Math.cos(a) * r, .04, Math.sin(a) * r, [[0, 0], [.085, .06], [.075, h * .45], [.03, h * .8], [0, h]], i % 2 ? [1, .52, .08] : [1, .74, .22], 14, 7); } return g; }
-const SKOGEN = [-1480, -19760, 430]; // the hunting ground
+const SKOGEN = [-1130, -19900, 600]; // the hunting ground
 const at = (c, x, z, r) => hyp(c.x - x, c.z - z) < r;
 // what is near enough to drive, or straight there
 function via(o, kinds, t, p, sub) { const { craft, crafts, foot } = o.G, c = craft(); if (foot() && !c.tog && hyp(p[0] - c.x, p[2] - c.z) > 130) for (const k of kinds) { const q = crafts[k]; if (q && !q.raw && q.z < -14000 && hyp(q.x - c.x, q.z - c.z) < 420) { o.goal = { t: 'Ta ' + { mc: 'motocrossen', bil: 'bilen', bat: 'båten', jet: 'vannscooteren' }[k], p: [q.x, (q.y || 0) + 1.6, q.z], sub }; return; } } o.goal = { t, p, sub }; }
