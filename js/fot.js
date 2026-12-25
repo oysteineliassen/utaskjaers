@@ -1,6 +1,7 @@
 // On foot: walk, climb a step, go in through doors, up on the loft, and off the end of the pier if you do not look out.
 import { LOFT, F, CX } from './indoor.js';
 import { stepY } from './oksoy.js';
+import { STEP } from './dekk.js';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, R = .24;
 export class Walker {
   constructor(e) { this.e = e; this.p = { kind: 'fot' }; this.colliders = []; this.extra = []; this.reset(0, 0, 0); }
@@ -9,24 +10,44 @@ export class Walker {
   floor(x, z, y) { const e = this.e; if (e.room) return e.room.floor ? e.room.floor(x, z, y) : e.room.y; const s = x > 2260 && z > 2075 && x < 2280 && z < 2092 ? stepY((a, b) => e.gS(a, b), x, z) : null; return Math.max(e.bua ? e.bua.floor(x, z, y) : -99, e.kanon && x < -2640 && x > -2840 && z > -206 && z < -8 ? e.kanon.floor(x, z, y) : -99, e.gS(x, z, y), s !== null && s <= y + .1 ? s : -99); }
   reset(x, z, yaw, y) { Object.assign(this, { x, z, yaw, pitch: 0, vx: 0, vy: 0, vz: 0, speed: 0, roll: 0, steer: 0, thr: 0, rpm: 0, br: 0, hit: 0, slam: 0, air: 0, inW: false, bob: 0, amp: 0, ev: null, climb: null, sink: 0, eye: 1.62, land: 0, on: 'fjell', stepped: 0, wet: 0, t2: 0, swim: 0, surf: 0, rise: 0, duck: 0, D: 0 }); this.y = this.e.worlds?.paulen ? this.floor(x, z, y ?? 99) : 0; this.safe = this.y > -.7 ? [x, z, yaw, this.y] : [278.2, 621, 0, 1.3]; }
   step(dt, inp) {
+    if (this.dk) return this.deck(dt, inp);
     this.hit = 0; this.slam = 0; const e = this.e, b = e.bua; this.yaw += (inp.turn || 0) * dt * 2.3; this.land *= Math.exp(-dt * 9);
-    if (this.climb) { const c = this.climb; c.t = Math.min(1, c.t + dt / (c.d || 1.5)); const t = c.t, k = t * t * (3 - 2 * t), up = c.b[1] > c.a[1], v = up ? Math.min(1, k * 1.25) : Math.max(0, k * 1.25 - .25), h = up ? Math.max(0, k * 1.6 - .6) : Math.min(1, k * 1.6); this.x = c.a[0] + (c.b[0] - c.a[0]) * h; this.z = c.a[2] + (c.b[2] - c.a[2]) * h; this.y = c.a[1] + (c.b[1] - c.a[1]) * v; this.bob += dt * 3; this.vx = this.vz = this.vy = 0; if (t >= 1) this.climb = null; this.headroom(dt); return; }
+    const hop = this.jump(inp); if (this.climb) { const c = this.climb; c.t = Math.min(1, c.t + dt / (c.d || 1.5)); const t = c.t, k = t * t * (3 - 2 * t), up = c.b[1] > c.a[1], v = up ? Math.min(1, k * 1.25) : Math.max(0, k * 1.25 - .25), h = up ? Math.max(0, k * 1.6 - .6) : Math.min(1, k * 1.6); this.x = c.a[0] + (c.b[0] - c.a[0]) * h; this.z = c.a[2] + (c.b[2] - c.a[2]) * h; this.y = c.a[1] + (c.b[1] - c.a[1]) * v; this.bob += dt * 3; this.vx = this.vz = this.vy = 0; if (t >= 1) this.climb = null; this.headroom(dt); return; }
     if (this.swim) return this.stroke(dt, inp); if (this.o2 < 1) this.o2 = Math.min(1, this.o2 + dt / 7);
     // sideways and forwards; push the stick all the way to run
     const m = Math.min(1, Math.hypot(inp.steer, inp.fwd || 0)), run = inp.run || m > .93 && (inp.fwd || 0) > .6 && !this.inn ? 1 : 0, top = this.sink > .3 ? 1.1 : this.inn ? 1.9 : run ? 5.2 : 2.3, v = top * m, [fx, fz] = this.dir(), k = m > .05 ? v / Math.max(.05, Math.hypot(inp.steer, inp.fwd || 0)) : 0, wx = (fx * (inp.fwd || 0) - fz * inp.steer) * k, wz = (fz * (inp.fwd || 0) + fx * inp.steer) * k, g = 1 - Math.exp(-dt * (this.air > .05 ? 1.2 : 11)); this.vx += (wx - this.vx) * g; this.vz += (wz - this.vz) * g;
     const x0 = this.x, z0 = this.z, y0 = this.y; let x = x0 + this.vx * dt, z = z0 + this.vz * dt; [x, z] = this.push(x, z, y0);
     let f = this.floor(x, z, y0 + .5); const rise = f - y0, d = Math.hypot(x - x0, z - z0);
+    if (rise < -.5 && d > .004 && !this.air && !e.room && e.steg?.(this, (x - x0) / d, (z - z0) / d)) return;
     // too steep to walk up: slide along instead
     if (rise > .12 && rise > d * 1.5 + .22) { const a = this.floor(x, z0, y0 + .5), c = this.floor(x0, z, y0 + .5), ok = q => q - y0 <= .34; if (ok(a) && Math.abs(x - x0) > 1e-5) { z = z0; f = a; } else if (ok(c) && Math.abs(z - z0) > 1e-5) { x = x0; f = c; } else { x = x0; z = z0; f = this.floor(x0, z0, y0 + .5); } }
     if (e.room?.turn) this.yaw += e.room.turn(x0, z0, x, z, y0);
+    if (hop && !this.air && this.sink < .5) { this.vy = this.inn ? 2.3 : 3.9; this.air = .06; this.ev = 'hopp'; }
     this.x = x; this.z = z; this.vy -= 9.81 * dt; let y = y0 + this.vy * dt; const vy0 = this.vy;
     if (y <= f || this.vy <= 0 && y - f < .34 && this.air < .05) { if (this.air > .22) { this.land = Math.min(.22, this.air * .22); this.ev = 'ned'; } const s = y < f ? 1 - Math.exp(-dt * 16) : 1 - Math.exp(-dt * 22); y = Math.abs(y0 - f) < .002 ? f : y0 + (f - y0) * s; if (y0 - f > .6) y = Math.min(y, y0); this.vy = 0; this.air = 0; } else this.air += dt;
-    this.y = y; const w = Math.max(e.waterY(x, z), -.2); this.sink = Math.max(0, w - y); this.inW = this.sink > .15;
+    this.y = y; if (this.air > .05 && this.vy < 0 && e.ombord?.(this)) return; const w = Math.max(e.waterY(x, z), -.2); this.sink = Math.max(0, w - y); this.inW = this.sink > .15;
     if (!e.room && this.sink > 1.0) { this.dip(vy0 < -2.2 ? 1 : 0); return; }
     if (!this.inW && !this.air && y > .5) { this.sT = (this.sT || 0) + dt; if (this.sT > .6) { this.sT = 0; const q = this.floor(x + 1.0 * Math.sign(this.vx || 1), z, y + .5), r = this.floor(x, z + 1.0 * Math.sign(this.vz || 1), y + .5); if (Math.min(q, r) > y - .5) this.safe = [x, z, this.yaw, y + .3]; } }
     this.speed = Math.hypot(this.x - x0, this.z - z0) / dt; this.inn = e.room ? e.room.inn : b ? b.inside(x, z, y) : false; const st = this.speed / (run ? 1.05 : .74), pb = this.bob; if (!this.air) this.bob += st * dt * Math.PI; this.amp += ((this.air ? 0 : Math.min(1, this.speed / 2.3)) - this.amp) * (1 - Math.exp(-dt * 8)); if (Math.floor(this.bob / Math.PI) !== Math.floor(pb / Math.PI) && this.speed > .4) { this.stepped = run ? 1 : .6; const deck = b && b.floor(x, z, y + .1) > y - .1; this.on = this.inW ? 'vann' : this.inn ? 'gulv' : deck || e.bridge?.deck(x, z) != null && y > 4 ? 'brygge' : e.roads && Math.max(...e.roads.at(x, z)) > -.3 ? 'grus' : 'fjell'; }
     this.headroom(dt);
   }
+  // the button counts once for each time it is pressed
+  jump(inp) { const h = !!inp.hopp, r = h && !this.hopW; this.hopW = h; return r; }
+  // on a boat: everything happens in the boat's own frame, u to starboard and w aft, and the place in the world follows from how she lies
+  frame() { const B = this.dk, c = B.c, m = B.M; B.e.set(c.pitch, -c.yaw, -c.roll); m.makeRotationFromEuler(B.e).setPosition(c.x, c.y + B.off, c.z); return m; }
+  deck(dt, inp) {
+    const B = this.dk, D = B.D, c = B.c, hop = this.jump(inp); this.hit = this.slam = 0; this.land *= Math.exp(-dt * 9); let dy = c.yaw - B.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); B.yaw = c.yaw; this.yaw += (inp.turn || 0) * dt * 2.3 + dy; if (this.o2 < 1) this.o2 = Math.min(1, this.o2 + dt / 7);
+    const a = this.yaw - c.yaw, fu = Math.sin(a), fw = -Math.cos(a), F = inp.fwd || 0, m = Math.min(1, Math.hypot(inp.steer, F)), run = inp.run || m > .93 && F > .6 ? 1 : 0, k = m > .05 ? (run ? 3.0 : 1.9) * m / Math.max(.05, Math.hypot(inp.steer, F)) : 0, g = 1 - Math.exp(-dt * (B.air > .05 ? 1.4 : 11)); B.vu += ((fu * F - fw * inp.steer) * k - B.vu) * g; B.vw += ((fw * F + fu * inp.steer) * k - B.vw) * g;
+    const x0 = B.x, z0 = B.z, y0 = B.y, up = B.air > .05 ? .26 : STEP, can = (x, z) => { const f = D.floor(x, z, y0 + up); if (D.stop(x, z, y0 + up - STEP) > 3 && D.stop(x, z, y0 + up - STEP) > D.stop(x0, z0, y0 + up - STEP)) return 0; return f === null || f < y0 - 1.6 || f < y0 - .4 && B.air <= .05 && [[.24, 0], [-.24, 0], [0, .24], [0, -.24]].some(([a, b]) => D.out(x + a, z + b)) ? B.jp && B.air > .05 && m > .4 ? 1 : 0 : 1; };
+    let x = x0 + B.vu * dt, z = z0 + B.vw * dt; if (!can(x, z)) { if (B.air <= .05 && m > .3 && this.ashore(B, x0, z0, B.vu, B.vw)) return; if (can(x, z0)) { z = z0; B.vw *= .6; } else if (can(x0, z)) { x = x0; B.vu *= .6; } else { x = x0; z = z0; B.vu *= .4; B.vw *= .4; } }
+    if (hop && !B.air) { B.vy = 3.7; B.air = .06; B.jp = 1; if (m > .4) { const q = Math.max(k, 1.9) / Math.max(.05, k); B.vu = (fu * F - fw * inp.steer) * k * q; B.vw = (fw * F + fu * inp.steer) * k * q; } this.ev = 'hopp'; }
+    const f = D.floor(x, z, y0 + up), top = D.roof(x, z, y0); B.vy -= 9.81 * dt; let y = y0 + B.vy * dt; if (y + 1.5 > top && B.vy > 0) B.vy = 0; if (f !== null && (y <= f || B.vy <= 0 && y - f < .30 && B.air < .05)) { if (B.air > .22) { this.land = Math.min(.2, B.air * .2); this.ev = 'ned'; } y = Math.abs(y0 - f) < .002 ? f : y0 + (f - y0) * (1 - Math.exp(-dt * (y < f ? 16 : 22))); if (y0 - f > .6) y = Math.min(y, y0); B.vy = 0; B.air = 0; B.jp = 0; } else B.air += dt;
+    this.speed = Math.hypot(x - x0, z - z0) / dt; B.x = x; B.z = z; B.y = y; const P = B.p.set(x, y, z).applyMatrix4(this.frame()); this.x = P.x; this.y = P.y; this.z = P.z; this.vx = c.vx; this.vz = c.vz; this.vy = 0; this.air = B.air; this.inn = false; this.sink = 0; this.inW = false; this.swim = 0;
+    if (B.air > .05 && (B.jp && f === null && D.out(x, z) && y < 1.2 || y < -.25)) { const C = Math.cos(c.yaw), S = Math.sin(c.yaw); this.vx = c.vx + B.vu * C - B.vw * S; this.vz = c.vz + B.vu * S + B.vw * C; this.vy = B.vy; this.air = .3; B.end(); return; }
+    const t = Math.min(1.62, top - y - .12); this.eye += (Math.max(.9, t) - this.eye) * (1 - Math.exp(-dt * 7)); const st = this.speed / (run ? .95 : .74), pb = this.bob; if (!B.air) this.bob += st * dt * Math.PI; this.amp += ((B.air ? 0 : Math.min(1, this.speed / 2.3)) - this.amp) * (1 - Math.exp(-dt * 8)); if (Math.floor(this.bob / Math.PI) !== Math.floor(pb / Math.PI) && this.speed > .4) { this.stepped = run ? 1 : .6; this.on = 'brygge'; }
+  }
+  // from the edge of the deck over to a quay or a rock lying close by
+  ashore(B, x, z, u, w) { const L = Math.hypot(u, w); if (L < .25 || this.climb) return false; const M = this.frame(), P = B.p; for (let r = .2; r < 1.3; r += .18) { P.set(x + u / L * r, B.y, z + w / L * r).applyMatrix4(M); const f = this.floor(P.x, P.z, this.y + .75); if (f < .18 || Math.abs(f - this.y) > 1.1) continue; const [X, Z] = this.push(P.x, P.z, f); if (Math.hypot(X - P.x, Z - P.z) > .04) continue; const a = [this.x, this.y, this.z], b = [P.x + u / L * 0, f, P.z]; B.end(); this.climb = { a, b, t: 0, d: .5 + r * .25 }; return true; } return false; }
   // into the water. deep: with a splash, down under for a moment. The body lies flat: y is now your chest, the eye just above it
   dip(deep, y) { const w = this.e.waterY(this.x, this.z); this.y = y ?? this.y + this.eye - .25; this.eye = .25; this.swim = 1; this.o2 ??= 1; this.climb = null; this.surf = !deep && this.y > w - .7 ? 1 : 0; this.vy = deep ? clamp(this.vy * .45, -3, -1.2) : 0; this.rise = deep === 1 ? 1.6 : 0; this.duck = deep ? .7 : 0; this.air = 0; this.land = 0; this.ev = deep ? 'plask' : 'uti'; }
   // swimming: where you look is where you go. On the surface you stay there until you look down or let yourself sink
