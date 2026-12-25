@@ -40,7 +40,7 @@ import { Float, drift, drop as sink, calm, HALF } from './flyt.js';
 import { BERTH } from './oksoy.js';
 import { pic } from './ruter.js';
 import { Guard, Eye } from './vakt.js';
-const VER = 52; // goes up with every update
+const VER = 53; // goes up with every update
 import { WAKE, SEA } from './donning.js';
 import { PLACES, PAULEN, FLEKK, VENN, PORTAL, PORTALS, PROUTES, STARTS, RACES, ROUTES, MARKS } from './places.js';
 const $ = s => document.querySelector(s), clamp = (x, a, b) => x < a ? a : x > b ? b : x, lerp = (a, b, t) => a + (b - a) * t, D = Math.PI / 180;

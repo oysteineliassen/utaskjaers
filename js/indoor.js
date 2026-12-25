@@ -11,6 +11,11 @@ vec3 room(vec3 a,vec3 p,vec3 n,vec3 V,float r){
   vec2 d=p.xz-uRc.xy,l=vec2(d.x*uRc.z-d.y*uRc.w,d.x*uRc.w+d.y*uRc.z);float y=p.y-uRy;vec3 R=reflect(-V,n);float F=.04+.96*pow(1.-max(dot(n,V),0.),5.),g=clamp(1.-r*1.2,0.,1.);
   if(uRoom<1.5){float k=abs(fract((l.x+6.6)/3.2+.5)-.5)*3.2;float E=.50+.42*max(n.y,0.)+.16*max(-n.y,0.);E*=.70+.30*smoothstep(0.,1.5,y);E+=.34*exp(-k*k*1.1)*(n.y*.5+.5);vec3 c=a*E*vec3(1.,.985,.95)*uIx*.98;
    if(R.y>.05&&g>.02){vec2 rl=vec2(R.x*uRc.z-R.z*uRc.w,R.x*uRc.w+R.z*uRc.z),h=l+rl*(3.2-y)/R.y;float s=.10+r*.55,q=abs(fract((h.x+6.6)/3.2+.5)-.5)*3.2;c+=uIx*F*g*(.35+2.6*smoothstep(s+.09,.02,q));}return c;}
+  // the library: a wall of glass toward the square, and light from covers between the ribs (uRw: middle and half width of the glass, where it stands, its height)
+  if(uRoom>5.5){vec3 q=vec3(l.x,y,l.y),N=vec3(n.x*uRc.z-n.z*uRc.w,n.y,n.x*uRc.w+n.z*uRc.z),skl=uSH[0]*6.6+uSunCol*.05;vec3 d3=vec3(clamp(q.x,uRw.x-uRw.y,uRw.x+uRw.y)-q.x,clamp(y,.6,uRw.w)-y,uRw.z-q.z);float d2=dot(d3,d3);d3/=sqrt(d2+1e-4);float day=(max(dot(N,d3),0.)*.62+.20)/(1.+d2/34.)*.55;
+   float hi=smoothstep(0.,4.5,y),E=(.30+.30*max(N.y,0.)+.20*max(-N.y,0.)+.13*(1.-abs(N.y)))*mix(1.,.86,hi);vec3 W=vec3(1.,.90,.74);vec3 c=a*(skl*day*.85+W*E*uIx*1.02);vec3 R2=vec3(R.x*uRc.z-R.z*uRc.w,R.y,R.x*uRc.w+R.z*uRc.z);
+   if(g>.02&&R2.z<-.03){vec3 h=q+R2*(uRw.z-q.z)/R2.z;float s=.05+r*1.4;c+=sky(normalize(vec3(R.x,max(R.y,.06),R.z)),3.)*F*g*.55*inbox(h.xy,vec2(uRw.x-uRw.y,.05),vec2(uRw.x+uRw.y,uRw.w),s);}
+   if(g>.02&&R.y>.1)c+=W*uIx*F*g*.42;return c;}
   // the bunker and the gun shield: no daylight, only lamps in the ceiling in even rows (uRw: distance between, where they start. uRt: height, strength, what is left between them)
   if(uRoom>4.5){vec3 q=vec3(l.x,y,l.y),N=vec3(n.x*uRc.z-n.z*uRc.w,n.y,n.x*uRc.w+n.z*uRc.z),W=vec3(1.,.80,.54);q+=N*.04;vec2 g0=floor((q.xz-uRw.zw)/uRw.xy);float lam=0.;for(int i=0;i<4;i++){vec2 c=(g0+vec2(float(i&1),float(i>>1)))*uRw.xy+uRw.zw;lam+=lmp(q,N,vec3(c.x,uRt.x,c.y),uRt.y);}vec3 c=a*W*(lam*1.15+uRt.z*(1.+.5*max(N.y,0.)))*uIx;c+=W*F*g*uIx*(.10+.5*lam);
    if(R.y>.05&&g>.05){vec2 rl=vec2(R.x*uRc.z-R.z*uRc.w,R.x*uRc.w+R.z*uRc.z),h=q.xz+rl*(uRt.x-y)/R.y;vec2 e=(fract((h-uRw.zw)/uRw.xy+.5)-.5)*uRw.xy;float s=.08+r*.7;c+=W*uIx*F*g*2.2*exp(-dot(e,e)/(s*s));}return c;}

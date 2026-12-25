@@ -9,7 +9,7 @@ void main(){ vec3 p=(modelMatrix*vec4(aP.xyz*.0125,1.)).xyz; float far=length(p.
 const FS = COMMON + /* glsl */`
 in vec3 vW; in vec2 vU; flat in vec3 vN,vC; flat in vec4 vL,vB; flat in float vS; out vec4 o; uniform float uClip; uniform sampler2D tFoam,tRock,tSk;
 float h1(float x){return fract(sin(x*12.9898+4.1414)*43758.5453);}
-void main(){
+void main(){ if(uHus.z*uHus.z+uHus.w*uHus.w>.5&&dot(vW.xz-uHus.xy,uHus.zw)<0.&&distance(vW.xz,uHus.xy)<75.)discard;
   if(vW.y<uClip)discard; vec3 V=uCam-vW; float dist=length(V); V/=dist; vec3 n=vN; if(dot(n,V)<0.&&!gl_FrontFacing)n=-n;
   vec3 a=pow(vC,vec3(2.2)),em=vec3(0.); float r=.75,ao=1.; vec2 u=vU; float px=max(fwidth(u.x),fwidth(u.y)); int st=int(vS+.5),fl=int(vB.x+.5); bool ny=st==10||st==11,her=st==12,up=(fl&128)!=0,logg=false; if(st==10)st=2;else if(st==11)st=6;else if(her)st=3; float sd=vL.z; float dirt=texture(tFoam,vec2(vW.x+vW.z,vW.y*1.4)*.07).b;
   if(vB.y<.5){ // a wall. u runs along the whole straight front, v from the ground
