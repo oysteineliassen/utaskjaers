@@ -61,7 +61,7 @@ export const DAM = [[[-2506, -19492], [-2478, -19477], [-2434, -19452]], [[-2224
 export const boxes = () => { const o = [], put = (L, u, v, w, d, H) => { const [x, z] = loc(L, u, v); o.push([x, z, w, d, L.ry, L.y, H, 0, 0, 2, 1]); }; put(KIRKE, 0, 0, 22, 11, 8.5); put(KIRKE, 13.8, 0, 6, 9.4, 7); put(KIRKE, -13.3, 0, 5.4, 5.4, 17); o.push([PIPE.x, PIPE.z, 6.4, 6.4, 0, PIPE.y, 88, 0, 0, 2, 1]); return o; };
 // what a wheel, a foot or a hull runs against
 export function vegger() { const o = []; for (const p of DAM) for (let i = 0; i < p.length - 1; i++) { const [a, b] = [p[i], p[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); o.push({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, r: 1.5, len: L / 2, fx: (b[0] - a[0]) / L, fz: (b[1] - a[1]) / L }); } return o; }
-export const HOLD = [[KULTUR.x, KULTUR.z], [KIRKE.x, KIRKE.z], [-1893, -19742], [-1897, -19610]];
+export const HOLD = [[-2100, -19900], [-2290, -20210], [KULTUR.x, KULTUR.z], [KIRKE.x, KIRKE.z], [-1893, -19742], [-1897, -19610]];
 
 // The line itself, in stretches of 200 m, and the train
 const STEP = 4, RUST = [.30, .20, .15], STAL = [.60, .60, .60], SVILL = [.30, .285, .265], PUKK = [.36, .345, .33];
