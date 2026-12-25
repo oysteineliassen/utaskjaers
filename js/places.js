@@ -94,6 +94,11 @@ export const FLEKK = [
 ];
 // Vennesla, a map of its own
 export const VENN = [
+  { n: 'Kuleberget', s: 'Gapahuk og utsikt over Venneslafjorden', x: -2762, z: -20554, r: 26 },
+  { n: 'Sherpatrappa', s: '214 trinn av stein opp til Kuleberget', x: -2788, z: -20499, r: 13 },
+  { n: 'Badeplassen ved Kuleberget', s: 'Strand, stupebrygge og flåte', x: -2812, z: -20505, r: 34 },
+  { n: 'Strandstien', s: 'Langs Venneslafjorden til Kuleberget', x: -2440, z: -20070, r: 60 },
+  { n: 'Nesane', s: 'Der Strandstien runder odden', x: -2855, z: -20285, r: 60 },
   { n: 'Vennesla kirke', s: 'Hvit langkirke med rødt tegltak', x: -2314, z: -20696, r: 55 },
   { n: 'Vennesla kulturhus', s: 'Bibliotek, kafé og scene under trespanter', x: -2232, z: -20045, r: 48 },
   { n: 'Vennesla stasjon', s: 'På Sørlandsbanen', x: -1935, z: -19672, r: 75 },
@@ -152,6 +157,7 @@ export const STARTS = {
   movik: { n: 'Kanonen på Møvik', x: -2722, z: -95, yaw: 140, w: 'paulen', only: 'land', car: [-2716, -84, 140] },
   gron: { n: 'Grønningen', x: 4470, z: 1000, yaw: 236, w: 'paulen', mx: 5085, mz: 2300, fly: [4600, 800, 215, 70], mc: [4376, 1072, 202] },
   venn: { n: 'Vennesla', x: -2700, z: -20160, yaw: 118, w: 'paulen', v: 1, car: [-2164, -20103, 157], mc: [-2164, -20103, 157], gaa: [-2183, -20057, 240], fly: [-2900, -20750, 140, 170] },
+  kule: { n: 'Strandstien', x: -2862, z: -20462, yaw: 55, w: 'paulen', v: 1, mc: [-2745, -20372, 290], car: [-2745, -20372, 290], gaa: [-2799.5, -20450, 25] },
   hunsf: { n: 'Hunsfoss', x: -2520, z: -18960, yaw: 5, w: 'paulen', v: 1, car: [-2380, -19150, 330], mc: [-2380, -19150, 330], gaa: [-2440, -19215, 330], fly: [-2640, -18640, 14, 140] },
   nyhellesund: { n: 'Ny-Hellesund', x: 1330, z: 3290, yaw: 283 },
 };

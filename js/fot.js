@@ -7,7 +7,7 @@ export class Walker {
   constructor(e) { this.e = e; this.p = { kind: 'fot' }; this.colliders = []; this.extra = []; this.reset(0, 0, 0); }
   dir() { return [Math.sin(this.yaw), -Math.cos(this.yaw)]; }
   // what is under you: rock and road, bridge, quays and decks, the floors of the boathouse
-  floor(x, z, y) { const e = this.e; if (e.room) return e.room.floor ? e.room.floor(x, z, y) : e.room.y; const s = x > 2260 && z > 2075 && x < 2280 && z < 2092 ? stepY((a, b) => e.gS(a, b), x, z) : null; return Math.max(e.bua ? e.bua.floor(x, z, y) : -99, e.kanon && x < -2640 && x > -2840 && z > -206 && z < -8 ? e.kanon.floor(x, z, y) : -99, e.gS(x, z, y), s !== null && s <= y + .1 ? s : -99); }
+  floor(x, z, y) { const e = this.e; if (e.room) return e.room.floor ? e.room.floor(x, z, y) : e.room.y; if (z < -14000) { const k = e.kule && e.kart === 'venn' ? e.kule.floor(x, z, y) : null; if (k !== null) return Math.max(k, e.hS(x, z)); } const s = x > 2260 && z > 2075 && x < 2280 && z < 2092 ? stepY((a, b) => e.gS(a, b), x, z) : null; return Math.max(e.bua ? e.bua.floor(x, z, y) : -99, e.kanon && x < -2640 && x > -2840 && z > -206 && z < -8 ? e.kanon.floor(x, z, y) : -99, e.gS(x, z, y), s !== null && s <= y + .1 ? s : -99); }
   reset(x, z, yaw, y) { Object.assign(this, { x, z, yaw, pitch: 0, vx: 0, vy: 0, vz: 0, speed: 0, roll: 0, steer: 0, thr: 0, rpm: 0, br: 0, hit: 0, slam: 0, air: 0, inW: false, bob: 0, amp: 0, ev: null, climb: null, sink: 0, eye: 1.62, land: 0, on: 'fjell', stepped: 0, wet: 0, t2: 0, swim: 0, surf: 0, rise: 0, duck: 0, D: 0 }); this.y = this.e.worlds?.paulen ? this.floor(x, z, y ?? 99) : 0; this.safe = this.y > -.7 ? [x, z, yaw, this.y] : [278.2, 621, 0, 1.3]; }
   step(dt, inp) {
     if (this.dk) return this.deck(dt, inp);
