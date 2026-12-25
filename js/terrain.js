@@ -95,7 +95,7 @@ void main(){
   ao*=.50+.95*sat(hh);
   // and it cannot mirror a sky that lies behind the rock itself: such a glance is turned back out along the face
   {vec3 r=reflect(-V,n);float k=dot(r,nm);if(k<.04&&dot(V,nm)>0.){n=normalize(V+normalize(r+nm*(.04-k)));ao*=mix(1.,.55,sat(-k*2.5));}}
-  vec3 c=shade(a,n,V,rough,0.,sat(ao),vis); if(wt2>.2)c+=uSunCol*vis*glit(vW,V,dist)*.55*wt2;
+  vec3 c=shade(a,n,V,rough,0.,sat(ao),vis); if(wt2>.2)c+=uSunCol*vis*glit(vW,V,dist)*smoothstep(.18,.38,px*130.)*.55*wt2;
   // light thrown back from the sea onto low faces
   c+=a*.3183*(uSH[0]*.45+uSunCol*.035*vis)*smoothstep(9.,0.,vW.y)*sat(1.-n.y);
   c+=a*.3183*beam(vW,n);

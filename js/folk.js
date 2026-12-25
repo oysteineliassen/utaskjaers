@@ -48,10 +48,10 @@ export class People {
     const J = async f => { const r = await fetch(this.base + f); if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); }; this.movJob ||= J('bevegelser.json').then(m => { for (const k in m) if (m[k].q) { m[k].Q = raw(m[k].q, Int16Array); delete m[k].q; } m.ix = m.bones.map(b => I[b]); this.mov = m; }); const tx = (f, s) => new Promise((ok, no) => this.tl.load(this.base + f, t => { t.flipY = false; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; ok(t); }, undefined, no));
     const [d, map, nor] = await Promise.all([J(p.name + '.json'), tx(p.name + '.webp'), tx(p.name + '_n.webp'), this.movJob]); const n = d.n, sp = q => { const o = new Int8Array(n * 4), ix = raw(q[0], Uint16Array), v = raw(q[1], Int8Array); ix.forEach((k, i) => { o[k * 4] = v[i * 3]; o[k * 4 + 1] = v[i * 3 + 1]; o[k * 4 + 2] = v[i * 3 + 2]; }); return o; };
     const A = { position: new THREE.BufferAttribute(raw(d.p, Int16Array), 4), normal: new THREE.BufferAttribute(raw(d.nr, Int8Array), 4, true), uv: new THREE.BufferAttribute(raw(d.uv, Uint16Array), 2, true), wi: new THREE.BufferAttribute(raw(d.wi, Uint8Array), 4), ww: new THREE.BufferAttribute(raw(d.ww, Uint8Array), 4, true), ms: new THREE.BufferAttribute(sp(d.s), 4, true), mb: new THREE.BufferAttribute(sp(d.b), 4, true) };
-    p.geo = d.i.map(s => { const g = new THREE.BufferGeometry(); for (const k in A) g.setAttribute(k, A[k]); g.setIndex(new THREE.BufferAttribute(raw(s, Uint16Array), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .8, 0), 1.7); return g; }); p.map = map; p.nor = nor; p.J = d.J; p.tip = d.tip; p.h = d.h; if (d.top) p.leg = hyp(...sub(d.J[I.shinL], d.J[I.thighL])) + hyp(...sub(d.J[I.footL], d.J[I.shinL])); p.d = 1;
+    p.geo = d.i.map(s => { const g = new THREE.BufferGeometry(); for (const k in A) g.setAttribute(k, A[k]); g.setIndex(new THREE.BufferAttribute(raw(s, Uint16Array), 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, .8, 0), 1.7); return g; }); p.map = map; p.nor = nor; p.J = d.J; p.k = d.k || 1; p.tip = d.tip; p.h = d.h; if (d.top) p.leg = hyp(...sub(d.J[I.shinL], d.J[I.thighL])) + hyp(...sub(d.J[I.footL], d.J[I.shinL])); p.d = 1;
   }
 }
-export { I, NB, PAR, qm, qc, qv, nl, ax, sub, add, dot, cr, nz, basis, skin, ID, VS, FS };
+export { dress, cast, I, NB, PAR, qm, qc, qv, nl, ax, sub, add, dot, cr, nz, basis, skin, ID, VS, FS };
 const SEGS = [[I.shinL, I.footL, .062, .05], [I.shinR, I.footR, .062, .05], [I.thighL, I.shinL, .095, .065], [I.thighR, I.shinR, .095, .065], [I.hips, I.uchest, .155, .16], [I.uarmL, I.uarmR, .075, .075], [I.uarmL, I.farmL, .06, .048], [I.uarmR, I.farmR, .06, .048], [I.farmL, I.fingAL, .046, .04], [I.farmR, I.fingAR, .046, .04], [I.neck, -1, .055, .10]];
 // the mesh with its material, and the shadow under it
 function dress(q) {
@@ -119,7 +119,7 @@ export class Person {
   dispose() { this.mesh?.material.dispose(); this.sh?.material.dispose(); this.g.removeFromParent(); }
 }
 /* ---- the dog on the lead ---- */
-const DP = [-1, 0, 1, 0, 3, 0, 5, 0, 7, 0, 9, 10, 0, 12, 13], DS = [[0, 1, .12, .11], [1, 2, .08, .07], [2, -1, .065, .04], [5, 6, .05, .035], [7, 8, .05, .035], [9, 10, .07, .045], [12, 13, .07, .045], [10, 11, .035, .025], [13, 14, .035, .025], [3, 4, .03, .025], [0, 3, .115, .09]];
+export const DP = [-1, 0, 1, 0, 3, 0, 5, 0, 7, 0, 9, 10, 0, 12, 13], DS = [[0, 1, .12, .11], [1, 2, .08, .07], [2, -1, .065, .04], [5, 6, .05, .035], [7, 8, .05, .035], [9, 10, .07, .045], [12, 13, .07, .045], [10, 11, .035, .025], [13, 14, .035, .025], [3, 4, .03, .025], [0, 3, .115, .09]];
 export class Dog {
   constructor(P) { this.P = P; this.who = P.get('hund'); this.g = new THREE.Group(); this.o = {}; this.t = Math.random() * 20; this.ph = 0; this.k = 0; this.hy = this.hp = 0; this.W = []; this.X = []; this.lod = -1; }
   tick(dt, o) {
