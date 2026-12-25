@@ -50,10 +50,10 @@ void main(){
   if(uReflOn>.5){vec2 q=gl_FragCoord.xy/uRes;q+=vec2(-n.x*viewMatrix[0][0]-n.z*viewMatrix[2][0],0.)*.10;q.y+=clamp((n.x*V.x+n.z*V.z),-.4,.5)*.16;q=clamp(q,.002,.998);vec4 rf=textureLod(tRefl,q,clamp(log2(1.+sg*30.),0.,4.));float k=rf.a*smoothstep(900.,200.,dist)*.92;sk=mix(sk,rf.rgb/max(rf.a,.02),k);}
   // light from inside the water
   vec3 E=uSH[0]*2.6+uSunCol*max(uSunDir.y,.05)*vis*.9;
-  vec3 deep=mix(vec3(.0040,.0190,.0215),vec3(.0055,.0170,.0205),uStorm);
+  vec3 deep=mix(vec3(.0040,.0190,.0215),vec3(.0055,.0170,.0205),uStorm);deep=mix(deep,vec3(.0075,.0095,.0062),uFV*.85);
   float crest=sat(((s0.z-.5)*2.4*2.*A+(s1.z-.5)*.5*2.*a1)*.55+.30+.42*max(sW.z,0.)+br.y*.9);
   float back=pow(sat(dot(-V,normalize(uSunDir*vec3(1,.4,1)))*.5+.5),3.);
-  vec3 teal=mix(vec3(.010,.105,.088),vec3(.008,.070,.072),uDet);
+  vec3 teal=mix(vec3(.010,.105,.088),vec3(.008,.070,.072),uDet);teal=mix(teal,vec3(.030,.052,.026),uFV*.8);
   vec3 body=deep*E*1.35+teal*(crest*crest*(.35+1.7*back)*(1.-nv*.5))*(uSunCol*.115*vis+uSH[0]*.30);
   // sea bed through clear shallow water
   float k=1.-exp(-depth*.05); vec3 tint=exp(-depth*(1.+.7/max(nv,.25))*mix(vec3(.42,.095,.13),vec3(.55,.17,.19),uDet));

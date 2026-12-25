@@ -34,7 +34,7 @@ void main(){
   if(vW.y<-1.6&&uUw.x<.5||vW.y<uClip||(uCut.z>0.&&vW.y>uCut.w&&distance(vW.xz,uCut.xy)<uCut.z))discard;
   vec2 cu=clamp(vW.xz,uMO.xy+3.,uMO.xy+WS-3.); vec2 fx=dFdx(vW.xz),fy=dFdy(vW.xz); float px=sqrt(max(dot(fx,fx),dot(fy,fy))); vec3 V=uCam-vW; float dist=length(V); V/=dist;
   vec3 nb=nTex(cu,px);
-  vec4 m=mTex(cu,px); vec3 L=lTex(cu,px).rgb; float ao=L.g; float urb=mix(L.b,smoothstep(.70,.86,m.b),uDet), lawn=uDet*smoothstep(.10,.34,m.b)*(1.-urb)*smoothstep(.75,1.25,vW.y); urb*=mix(1.,smoothstep(.45,.8,vW.y),uDet);
+  vec4 m=mTex(cu,px); vec3 L=lTex(cu,px).rgb; float ao=L.g; float urb=mix(L.b,smoothstep(.70,.86,m.b),uDet), lawn=uDet*smoothstep(.10,.34,m.b)*(1.-urb)*smoothstep(mix(.75,.10,uFV),mix(1.25,.45,uFV),vW.y); urb*=mix(1.,smoothstep(.45,.8,vW.y),uDet);
   vec3 g=normalize(cross(dFdx(vW),dFdy(vW))); if(g.y<0.)g=-g; vec3 nm=normalize(mix(nb,g,.35*smoothstep(160.,20.,dist)));
   vec3 w=pow(abs(nm),vec3(5.)); w/=w.x+w.y+w.z; w.y=min(w.y*1.2,1.);
   vec2 uy=vW.xz/26., ux=vec2(vW.z,-vW.y*1.25)/19.+.31, uz=vec2(vW.x,-vW.y*1.25)/19.+.67;
@@ -48,11 +48,11 @@ void main(){
   float big=texture(tRockN,vW.xz/173.).b, big2=texture(tRockN,vW.xz/83.+.4).b; float st=texture(tRockN,vec2((vW.x+vW.z)*.045,vW.y*.006)).b;
   a*=mix(vec3(1.),vec3(1.12,.93,.80),sat(big*2.4-.9)); a*=mix(1.,.60,smoothstep(.50,.63,texture(tRockN,vW.xz/47.+.13).b+(hh-.5)*.35)*smoothstep(3.,8.,vW.y)); a*=mix(vec3(1.),vec3(.58,.56,.55),smoothstep(.50,.66,st)*(1.-w.y)*.8);
   // the coast's own bands: black algae at the waterline, pale scoured rock above
-  float y=vW.y*(1.+.55*uDet)+((big2-.5)*1.3+(hh-.5)*.7)*(1.-.35*uDet); float alg=smoothstep(1.75,.65,y), weed=smoothstep(.35,-.05,y), pale=smoothstep(1.1,2.2,y)*smoothstep(5.6,2.6,y);
+  float y=vW.y*(1.+.55*uDet)+((big2-.5)*1.3+(hh-.5)*.7)*(1.-.35*uDet); float sv=1.-uFV,alg=mix(smoothstep(.30,-.05,y)*.7,smoothstep(1.75,.65,y),sv), weed=smoothstep(.35,-.05,y)*sv, pale=smoothstep(1.1,2.2,y)*smoothstep(5.6,2.6,y)*sv;
   a=mix(a,a*1.18+.018,pale*mix(.6,.35,uDet)); a=mix(a,vec3(.020,.020,.018)*(.6+hh),alg*.90); a=mix(a,vec3(.040,.038,.012),weed*.7);
   float rough=mix(.86,.34,max(alg*.8,uWet*.72)); a*=mix(1.,.56,uWet*(1.-alg));
   // heather and moss settle in the hollows
-  float hm=sat(m.g*mix(1.6,1.75,uDet)-.12+(.56-hh)*1.7+(big2-.5)*1.4+(.62-ao)*1.1)*smoothstep(mix(.72,.55,uDet),mix(.90,.80,uDet),nb.y)*step(mix(1.8,1.0,uDet),vW.y); hm=smoothstep(.32,.62,hm);
+  float hm=sat(m.g*mix(1.6,1.75,uDet)-.12+(.56-hh)*1.7+(big2-.5)*1.4+(.62-ao)*1.1)*smoothstep(mix(.72,.55,uDet),mix(.90,.80,uDet),nb.y)*step(mix(mix(1.8,1.0,uDet),.10,uFV),vW.y); hm=smoothstep(.32,.62,hm);
   if(hm>.01){vec3 h=pow(texture(tHeath,vW.xz/11.).rgb,vec3(2.2))*(.7+.75*texture(tHeath,vW.xz/2.9).g*1.8);if(uDet>.5){float gg=texture(tHeath,vW.zx/5.3).g;vec3 gr=mix(vec3(.050,.062,.019),vec3(.158,.150,.056),sat(gg*1.7-.1+(big-.5)))*(.6+.9*texture(tHeath,vW.xz/1.7).g)*(.52+1.45*texture(tHeath,vW.zx/.71).g);h=mix(h*1.12,gr,smoothstep(.30,.62,big2+(gg-.35)*.5+.12));}h*=mix(1.,.66,uWet);a=mix(a,h,hm);rough=mix(rough,.94,hm);n=normalize(mix(n,nb+vec3(texture(tHeath,vW.xz/2.3).g-.3,0.,texture(tHeath,vW.zx/2.3).g-.3)*.8,hm));}
   float inland=smoothstep(.72,.95,m.b)*(1.-uDet); float fo=smoothstep(.12,.6,m.r+(texture(tHeath,vW.xz/29.).g-.35)*.9);
   if(fo>.01){float t1=texture(tRockN,vW.xz/19.).b,t2=texture(tHeath,vW.xz/7.).g;vec3 h=mix(vec3(.020,.031,.012),vec3(.052,.066,.020),t2*1.6)*(.45+t1*1.15);a=mix(a,h,fo);rough=mix(rough,.95,fo);n=normalize(mix(n,normalize(nb+vec3(t1-.5,0.,t2-.35)*2.6*inland),fo));ao*=mix(1.,.55+.7*t1,fo);}
@@ -73,8 +73,8 @@ void main(){
   float sea=0.; if(uUw.x>.5&&vW.y<.6){ // the sea bed: sand where it lies flat, elsewhere rock with a skin of weed and pink crust
     float D=-vW.y,s1=texture(tRock,vW.xz*.9).g,s2=texture(tRock,vW.xz*.21+.3).g,s3=texture(tRockN,vW.xz/5.3).b,al=texture(tHeath,vW.xz/2.7).g,co=texture(tRockN,vW.xz/3.1+.4).b; sea=smoothstep(.6,-.2,vW.y);
     float fl=smoothstep(.88,.955,nb.y+(big2-.5)*.10+(s3-.5)*.10)*smoothstep(-.4,.9,D),rip=sin(dot(vW.xz,vec2(.82,.57))*9.+2.4*sin(vW.x*.33+vW.z*.19)+1.9*sin(vW.z*.47-vW.x*.23)+.8*sin(vW.x*1.7+1.3*sin(vW.z*1.1))+s2*1.5)*.5+.5; rip=mix(.5,rip,smoothstep(.30,.07,px));
-    vec3 sa=mix(vec3(.40,.375,.31),vec3(.27,.26,.215),sat(D/16.))*(.55+.62*s1)*(.78+.32*rip)*(.75+.5*s2); sa=mix(sa,vec3(.50,.47,.40),smoothstep(.74,.80,texture(tRock,vW.xz*2.3).g)*.5);
-    vec3 ro=mix(vec3(.062,.060,.038),vec3(.150,.132,.098),sat(hh*1.5-.2))*(.55+.95*s1); ro=mix(ro,vec3(.230,.090,.100)*(.5+s1),smoothstep(.53,.66,co)*smoothstep(1.5,6.,D)*.85); ro=mix(ro,vec3(.050,.064,.018)*(.5+1.4*al),smoothstep(.32,.6,al)*smoothstep(11.,3.,D));
+    vec3 sa=mix(vec3(.40,.375,.31),vec3(.27,.26,.215),sat(D/16.))*(.55+.62*s1)*(.78+.32*rip)*(.75+.5*s2); sa=mix(sa,vec3(.50,.47,.40),smoothstep(.74,.80,texture(tRock,vW.xz*2.3).g)*.5*sv); sa*=mix(vec3(1.),vec3(.78,.73,.64),uFV);
+    vec3 ro=mix(vec3(.062,.060,.038),vec3(.150,.132,.098),sat(hh*1.5-.2))*(.55+.95*s1); ro=mix(ro,vec3(.230,.090,.100)*(.5+s1),smoothstep(.53,.66,co)*smoothstep(1.5,6.,D)*.85*sv); ro=mix(ro,vec3(.050,.064,.018)*(.5+1.4*al),smoothstep(.32,.6,al)*smoothstep(11.,3.,D));
     a=mix(a,mix(ro,sa,fl),sea); rough=mix(rough,.92,sea); n=normalize(mix(n,normalize(nm+(n-nm)*mix(.6,.10,fl)+vec3(rip-.5,0.,(rip-.5)*.65)*.22*fl),sea)); hh=mix(hh,.58,sea*fl); }
   // the last of each wave runs up the rock, turns and drains off, with a rim of foam
   float wsh=0.; if(uDet>.5&&uUw.x<.5&&vW.y<1.5&&vW.y>-.9&&dist<240.){float A=swA(vW.xz),q=fract(brp(vW.xz,0.)),k=.45+.55*hash(vec2(floor(brp(vW.xz,0.)),floor(shz(vW.xz*.6)*2.)+3.)),up=smoothstep(.16,.40,q)*(1.-smoothstep(.40,1.,q)),L=.05+min(A*1.25,1.1)*k*.80*up+(hh-.5)*.22,e=L-vW.y,in1=smoothstep(-.02,.05,e)*smoothstep(240.,150.,dist);

@@ -92,6 +92,31 @@ export const FLEKK = [
   { n: 'Byfjorden', s: 'Innseilinga til Kristiansand', x: 900, z: -3600, r: 900 },
   { n: 'Fugleskjærane', s: 'Nordvest for Oksøy', x: 1650, z: 1165, r: 170 },
 ];
+// Vennesla, a map of its own
+export const VENN = [
+  { n: 'Vennesla kirke', s: 'Hvit langkirke med rødt tegltak', x: -2314, z: -20696, r: 55 },
+  { n: 'Vennesla kulturhus', s: 'Bibliotek, kafé og scene under trespanter', x: -2232, z: -20045, r: 48 },
+  { n: 'Vennesla stasjon', s: 'På Sørlandsbanen', x: -1935, z: -19672, r: 75 },
+  { n: 'Venneslabrua', s: 'Bruvegen over Otra', x: -2320, z: -19822, r: 85 },
+  { n: 'Kaninøya', s: 'Holmen midt i elva', x: -2290, z: -19790, r: 40 },
+  { n: 'Hunsfoss fabrikker', s: 'Papirfabrikken ved fossen', x: -2426, z: -19343, r: 190 },
+  { n: 'Hunsøya', s: 'Mellom fossen og fabrikken', x: -2098, z: -19118, r: 190 },
+  { n: 'Vennesla sentrum', s: 'Venneslamoen', x: -2160, z: -19940, r: 230 },
+  { n: 'Graslia', s: 'Øst for jernbanen', x: -1790, z: -19460, r: 200 },
+  { n: 'Holte', s: 'Boligfeltet nord for kirka', x: -2080, z: -21091, r: 190 },
+  { n: 'Brandehei', s: 'Mellom sentrum og jernbanen', x: -1906, z: -20806, r: 190 },
+  { n: 'Vardehei', s: 'Ovenfor elva', x: -2290, z: -20414, r: 180 },
+  { n: 'Moseidmoen', s: 'Rutenettet vest for Otra', x: -2850, z: -19560, r: 330 },
+  { n: 'Moseid', s: 'Der veien svinger opp i heia', x: -3139, z: -19873, r: 190 },
+  { n: 'Drivenes', s: 'Gardene på vestsida', x: -2803, z: -21458, r: 240 },
+  { n: 'Ludeflaten', s: 'Langs fjorden i nord', x: -1841, z: -21626, r: 230 },
+  { n: 'Eikelandså', s: 'Dalen inn mot øst', x: -1748, z: -22096, r: 260 },
+  { n: 'Likholmen', s: 'Holme i fjorden', x: -2485, z: -21907, r: 90 },
+  { n: 'Kilen', s: 'Vika i nordvest', x: -2668, z: -22020, r: 120 },
+  { n: 'Venneslafjorden', s: 'Der Otra vider seg ut', x: -2860, z: -21010, r: 620 },
+  { n: 'Venneslaåsen', s: 'Åsen øst for bygda', x: -1469, z: -20827, r: 300 },
+  { n: 'Otra', s: 'Fra Setesdal til Kristiansand', x: -2150, z: -19610, r: 170 },
+];
 export const PORTAL = { x: 3985, z: 2190 }; // where the big chart opens into the detailed one
 export const PORTALS = [{ ...PORTAL, n: 'Paulen', to: [905, 330, 248] }, { x: 4600, z: 2480, n: 'Oksøy', to: [2790, 1560, 232] }];
 export const PROUTES = [
@@ -126,6 +151,8 @@ export const STARTS = {
   oksoy: { n: 'Oksøy', x: 2112, z: 1896, yaw: 128, w: 'paulen', mx: 4690, mz: 2560, fly: [2000, 1700, 135, 75], mc: [2262, 2003.5, 200] },
   movik: { n: 'Kanonen på Møvik', x: -2722, z: -95, yaw: 140, w: 'paulen', only: 'land', car: [-2716, -84, 140] },
   gron: { n: 'Grønningen', x: 4470, z: 1000, yaw: 236, w: 'paulen', mx: 5085, mz: 2300, fly: [4600, 800, 215, 70], mc: [4376, 1072, 202] },
+  venn: { n: 'Vennesla', x: -2700, z: -20160, yaw: 118, w: 'paulen', v: 1, car: [-2164, -20103, 157], mc: [-2164, -20103, 157], gaa: [-2183, -20057, 240], fly: [-2900, -20750, 140, 170] },
+  hunsf: { n: 'Hunsfoss', x: -2520, z: -18960, yaw: 5, w: 'paulen', v: 1, car: [-2380, -19150, 330], mc: [-2380, -19150, 330], gaa: [-2440, -19215, 330], fly: [-2640, -18640, 14, 140] },
   nyhellesund: { n: 'Ny-Hellesund', x: 1330, z: 3290, yaw: 283 },
 };
 export const RACES = [

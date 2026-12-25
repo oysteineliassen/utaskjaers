@@ -8,6 +8,7 @@ export class RoadMap {
   open() { if (this.tex) return; const g = this.r.getContext(), N = this.n * T; this.tex = blank(this.r, N, N, g.RGBA8, 1, 1); U.tRoad.value = this.tex; U.uRO.value.set(this.D.ox, this.D.oz, 1 / (this.n * S), 1); this.slot.fill(null); this.b = null; }
   close() { if (!this.tex) return; this.tex.free(); this.tex = null; U.tRoad.value = null; U.uRO.value.w = 0; this.cpu.clear(); this.jobs.length = 0; this.busy.clear(); this.files.clear(); this.slot.fill(null); this.b = null; U.uRW.value.set(0, 0, -1, -1); }
   again() { if (this.tex) { this.close(); this.open(); } }
+  bytt(base, D) { this.close(); this.base = base; this.D = D; this.all = new Set(D.r); this.p = this.q = null; }
   key(i, j) { return i * 1024 + j; }
   file(n) { let f = this.files.get(n); if (!f) { this.files.set(n, f = pic(this.base + 'r' + n + '.webp')); f.catch(() => this.files.delete(n)); if (this.files.size > 5) this.files.delete(this.files.keys().next().value); } return f; }
   want(i, j) { const b = this.b; return !!b && i >= b[0] && j >= b[1] && i < b[0] + this.n && j < b[1] + this.n; }
