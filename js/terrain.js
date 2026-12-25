@@ -66,7 +66,7 @@ void main(){
     float gv=smoothstep(.25,.75,rd.z); vec3 as=mix(vec3(.052,.053,.056),vec3(.098,.097,.094),sat(g3*1.7-.35))*(.74+.46*g1)*mix(1.,.62+.76*g5,fine*.8);
     as*=1.-.16*smoothstep(.55,.15,abs(rd.x-.95)); as*=mix(1.,.72,smoothstep(.605,.625,texture(tRockN,vW.xz/71.+.3).b)); float ck=smoothstep(.030,.0,abs(g4-.52))*smoothstep(.52,.70,g3)*fine; as*=1.-.55*ck; as=mix(as,vec3(.150,.138,.115)*(.6+.8*g1),smoothstep(.55,.0,rd.x+(g2-.5)*.5)*.55);
     vec3 dirt=mix(grv*.92,vec3(.055,.075,.022)*(.5+g1),smoothstep(.95,1.3,rd.x+(g2-.5)*.5)*.75); as=mix(as,dirt,gv);
-    vec3 side=vec3(.112,.110,.107)*(.72+.52*g1)*mix(1.,.65+.7*g5,fine*.7); float kb=smoothstep(.065+e*.6,.065-e*.6,abs(rd.x+.05))*smoothstep(-.55,-.25,rd.y)*(1.-gv);
+    vec3 side=vec3(.112,.110,.107)*(.72+.52*g1)*mix(1.,.65+.7*g5,fine*.7);float cty=uDet*smoothstep(.80,.85,m.b)*smoothstep(.97,.94,m.b);if(cty>.01){vec2 sq=vec2(vW.x+vW.z,vW.x-vW.z)*.7071/vec2(.60,.40);sq.x+=.5*mod(floor(sq.y),2.);vec2 se=(.5-abs(fract(sq)-.5))*vec2(.60,.40);float sj=smoothstep(.010+px*.6,.002,min(se.x,se.y))*smoothstep(.10,.02,px);side=mix(side,vec3(.205,.200,.190)*(.66+.42*g1)*mix(1.,.86+.26*hash(floor(sq)),smoothstep(.25,.06,px))*(.86+.24*g3)*(1.-.45*sj),cty);} float kb=smoothstep(.065+e*.6,.065-e*.6,abs(rd.x+.05))*smoothstep(-.55,-.25,rd.y)*(1.-gv);
     float C=max(R,K); a=mix(a,as,R); a=mix(a,side,K); a=mix(a,vec3(.225,.22,.212)*(.65+.6*g1),kb*smoothstep(.35,.05,px)); C=max(C,kb);
     float pud=smoothstep(.60,.72,1.-g3+(g2-.5)*.25)*smoothstep(.35,.9,uWet)*R; a=mix(a,a*mix(1.,.50,uWet),C); rough=mix(rough,mix(mix(.90,.96,gv),.30-.24*pud,uWet*(1.-gv*.6)),C); vec3 bn=nb+vec3(g1-.42,0.,g2-.42)*.10*(1.-pud)*(1.+gv*2.); n=normalize(mix(n,bn,C)); hh=mix(hh,.52,C);
   }
