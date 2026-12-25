@@ -30,7 +30,7 @@ export class Car {
   // from here on the car is a loose body until it stands on its wheels again
   launch(vy = this.vy) { if (this.body) return; const b = this.body = new Body(CARB).place(this.x, this.y, this.z, this.yaw, this.pitch, this.roll), [nx, nz] = this.dir(); b.v.set(this.vx, vy, this.vz); b.w.set(-nz * this.wp - nx * -this.wr, -this.wy, nx * this.wp - nz * -this.wr); this.bt = 0; this.ok = 0; this.lie = 0; this.env = { h: (x, z, y) => this.e.gS(x, z, y), awake: true }; }
   tumble(dt) {
-    const b = this.body, e = this.e, E = this.env, wet = U.uWet.value; this.slam = 0; this.hit = 0; this.bt += dt; E.ext = this.extra; E.boxes = this.boxes; E.mu = .82 - .2 * wet; E.gr = this.off > .5 ? .62 : .46;
+    const b = this.body, e = this.e, E = this.env, wet = U.uWet.value; this.slam = 0; this.hit = 0; this.bt += dt; E.ext = this.extra; E.boxes = this.boxes; E.mu = U.uSnow.value > .5 ? .42 : .82 - .2 * wet; E.gr = this.off > .5 ? .62 : .46;
     for (const o of this.extra) if (o.kick && !o.gone) { const dx = b.p.x - o.x, dz = b.p.z - o.z; if (dx * dx + dz * dz < 20) o.kick(); } E.bodies = e.roads.wrecks.map(w => w.b);
     b.step(dt, E); const O = b.origin(new THREE.Vector3()); this.x = O.x; this.y = O.y; this.z = O.z; [this.yaw, this.pitch, this.roll] = b.angles(); this.vx = b.v.x; this.vy = b.v.y; this.vz = b.v.z; const [nx, nz] = this.dir(); this.vf = this.vx * nx + this.vz * nz; this.vl = 0; this.speed = b.v.length(); if (b.wheels) this.spin += this.vf * dt / .32; this.thr *= Math.exp(-dt * 5); this.br = 0; this.steer *= Math.exp(-dt * 2); this.del = this.steer * .3; this.ax *= Math.exp(-dt * 6); this.skid = b.scrape > 2 || Math.abs(b.w.y) > 1 && b.wheels ? .8 : 0; this.wh = null; this.rpm *= Math.exp(-dt * 2); this.air = 0;
     for (const h of b.hits) { this.hit = Math.max(this.hit, clamp(h.v / 14, 0, 1)); if (this.hits.length < 12) this.hits.push(h); } b.hits.length = 0;
@@ -43,7 +43,7 @@ export class Car {
   home(keep) { const r = this.e.roads.nearest(this.x, this.z, this.yaw, 3); this.reset(r[0], r[1], r[2], keep); }
   step(dt, inp) {
     if (this.body) return this.tumble(dt); const e = this.e, [fx, fz] = this.dir(), rx = -fz, rz = fx, wet = U.uWet.value; this.slam = 0; this.hit = 0; this.daze = Math.max(0, this.daze - dt);
-    let vf = this.vx * fx + this.vz * fz, vl = this.vx * rx + this.vz * rz; const sp = Math.abs(vf), s = e.roads.at(this.x, this.z), hard = Math.max(s[0], s[1]) > -.3, mu = (hard ? 1 - .22 * wet : .55 - .1 * wet) * (this.p.gr || 1); this.off += ((hard ? 0 : 1) - this.off) * (1 - Math.exp(-dt * 8));
+    let vf = this.vx * fx + this.vz * fz, vl = this.vx * rx + this.vz * rz; const sp = Math.abs(vf), s = e.roads.at(this.x, this.z), hard = Math.max(s[0], s[1]) > -.3, mu = (e.glatt ? hard ? .46 : .36 : hard ? 1 - .22 * wet : .55 - .1 * wet) * (this.p.gr || 1); this.off += ((hard ? 0 : 1) - this.off) * (1 - Math.exp(-dt * 8));
     // steering lock shrinks with speed, so that full key steering is a firm bend and not a spin
     this.steer += (inp.steer - this.steer) * (1 - Math.exp(-dt * (Math.abs(inp.steer) < Math.abs(this.steer) ? 7 : 3.6))); const lock = Math.min(LOCK, Math.atan(8.4 * WB / Math.max(1, vf * vf))); this.del = this.steer * lock;
     const go = Math.max(0, inp.gas), st = Math.max(0, -inp.gas); let a = 0, brk = 0;

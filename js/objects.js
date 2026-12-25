@@ -52,6 +52,7 @@ void main(){
   else if(id==31){vec2 e=abs(fract(u/.15)-.5);float k=smoothstep(.468,.485,max(e.x,e.y))*smoothstep(.05,.01,px);a*=1.-.30*k;r=mix(.16,.7,k);}
   if(ind){if(id==6)em=uRoom>.5?a*1.7*uIx:a*(.45+2.6*uLamp);o=vec4(min(indoor(a,vW,n,V,r)+em,60.),1.);return;}
   a*=mix(1.,.72,uWet*step(float(id),2.5));if(id!=3)r=mix(r,min(r,.42),uWet*.7);
+ if(uSnow>.01&&id!=14&&id!=33){vec3 N=normalize(vN);if(!gl_FrontFacing)N=-N;float s=sno(vW,N)*smoothstep(.2,.7,vW.y);if(s>.01){a=mix(a,snc(vW.xz),s);r=mix(r,.75,s);met*=1.-s;em*=1.-s;n=normalize(mix(n,N,s*.8));}}
  // weather-worn foot of anything that stands in the sea
  float ft=vW.y+(dirt-.5)*.5*uDet; a=mix(a,vec3(.03,.034,.02),smoothstep(mix(.5,.72,uDet),mix(0.,.18,uDet),ft)*mix(.8,.92,uDet)*step(float(id),7.5));
  ao*=.62+.38*sat(n.y*.5+.65); float vis=sunVis(vW.xz+n.xz*1.2*uDet,max(vW.y-hTex(vW.xz),0.)*mix(1.6,1.,uDet)); vis*=shm(vW,normalize(vN)*(gl_FrontFacing?1.:sign(dot(vN,V))));
@@ -167,13 +168,13 @@ export function trees(data, tC, tN, a2c, lim, o = {}) {
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, 0, 0, .5, 0, 0, .5, 1, 0, -.5, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('iP', new THREE.InstancedBufferAttribute(P, 4)); g.setAttribute('iK', new THREE.InstancedBufferAttribute(K, 1)); g.instanceCount = n; if (o.mat) { const m = new THREE.Mesh(g, o.mat); m.renderOrder = 4; m.userData.n = n; return m; }
   const u = { ...U, tC: { value: tC }, tN: { value: tN }, uFar: { value: lim }, uClip: { value: -99 } };
   const m = new THREE.Mesh(g, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, alphaToCoverage: a2c, uniforms: u, vertexShader: VPRE + /* glsl */`
-in vec3 position; in vec4 iP; in float iK; uniform float uFar; out vec3 vW,vR,vF; out vec2 vU; out float vS;
-void main(){vec3 d=iP.xyz-uCam;float L=length(d.xz);vec3 f=vec3(-d.x,0.,-d.z)/max(L,.01),r=vec3(f.z,0.,-f.x);float h=hash(iP.xz);float fl=h>.5?1.:-1.;if(iK>2.5&&iK<3.5)fl=dot(r,vec3(.8,0,-.6))>0.?1.:-1.;
+in vec3 position; in vec4 iP; in float iK; uniform float uFar; out vec3 vW,vR,vF; out vec2 vU; out float vS; flat out float vL;
+void main(){vL=step(4.5,iK)*step(iK,6.5);vec3 d=iP.xyz-uCam;float L=length(d.xz);vec3 f=vec3(-d.x,0.,-d.z)/max(L,.01),r=vec3(f.z,0.,-f.x);float h=hash(iP.xz);float fl=h>.5?1.:-1.;if(iK>2.5&&iK<3.5)fl=dot(r,vec3(.8,0,-.6))>0.?1.:-1.;
  float s=iP.w*step(L,uFar);float el=atan(max(uCam.y-iP.y-iP.w*.5,0.)/max(L,1.))*.8;vec3 up=vec3(0,1,0)*cos(el)-f*sin(el);vec3 p=iP.xyz-vec3(0.,.06*iP.w,0.)+r*position.x*s+up*position.y*s;float sw=sin(uTime*1.7+h*20.+iP.x*.05)*.5+sin(uTime*3.1+h*9.)*.3;p+=r*sw*.022*s*position.y*position.y*(.35+uAmp*.7);p.y-=L*L*3.2e-7;
  vW=p;vR=r*fl;vF=f;vS=h;vec2 c=vec2(position.x*fl+.5,position.y);vU=(vec2(mod(iK,4.),1.-floor(iK/4.+.01))+clamp(c,.004,.996))/vec2(4.,2.);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`, fragmentShader: COMMON + /* glsl */`
-in vec3 vW,vR,vF; in vec2 vU; in float vS; out vec4 o; uniform sampler2D tC,tN; uniform float uClip;
-void main(){vec4 t=texture(tN,vU);float lod=log2(max(length(fwidth(vU*vec2(2048.,1024.))),1.));float a=t.g*(1.+lod*.28);${a2c ? 'a=(a-.42)/max(fwidth(a),.001)+.5;if(a<.02)discard;' : 'if(a<.42||vW.y<uClip)discard;'}
- vec3 V=uCam-vW;float dist=length(V);V/=dist;vec3 k=pow(texture(tC,vU,-.4).rgb,vec3(2.2))*(.44+.30*vS)*mix(1.,1.65,uDet);vec2 q=t.rb*2.-1.;vec3 n=normalize(vR*q.x+vec3(0,1,0)*(q.y+.12)+vF*sqrt(max(.05,1.-dot(q,q))));
+in vec3 vW,vR,vF; in vec2 vU; in float vS; flat in float vL; out vec4 o; uniform sampler2D tC,tN; uniform float uClip;
+void main(){vec4 t=texture(tN,vU);float lod=log2(max(length(fwidth(vU*vec2(2048.,1024.))),1.));float a=t.g*(1.+lod*.28)*(1.-uSnow*vL*.20);${a2c ? 'a=(a-.42)/max(fwidth(a),.001)+.5;if(a<.02)discard;' : 'if(a<.42||vW.y<uClip)discard;'}
+ vec3 V=uCam-vW;float dist=length(V);V/=dist;vec3 k=pow(texture(tC,vU,-.4).rgb,vec3(2.2))*(.44+.30*vS)*mix(1.,1.65,uDet);vec2 q=t.rb*2.-1.;if(uSnow>.01){float up=smoothstep(.12,.80,q.y+(t.g-.6)*.5+.10*sin(vU.x*310.)*sin(vU.y*270.));k=mix(k,snc(vW.xz)*mix(.62,.95,up),uSnow*mix(up*.78,.72,vL));}vec3 n=normalize(vR*q.x+vec3(0,1,0)*(q.y+.12)+vF*sqrt(max(.05,1.-dot(q,q))));
  float vis=mix(sunVis(vW.xz,3.5),.25+.75*sunVis(vW.xz+uSunDir.xz*2.,3.2),uDet)*mix(1.,shs(vW+uLit*3.5,vec3(0.)),.72);float nl=dot(n,uLit);vec3 c=k*.3183*(irr(n)*1.05+uSunCol*vis*(max(nl*.75+.25,0.)));c+=k*.3183*beam(vW,normalize(-vF+n*.4));c+=k*uSunCol*vis*.16*pow(max(dot(-V,uSunDir),0.),3.)*vec3(1.1,1.2,.5);c*=mix(1.,.72,uWet);o=vec4(haze(c,-V,dist),${a2c ? 'clamp(a,0.,1.)' : '1.'});}` }));
   m.frustumCulled = false; m.renderOrder = 4; m.userData.n = n; return m;
 }

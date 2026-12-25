@@ -27,11 +27,11 @@ export class Rain {
     const g = new THREE.InstancedBufferGeometry(), R = new Float32Array(n * 3).map(() => Math.random()); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, 0, 1, 0, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('iR', new THREE.InstancedBufferAttribute(R, 3)); g.instanceCount = n;
     this.uni = { uOff: { value: new THREE.Vector3() }, uVel: { value: new THREE.Vector3() }, uRain: { value: 0 } };
     this.mesh = new THREE.Mesh(g, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, ...BL, uniforms: { ...U, ...this.uni }, vertexShader: VPRE + /* glsl */`
-in vec3 position,iR; uniform vec3 uOff,uVel; out float vA,vX; const vec3 B=vec3(18.,11.,18.);
-void main(){vec3 p=mod(iR*B+uOff,B)-B*.5;vec3 e=uVel*.030;vec3 q=p+e*(position.y-.5);vec3 s=normalize(cross(e,p)+1e-5);float d=length(p);q+=s*position.x*(.0030+d*.0007);vA=smoothstep(.7,2.,d)*smoothstep(9.,5.,d);vX=position.x;gl_Position=projectionMatrix*mat4(mat3(viewMatrix))*vec4(q,1.);}`, fragmentShader: COMMON + `in float vA,vX;out vec4 o;uniform float uRain;void main(){float a=vA*(1.-vX*vX)*.30*uRain;o=vec4(uSH[0]*.62*a,a*.6);}` }));
+in vec3 position,iR; uniform vec3 uOff,uVel; out float vA,vX,vY; 
+void main(){vec3 B=uSnow>.5?vec3(9.,5.5,9.):vec3(18.,11.,18.);vec3 p=mod(iR*B+uOff,B)-B*.5;vec3 e=uVel*.030;vec3 q=p+e*(position.y-.5);vec3 s=normalize(cross(e,p)+1e-5);float d=length(p);if(uSnow>.5){vec3 f=normalize(p),r=normalize(cross(f,vec3(.02,1.,.01))),u=cross(r,f);float z=.006+.007*iR.x+d*.0022;q=p+vec3(sin(uTime*1.3+iR.y*40.),0.,cos(uTime*1.1+iR.x*40.))*.10+r*position.x*z+u*(position.y*2.-1.)*z+e*.35*(position.y-.5);}else q+=s*position.x*(.0030+d*.0007);vY=position.y*2.-1.;vA=smoothstep(.7,2.,d)*(uSnow>.5?smoothstep(5.6,3.6,d):smoothstep(9.,5.,d));vX=position.x;gl_Position=projectionMatrix*mat4(mat3(viewMatrix))*vec4(q,1.);}`, fragmentShader: COMMON + `in float vA,vX,vY;out vec4 o;uniform float uRain;void main(){if(uSnow>.5){float s=vA*smoothstep(1.,.25,length(vec2(vX,vY)))*min(uRain*1.6,1.)*.85;o=vec4((uSH[0]*.95+uSunCol*.04)*s,s*.9);return;}float a=vA*(1.-vX*vX)*.30*uRain;o=vec4(uSH[0]*.62*a,a*.6);}` }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 31;
   }
-  update(dt, vel, amt) { const v = this.uni.uVel.value.set(3.6 - vel.x, -9.5 - vel.y * .5, -2.6 - vel.z), o = this.uni.uOff.value; o.addScaledVector(v, dt); o.x %= 18; o.y %= 11; o.z %= 18; this.uni.uRain.value = amt; this.mesh.visible = amt > .02; }
+  update(dt, vel, amt) { const w = U.uSnow.value > .5, v = this.uni.uVel.value.set((w ? 1.5 : 3.6) - vel.x, (w ? -1.35 : -9.5) - vel.y * (w ? 1 : .5), (w ? -1.1 : -2.6) - vel.z), o = this.uni.uOff.value; o.addScaledVector(v, dt); o.x %= 18; o.y %= 11; o.z %= 18; this.uni.uRain.value = amt; this.mesh.visible = amt > .02; }
 }
 export class Trail {
   constructor(r) {

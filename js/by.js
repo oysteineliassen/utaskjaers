@@ -55,6 +55,7 @@ void main(){ if(uHus.z*uHus.z+uHus.w*uHus.w>.5&&dot(vW.xz-uHus.xy,uHus.zw)<0.&&d
     else{float g1=texture(tRock,vW.xz*.11+sd).g,g2=texture(tFoam,vW.xz*.045+sd*.1).b;a*=(.70+.35*g1+.30*g2);float px2=length(fwidth(vW.xz));float k=abs(fract(dot(vW.xz,vec2(.7071))/1.02)-.5);a*=1.-.16*smoothstep(.47,.495,k)*smoothstep(.12,.03,px2);r=mix(.9,.35,uWet*.8);}
   }
   a*=mix(1.,.74,uWet); r=mix(r,min(r,.42),uWet*.6); ao*=.62+.38*sat(n.y*.5+.65); float vis=sunVis(vW.xz+n.xz*1.6,max(vW.y-hTex(vW.xz),0.))*shs(vW,vN);
+  if(uSnow>.01){vec3 N=normalize(vN);float s=sno(vW,N);a=mix(a,snc(vW.xz),s);r=mix(r,.75,s);em*=1.-s;n=normalize(mix(n,N,s*.8));}
   vec3 c=shade(a,n,V,r,0.,ao,vis)+em+a*.3183*beam(vW,n); o=vec4(min(haze(c,-V,dist),60.),1.);
 }`;
 // what the shops sell, in plain words: one row each

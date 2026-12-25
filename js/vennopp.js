@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Geo } from './objects.js';
 import { text } from './landmarks.js';
 import { SKOG, HOPP } from './skogen.js';
+import { UTFOR } from './ski.js';
 import { PIPE } from './pipe.js';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, hyp = Math.hypot, D = Math.PI / 180, no = v => v.toFixed(1).replace('.', ',');
 const dec = s => { const v = s.split(' ').map(Number), o = []; let a = 0, b = 0, c = 0; for (let i = 0; i < v.length; i += 3) o.push([(a += v[i]) / 10, (b += v[i + 1]) / 10, (c += v[i + 2]) / 10]); return o; };
@@ -52,6 +53,7 @@ export const VENN = [
   { id: 'lokf', n: 'Lokfører', k: 'Tog', d: 'Kjør toget ned dalen til Kristiansand og stopp så nær merket som du kan.', unit: 1, begge: 1,
     start(m) { m.d = null; }, tick(m) { const c = this.G.craft(), e = this.G.e(), b = e.bane, t = c.tog, f = t?.ri?.k === 'forer'; if (!b) return; if (!f) { const p = b.c0; m.st = 0; this.goal = e.kart === 'venn' ? { t: 'Kjør toget fra Vennesla stasjon', p: [p[0], p[1] + 3.4, p[2]], sub: 'Vent på perrongen hvis det er ute' } : { t: 'Kjør toget fra Kristiansand', p: [p[0], p[1] + 3.4, p[2]], sub: 'Hent det tilbake til Vennesla først' }; return; }
       if (e.kart === 'venn') { m.st = 1; this.goal = { t: 'Kjør mot Kristiansand', p: null, sub: Math.round(Math.abs(t.v) * 3.6) + ' km/t' }; return; } if (!m.st) { this.goal = { t: 'Kjør til Vennesla og snu', p: null }; return; } const d = Math.abs(t.s - t.halt); this.goal = { t: 'Stopp ved merket', p: null, sub: `${Math.round(d)} m igjen`, hot: d < 60 }; if (d < 40) m.nar = 1; if (m.nar && Math.abs(t.v) < .05 && d < 40) { m.d = d; this.done(d < 1 ? 'Rett på merket!' : `Stoppet ${no(d)} m fra merket.`, d < 1.5 ? 400 : d < 5 ? 150 : 0, 'Presist stopp'); } } },
+  UTFOR,
 ];
 /* ---- what stands there the whole time ---- */
 export class Venn {

@@ -60,7 +60,7 @@ void main(){
   if(urb>.02){float c=texture(tRock,vW.xz/7.).g;vec3 u=mix(vec3(.105,.103,.10),vec3(.30,.285,.255),uDet*smoothstep(.985,.93,m.b))*(.6+.8*c)*mix(1.,.72+.56*texture(tRock,vW.xz/1.3).g,uDet);a=mix(a,u,urb);rough=mix(rough,mix(.9,.3,uWet),urb);n=normalize(mix(n,nb,sat(urb*1.4)));}
   float snd=uFV*smoothstep(.51,.55,m.b)*smoothstep(.66,.62,m.b)*smoothstep(2.6,1.9,vW.y); if(snd>.01){float s1=texture(tRock,vW.xz*.9).g,s2=texture(tRock,vW.xz*4.1).g; vec3 sc=vec3(.40,.335,.235)*(.62+.45*s1)*mix(1.,.72+.55*s2,smoothstep(.05,.01,px)); sc*=mix(.52,1.,smoothstep(.02,.34,vW.y)); a=mix(a,sc,snd); rough=mix(rough,.93,snd); n=normalize(mix(n,nb+vec3(s2-.4,0.,s1-.4)*.12,snd)); hh=mix(hh,.55,snd);}
   float far=(1.-roadW(cu))*lTex(cu,px).a; if(far>.01){a=mix(a,vec3(.062,.062,.063)*(.7+.6*texture(tRock,vW.xz/9.).g),far);rough=mix(rough,.92,far);}
-  vec3 rd=roadT(cu,px); if(rd.x>-1.6||rd.y>-.6){
+  float rk=0.,wt2=0.; vec3 rd=roadT(cu,px); if(rd.x>-1.6||rd.y>-.6){
     float e=max(px*.75,.018),g1=texture(tRock,vW.xz*1.7).g,g2=texture(tRock,vW.xz*.31+.2).g,g3=texture(tRockN,vW.xz/37.).b,g4=texture(tRockN,vW.xz/9.7+.4).b,fine=smoothstep(26.,5.,dist),g5=texture(tRock,vW.xz*6.3).g;
     float R=smoothstep(-e,e,rd.x+(g2-.5)*.16),K=smoothstep(-e,e,rd.y+(g2-.5)*.06)*(1.-R),v=smoothstep(-1.25,-.1,rd.x+(g2-.5)*1.1)*(1.-R)*(1.-K);
     vec3 grv=vec3(.205,.190,.165)*(.45+1.0*g1)*mix(1.,.6+.8*g5,fine); float jo=uFV*smoothstep(.25,.75,rd.z)*smoothstep(.30,.62,m.r); grv*=1.+.38*uFV*smoothstep(.25,.75,rd.z); grv=mix(grv,mix(vec3(.098,.060,.036),vec3(.165,.112,.070),sat(g2*1.6-.25))*(.45+1.1*g1)*mix(1.,.55+.9*g5,fine),jo); a=mix(a,grv,v*.80); hh=mix(hh,.55,v);
@@ -69,8 +69,14 @@ void main(){
     vec3 dirt=mix(grv*mix(1.,.92,1.-jo),vec3(.055,.075,.022)*(.5+g1),smoothstep(.95,1.3,rd.x+(g2-.5)*.5)*.75); as=mix(as,dirt,gv);
     vec3 side=vec3(.112,.110,.107)*(.72+.52*g1)*mix(1.,.65+.7*g5,fine*.7);float cty=uDet*smoothstep(.80,.85,m.b)*smoothstep(.97,.94,m.b);if(cty>.01){vec2 sq=vec2(vW.x+vW.z,vW.x-vW.z)*.7071;float gw=99.,gl=0.;if(uFV>.5&&abs(vW.x+2170.)<100.){vec2 A=vW.z<-20028.8?vec2(-2192.1,-20028.8):vW.z<-19911.6?vec2(-2130.4,-19911.6):vec2(-2104.9,-19873.1),e=vW.z<-20028.8?vec2(.4037,.9149):vW.z<-19911.6?vec2(.4660,.8848):vec2(.5522,.8337),w=vW.xz-A;gl=dot(w,e);gw=dot(w,vec2(e.y,-e.x));if(vW.z<-20152.||vW.z>-19838.)gw=99.;if(abs(gw)<13.)sq=vec2(gl,gw);}sq/=vec2(.60,.40);sq.x+=.5*mod(floor(sq.y),2.);vec2 se=(.5-abs(fract(sq)-.5))*vec2(.60,.40);float sj=smoothstep(.010+px*.6,.002,min(se.x,se.y))*smoothstep(.10,.02,px);side=mix(side,vec3(.205,.200,.190)*(.66+.42*g1)*mix(1.,.86+.26*hash(floor(sq)),smoothstep(.25,.06,px))*(.86+.24*g3)*(1.-.45*sj),cty);if(abs(gw)<13.){float c5=smoothstep(.02+px,.0,abs(abs(abs(gw)-2.6)-.0)-.24),c6=smoothstep(.02+px,.0,abs(fract(gl/9.)-.5)*9.-.24)*step(abs(gw),2.6),bd=max(c5,c6);side*=mix(vec3(1.),vec3(1.16,1.06,.94),step(abs(gw),2.6));vec2 cb=vec2(gl,gw)/.105;cb.x+=.5*mod(floor(cb.y),2.);vec2 ce=abs(fract(cb)-.5);float cj=smoothstep(.34,.47,max(ce.x,ce.y))*smoothstep(.05,.012,px);side=mix(side,vec3(.36,.35,.33)*(.70+.4*g1)*(1.-.45*cj)*mix(1.,.8+.4*hash(floor(cb)),smoothstep(.06,.02,px)),bd*cty*.92);}} float kb=smoothstep(.065+e*.6,.065-e*.6,abs(rd.x+.05))*smoothstep(-.55,-.25,rd.y)*(1.-gv);
     float C=max(R,K); a=mix(a,as,R); a=mix(a,side,K); a=mix(a,vec3(.225,.22,.212)*(.65+.6*g1),kb*smoothstep(.35,.05,px)); C=max(C,kb);
-    float pud=smoothstep(.60,.72,1.-g3+(g2-.5)*.25)*smoothstep(.35,.9,uWet)*R; a=mix(a,a*mix(1.,.50,uWet),C); rough=mix(rough,mix(mix(.90,.96,gv),.30-.24*pud,uWet*(1.-gv*.6)),C); vec3 bn=nb+vec3(g1-.42,0.,g2-.42)*.10*(1.-pud)*(1.+gv*2.); n=normalize(mix(n,bn,C)); hh=mix(hh,.52,C);
+    float pud=smoothstep(.60,.72,1.-g3+(g2-.5)*.25)*smoothstep(.35,.9,uWet)*R; a=mix(a,a*mix(1.,.50,uWet),C); rough=mix(rough,mix(mix(.90,.96,gv),.30-.24*pud,uWet*(1.-gv*.6)),C); vec3 bn=nb+vec3(g1-.42,0.,g2-.42)*.10*(1.-pud)*(1.+gv*2.); n=normalize(mix(n,bn,C)); hh=mix(hh,.52,C); rk=C;
   }
+  // snow: deep on the flat, blown off the steep, thin under the trees, driven and trodden down where people go
+  float sn=0.; if(uSnow>.01&&uUw.x<.5){float s1=texture(tRockN,vW.xz/7.3).b,s2=texture(tRock,vW.xz*.9).g,s3=texture(tRockN,vW.xz/1.9).b;sn=smoothstep(.56,.76,nb.y+(hh-.5)*.22+(big2-.5)*.22+(s1-.5)*.10)*smoothstep(mix(.35,.06,uFV),mix(1.2,.30,uFV),vW.y+(big-.5)*.8);sn*=1.-.30*fo*smoothstep(.62,.38,s1+(s3-.5)*.5);
+   float gv=smoothstep(.25,.75,rd.z),R=smoothstep(-.10,.18,rd.x+(s2-.5)*.2),K=smoothstep(-.05,.12,rd.y)*(1.-R),tk=max(smoothstep(.34,.10,abs(rd.x-.85+(s1-.5)*.25)),smoothstep(.34,.10,abs(rd.x-2.35+(s1-.5)*.25)))*R;
+   float cov=mix(1.,mix(.97-.80*tk-.22*smoothstep(.45,.62,s2),.96-.16*tk,gv),R);cov=mix(cov,.94-.34*smoothstep(.52,.70,s2+(s3-.5)*.4),K);sn*=cov*uSnow;
+   float pk=max(R,K);vec3 sc=snc(vW.xz)*mix(1.,.86+.10*s2,pk);sc=mix(sc,sc*vec3(.90,.87,.82),pk*(1.-gv)*.7);a=mix(a,sc,sn);rough=mix(rough,mix(.72,.50,pk),sn);
+   vec3 sb=nb+vec3(s1-.5,0.,texture(tRockN,vW.zx/7.3).b-.5)*.22+vec3(s3-.5,0.,texture(tRockN,vW.zx/1.9).b-.5)*mix(.10,.20,pk)*smoothstep(60.,10.,dist)+vec3(s2-.5,0.,texture(tRock,vW.zx*.9).g-.5)*.06;n=normalize(mix(n,sb,sn));ao=mix(ao,mix(ao,1.,.45),sn);hh=mix(hh,.56,sn);wt2=sn*(1.-pk);}
   float sea=0.; if(uUw.x>.5&&vW.y<.6){ // the sea bed: sand where it lies flat, elsewhere rock with a skin of weed and pink crust
     float D=-vW.y,s1=texture(tRock,vW.xz*.9).g,s2=texture(tRock,vW.xz*.21+.3).g,s3=texture(tRockN,vW.xz/5.3).b,al=texture(tHeath,vW.xz/2.7).g,co=texture(tRockN,vW.xz/3.1+.4).b; sea=smoothstep(.6,-.2,vW.y);
     float fl=smoothstep(.88,.955,nb.y+(big2-.5)*.10+(s3-.5)*.10)*smoothstep(-.4,.9,D),rip=sin(dot(vW.xz,vec2(.82,.57))*9.+2.4*sin(vW.x*.33+vW.z*.19)+1.9*sin(vW.z*.47-vW.x*.23)+.8*sin(vW.x*1.7+1.3*sin(vW.z*1.1))+s2*1.5)*.5+.5; rip=mix(.5,rip,smoothstep(.30,.07,px));
@@ -89,7 +95,7 @@ void main(){
   ao*=.50+.95*sat(hh);
   // and it cannot mirror a sky that lies behind the rock itself: such a glance is turned back out along the face
   {vec3 r=reflect(-V,n);float k=dot(r,nm);if(k<.04&&dot(V,nm)>0.){n=normalize(V+normalize(r+nm*(.04-k)));ao*=mix(1.,.55,sat(-k*2.5));}}
-  vec3 c=shade(a,n,V,rough,0.,sat(ao),vis);
+  vec3 c=shade(a,n,V,rough,0.,sat(ao),vis); if(wt2>.2)c+=uSunCol*vis*glit(vW,V,dist)*.55*wt2;
   // light thrown back from the sea onto low faces
   c+=a*.3183*(uSH[0]*.45+uSunCol*.035*vis)*smoothstep(9.,0.,vW.y)*sat(1.-n.y);
   c+=a*.3183*beam(vW,n);
@@ -114,6 +120,7 @@ void main(){ if(vW.y<-1.6&&uUw.x<.5||vW.y<uClip||(uCut.z>0.&&vW.y>uCut.w&&distan
     if(cty>.01){vec2 q=vec2(vW.x+vW.z,vW.x-vW.z)*.7071/vec2(.60,.40);q.x+=.5*mod(floor(q.y),2.);vec2 se=(.5-abs(fract(q)-.5))*vec2(.60,.40);side=mix(side,vec3(.195,.185,.172)*(.75+g*.9)*(1.-.42*smoothstep(.014+px*.6,.002,min(se.x,se.y))*smoothstep(.10,.02,px)),cty);}
     a=mix(a,grv,v*.75);a=mix(a,as,R);a=mix(a,side,K);a=mix(a,vec3(.225,.22,.212),smoothstep(.065+e*.6,.065-e*.6,abs(rd.x+.05))*smoothstep(-.55,-.25,rd.y)*(1.-gv)*smoothstep(.35,.05,px));}
   a*=mix(1.,.66,uWet);
+  if(uSnow>.01&&uUw.x<.5){float s=smoothstep(.60,.80,n.y+(g-.25)*.35)*smoothstep(mix(.35,.06,uFV),mix(1.2,.30,uFV),vW.y),R=smoothstep(-.10,.18,rd.x+(n2-.5)*.2),K=smoothstep(-.05,.12,rd.y)*(1.-R),gv=smoothstep(.25,.75,rd.z),tk=max(smoothstep(.34,.10,abs(rd.x-.85)),smoothstep(.34,.10,abs(rd.x-2.35)))*R;s*=mix(1.,mix(.95-.78*tk-.15*n1,.95-.15*tk,gv),R)*(1.-K*.42*n2)*uSnow;s*=1.-.28*uDet*smoothstep(.25,.7,m.r)*step(.55,n2);a=mix(a,snc(vW.xz)*mix(1.,.86,max(R,K))*(.93+g*.28),s);}
   vec3 c=a*.3183*(irr(n)+uSunCol*max(dot(n,uLit),0.))+a*.3183*beam(vW,n);o=vec4(min(haze(c,-V,d),60.),1.);}`;
 export class Terrain {
   // 0: the card finds the heights. 1: the page does (land.js). 2: and fewer pictures. 3: and no maps at all

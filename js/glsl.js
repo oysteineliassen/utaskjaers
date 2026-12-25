@@ -11,11 +11,11 @@ export const U = {
   uSH: { value: Array.from({ length: 9 }, v3) },
   uFog: { value: new THREE.Vector2(.0002, 1) }, uWet: { value: 0 }, uStorm: { value: 0 }, uAmp: { value: 1 },
   tHeight: { value: null }, tNormal: { value: null }, tLight: { value: null }, tMats: { value: null }, tSea: { value: null }, iHeight: { value: null }, iNormal: { value: null }, iLight: { value: null }, iMats: { value: null }, uMO: { value: new THREE.Vector4(0, 0, 0, 0) }, uTF: { value: 1e5 }, uWin: { value: new THREE.Vector4(0, 0, -1, -1) }, uGr: { value: new THREE.Vector4(5120, 12.5, 0, 0) }, uFn: { value: new THREE.Vector4(0, 0, -1, -1) }, uRW: { value: new THREE.Vector4(0, 0, -1, -1) },
-  uLamp: { value: 0 }, uHus: { value: new THREE.Vector4(0, 0, 0, 0) }, tRoad: { value: null }, uRO: { value: new THREE.Vector4(0, 0, 1, 0) }, uNr: { value: 0 }, uHLp: { value: v3() }, uHLd: { value: new THREE.Vector4(0, 0, -1, 0) }, uWS: { value: new THREE.Vector2(WORLD.sx, WORLD.sz) }, uDet: { value: 0 }, uEve: { value: 0 }, uNight: { value: 0 }, uMor: { value: 1 }, uFV: { value: 0 }, uRoom: { value: 0 }, uRc: { value: new THREE.Vector4(0, 0, 1, 0) }, uRy: { value: 0 }, uRo: { value: 0 }, uRw: { value: new THREE.Vector4() }, uRt: { value: new THREE.Vector4() }, uIx: { value: 1 }, uCut: { value: new THREE.Vector4(0, 0, 0, 0) }, uPn: { value: 0 }, uPL: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uSkR: { value: new THREE.Vector3(0, 1, 0) }, uWk: { value: new THREE.Vector4(0, 0, 0, 1) }, uWl: { value: new THREE.Vector4() }, uSw: { value: new THREE.Vector4(0, 0, 1, 0) }, uUw: { value: new THREE.Vector4(0, 0, 1, 0) }, tShS: { value: null }, tShD: { value: null }, uShN: { value: new THREE.Matrix4() }, uShF: { value: new THREE.Matrix4() }, uShD: { value: new THREE.Matrix4() }, uShK: { value: new THREE.Vector4(0, 0, 0, 0) },
+  uLamp: { value: 0 }, uSnow: { value: 0 }, uHus: { value: new THREE.Vector4(0, 0, 0, 0) }, tRoad: { value: null }, uRO: { value: new THREE.Vector4(0, 0, 1, 0) }, uNr: { value: 0 }, uHLp: { value: v3() }, uHLd: { value: new THREE.Vector4(0, 0, -1, 0) }, uWS: { value: new THREE.Vector2(WORLD.sx, WORLD.sz) }, uDet: { value: 0 }, uEve: { value: 0 }, uNight: { value: 0 }, uMor: { value: 1 }, uFV: { value: 0 }, uRoom: { value: 0 }, uRc: { value: new THREE.Vector4(0, 0, 1, 0) }, uRy: { value: 0 }, uRo: { value: 0 }, uRw: { value: new THREE.Vector4() }, uRt: { value: new THREE.Vector4() }, uIx: { value: 1 }, uCut: { value: new THREE.Vector4(0, 0, 0, 0) }, uPn: { value: 0 }, uPL: { value: Array.from({ length: 4 }, () => new THREE.Vector4()) }, uSkR: { value: new THREE.Vector3(0, 1, 0) }, uWk: { value: new THREE.Vector4(0, 0, 0, 1) }, uWl: { value: new THREE.Vector4() }, uSw: { value: new THREE.Vector4(0, 0, 1, 0) }, uUw: { value: new THREE.Vector4(0, 0, 1, 0) }, tShS: { value: null }, tShD: { value: null }, uShN: { value: new THREE.Matrix4() }, uShF: { value: new THREE.Matrix4() }, uShD: { value: new THREE.Matrix4() }, uShK: { value: new THREE.Vector4(0, 0, 0, 0) },
 };
 export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; precision highp sampler2DShadow;
-uniform vec4 uHus,uPL[4],uRc,uCut,uRw,uRt,uUw,uHLd; uniform vec3 uHLp; uniform float uNight,uMor,uFV,uPn,uRoom,uRy,uRo,uIx;
+uniform float uSnow; uniform vec4 uHus,uPL[4],uRc,uCut,uRw,uRt,uUw,uHLd; uniform vec3 uHLp; uniform float uNight,uMor,uFV,uPn,uRoom,uRy,uRo,uIx;
 uniform vec3 uLit; uniform float uTime,uSkyMix,uSunTan,uLitT,uWet,uStorm,uAmp,uLamp,uDet,uEve; uniform vec3 uSkR; uniform vec2 uWS; uniform vec3 uCam,uSunDir,uSunCol,uSH[9]; uniform vec2 uFog;
 uniform vec4 uMO; uniform float uTF; uniform sampler2D tSkyA,tSkyB,tHeight,tNormal,tLight,tMats,tSea,iHeight,iNormal,iLight,iMats;
 #define WS uWS
@@ -83,6 +83,10 @@ vec3 beam0(vec3 p,vec3 n){if(uHLd.w<.01)return vec3(0.);if(uUw.x>.5){vec3 q=p-uH
 float shz(vec2 p){return (sin(p.x*.11+1.7*sin(p.y*.07))+.6*sin(p.y*.19+1.3*sin(p.x*.13+2.)))*.55+.18*sin(p.x*.61+p.y*.47);}
 float brp(vec2 p,float s){return s/7.+uTime*.27+shz(p);}
 float hash(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+// winter. sno: how much snow lies on something that faces n. snc: its colour, a little uneven. glit: crystals that flash in the sun
+float sno(vec3 p,vec3 n){if(uSnow<.01)return 0.;float w=sin(p.x*1.7+2.*sin(p.z*.9))*.5+sin(p.z*2.3+1.7*sin(p.x*1.1))*.5;return uSnow*smoothstep(.50,.70,n.y+w*.07);}
+vec3 snc(vec2 p){float w=sin(p.x*.23+1.7*sin(p.y*.17))*.5+sin(p.y*.31+1.3*sin(p.x*.21))*.5;return vec3(.66,.705,.77)*(1.+.045*w);}
+float glit(vec3 p,vec3 v,float d){if(d>9.)return 0.;vec2 q=floor(p.xz*130.);return step(.9970,hash(q*.013+floor(v.xz*26.)*.37))*smoothstep(9.,2.,d);}
 `;
 // smooth (B-spline) height lookup, four bilinear taps
 export const HEIGHT = /* glsl */`
