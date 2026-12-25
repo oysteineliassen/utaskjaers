@@ -154,6 +154,11 @@ export const LIST = [
     start() { this.G.sky(4, 1); const L = this.G.e().lights.paulen.list[0]; L.off = true; this.G.toast('Du har ei ny pære i lomma', 'tip', 2600); },
     tick() { const r = this.G.rom(), A = ANSTEN; if (r.k === 'fyr') this.goal = { t: 'Klatre opp til lykta', p: [A.x - .7, A.Y + 2.2, A.z + .7] }; else if (r.k === 'galleri') this.goal = { t: 'Skift pæra', p: [A.x, A.Y + 4.7, A.z] }; else this.via(['bat', 'jet', 'mc'], 'Dra til Anstens fyr', [A.x, A.Y + 6.4, A.z]); },
     offer() { return this.G.rom().k === 'galleri' ? { t: 'Skift pæra', f: () => { this.G.e().lights.paulen.list[0].off = false; for (const [f, t] of [[440, 0], [660, .18], [880, .36]]) this.G.snd.tone(f, .3, .10, t); this.done('Fyret lyser igjen'); } } : null; } },
-  REDNING
+  REDNING,
+  { id: 'luftpost', n: 'Luftpost', k: 'Sjøfly', d: 'Fly posten fra Paulen, land i Østre havn og ta med returposten hjem.',
+    start(m) { m.by = [-260, -5700]; m.hj = [306, 588]; },
+    tick(m) { const G = this.G, c = G.craft(), f = G.sjo(), me = c === f, [x, z] = m.st ? m.hj : m.by, d = hyp(x - c.x, z - c.z); if (!me) { const h = !f || hyp(f.x - m.hj[0], f.z - m.hj[1]) < 60; this.goal = { t: h ? 'Ro ut til sjøflyet fra brygga' : 'Gå om bord i sjøflyet', p: h ? [298.5, 3.4, 615.5] : [f.x, 4, f.z], sub: 'Posten ligger om bord' }; return; }
+      this.goal = { t: m.st ? 'Fly returposten hjem til Paulen' : 'Fly posten til Østre havn', p: [x, 5, z], sub: d < 1500 ? c.fl ? d > 420 ? 'Slipp motoren og gå ned' : 'Land og legg til ved merket' : d > 90 ? 'Takse bort til merket' : 'Stopp her' : 'Følg merket over øya' }; },
+    offer(m, c) { if (c !== this.G.sjo() || c.fl || c.ut || !at(c, ...(m.st ? m.hj : m.by), 90) || c.speed > 4) return null; return m.st ? { t: 'Lever returposten', f: () => { this.G.snd.thud(.12); this.done('Posten er framme'); } } : { t: 'Bytt postsekker', f: () => { m.st = 1; this.G.snd.thud(.12); this.G.toast('To sekker ut, én inn. Hjem igjen!', 'good', 2800); } }; } }
 ];
 Oppdrag.prototype.sees = function (c, m, r) { const dx = m.x - c.x, dz = m.z - c.z, d = hyp(dx, dz); if (d > r) return false; const [fx, fz] = c.dir(); return d < 40 || (dx * fx + dz * fz) / d > .35; };

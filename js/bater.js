@@ -3,6 +3,7 @@
 import { Geo } from './objects.js';
 import { tube } from './rigs.js';
 import { ferje } from './ferje.js';
+import { flyet } from './sjofly.js';
 let lett = false; // the lightest of the three, for boats far off
 const mix = (a, b, t) => a + (b - a) * t, sat = t => t < 0 ? 0 : t > 1 ? 1 : t, val = (v, ...a) => typeof v === 'function' ? v(...a) : v;
 const WHITE = [.94, .94, .93], CREAM = [.88, .86, .80], NAVY = [.07, .115, .21], BLK = [.05, .052, .056], STEEL = [.82, .83, .85], TEAK = [.52, .36, .21], GLASS = [.03, .035, .04], RED = [.30, .055, .05], GREY = [.50, .51, .51];
@@ -99,6 +100,7 @@ const TYPE = {
   seil(g, hi) { const V = [.055, .16, .22], H = skrog(g, { L: 8, B: 2.45, kd: .42, hs: .72, hb: .98, dip: .07, t0: .40, fl: .20, V: 0, sw: .60, gw: .16, col: V, top: [.93, .93, .91], bot: [.36, .07, .06], dek: TEAK, dekk: TEAK, deckId: 5, inn: [.88, .87, .83], gul: TEAK, gulId: 5, rub: TEAK, bow: 1.9, cam: .06, tr: .22 }, hi), y = z => H.sheer(z) - .03;
     skall(g, [{ y: z => y(z), w: .62, a: -2.0, b: .75, f: .5, r: .10, k: .25, c: WHITE }, { y: z => y(z) + .24, w: .56, a: -1.85, b: .75, f: .46, r: .10, k: .25, c: WHITE }], { n: hi ? 6 : 2, m: hi ? 5 : 3, crown: .06 }); g.rod([0, .9, -.75], [0, 10.9, -.72], .055, STEEL, 7, hi ? 10 : 5); g.rod([0, 10.7, -.72], [0, 1.02, -3.85], .008, BLK, 0, 3); g.rod([0, 10.8, -.72], [0, .78, 3.95], .008, BLK, 0, 3); for (const s of [1, -1]) { g.rod([0, 9.0, -.73], [s * .78, 5.4, -.70], .007, BLK, 0, 3); g.rod([s * .78, 5.4, -.70], [s * 1.14, .86, -.62], .007, BLK, 0, 3); g.rod([0, 5.45, -.74], [s * .78, 5.4, -.70], .016, STEEL, 7, 5); pute(g, s * .78, .42, 1.9, .42, .14, 2.3, [.12, .20, .30], hi, .05); if (hi) g.lathe(s * .98, .84, 1.4, [[.06, 0], [.06, .05], [.045, .10], [0, .11]], STEEL, 7, 12); }
     g.rod([0, .74, 3.6], [0, .98, 3.62], .03, BLK, 0, 7); g.rod([0, .72, 3.9], [0, 1.7, 4.12], .012, [.70, .52, .30], 9, 5); flagg(g, 0, 1.2, 4.05); },
+  sjofly(g, hi) { flyet(g, hi); },
   rib(g, hi) {
     const c = [.33, .345, .36], N = hi ? 16 : 8, n = hi ? 22 : 11, K = [[.94, .32, 3.10], [.97, .32, 2.7], [.98, .33, 1.4], [.98, .35, 0], [.95, .39, -1.1], [.84, .45, -1.95], [.60, .53, -2.65], [.28, .60, -3.05], [0, .62, -3.16]], R = [.02, .235, .27, .275, .27, .26, .245, .235, .23], cr = (A, t) => { const f = Math.min(K.length - 1.001, t * (K.length - 1)), i = f | 0, u = f - i, a = A[Math.max(0, i - 1)], b = A[i], d = A[i + 1], e = A[Math.min(K.length - 1, i + 2)], q = (p, x, y, z) => .5 * (2 * x + (y - p) * u + (2 * p - 5 * x + 4 * y - z) * u * u + (3 * x - p - 3 * y + z) * u ** 3); return Array.isArray(b) ? b.map((_, k) => q(a[k], b[k], d[k], e[k])) : q(a, b, d, e); };
     for (const s of [1, -1]) { const P = [], r = []; for (let i = 0; i <= n; i++) { const p = cr(K, i / n); P.push([s * Math.max(0, p[0]), p[1], p[2]]); r.push(Math.max(.02, cr(R, i / n))); } tube(g, P, r, c, 9, N); const Q = P.slice(1, -1).map((p, i) => { const d = r[i + 1], a = P[i], b = P[i + 2], l = Math.hypot(b[0] - a[0], b[2] - a[2]) || 1; return [p[0] + -(b[2] - a[2]) / l * d * s, p[1] + .01, p[2] + (b[0] - a[0]) / l * d * s]; }); tube(g, Q, .022, BLK, 0, hi ? 6 : 3); }

@@ -5,7 +5,7 @@ import { NAVN } from './laan.js';
 const hyp = Math.hypot, $ = s => document.querySelector(s);
 export const kr = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '\u00a0') + '\u00a0kr';
 /* ---- wages ---- */
-export const LONN = { handel: 300, middag: 250, slep: 700, leting: 600, solnedgang: 400, reker: 400, bolger: 800, jakt: 350, sel: 300, skyss: 450, skjell: 400, vannski: 600, klokka: 700, taake: 800, fyret: 700, redning: 1200 };
+export const LONN = { handel: 300, middag: 250, slep: 700, leting: 600, solnedgang: 400, reker: 400, bolger: 800, jakt: 350, sel: 300, skyss: 450, skjell: 400, vannski: 600, klokka: 700, taake: 800, fyret: 700, redning: 1200, luftpost: 900 };
 export const KILO = { makrell: 70, sei: 50, torsk: 110, hvitting: 60, hyse: 90, orret: 160, lysing: 120, krabbe: 120 }; // kroner a kilo
 const FUNN = 200, TOPP = 100, KAI = { x: -905, z: -5690, r: 120, k: 1.4 }; // the fish market in town pays better than the shop on the island
 /* ---- the workshop ---- */

@@ -1,6 +1,6 @@
 // Where boats lie along a quay.
 const seeded = i => { const x = Math.sin(i * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
-export const LEN = { cruiser: [5.2, 1.6], redning: [5.2, 1.65], seil: [4.2, 1.25], cuddy: [3.8, 1.2], jolle: [2.6, .88], sjark: [5.7, 1.8], snekke: [4.5, 1.2], rib: [3.3, 1.26], open: [3.1, 1.19], trukket: [3.1, 1.19] }, KIND = ['cuddy', 'jolle', 'open', 'open', 'trukket', 'snekke', 'cruiser', 'jolle', 'sjark', 'rib', 'cuddy', 'open'];
+export const LEN = { cruiser: [5.2, 1.6], redning: [5.2, 1.65], seil: [4.2, 1.25], sjofly: [4.0, 1.75], cuddy: [3.8, 1.2], jolle: [2.6, .88], sjark: [5.7, 1.8], snekke: [4.5, 1.2], rib: [3.3, 1.26], open: [3.1, 1.19], trukket: [3.1, 1.19] }, KIND = ['cuddy', 'jolle', 'open', 'open', 'trukket', 'snekke', 'cruiser', 'jolle', 'sjark', 'rib', 'cuddy', 'open'];
 // boats lie alongside, close in and tied fore and aft, and always leave a channel to pass through
 export function* moor(hAt, polys, g, q, { B = [], need: wide = [10, 13], max = 70, skip = 0, fill = .66 } = {}) {
   const inside = (P, x, z) => { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const a = P[i], b = P[j]; if (a[1] > z !== b[1] > z && x < (b[0] - a[0]) * (z - a[1]) / (b[1] - a[1]) + a[0]) c = !c; } return c; }, bb = polys.map(([, P]) => [Math.min(...P.map(p => p[0])) - 1, Math.min(...P.map(p => p[1])) - 1, Math.max(...P.map(p => p[0])) + 1, Math.max(...P.map(p => p[1])) + 1]);
