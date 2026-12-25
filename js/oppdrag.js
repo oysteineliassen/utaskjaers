@@ -13,6 +13,7 @@ export const BOARD = [278.12, F + 1.47, 628.17], TOP = [-1164, 2196], DOOR = (()
 const THE = { jet: 'vannscooteren', bat: 'båten', bil: 'bilen', mc: 'motocrossen', fly: 'paraglideren' }, WHERE = { jet: 'ved brygga', bat: 'ved brygga', bil: 'på grusen ved vika', mc: 'på grusen ved vika', fly: 'på toppen bak bua' };
 const DRIFT = [[900, 420], [1180, 980], [700, 100], [480, -120], [1250, 640], [960, 1330]], FOG = [[560, 250], [700, 100], [900, 420], [1000, 560], [480, -120]], TRAWL = [[1150, 760], [1050, 250], [1010, 1350]];
 
+const FOTO = [{ k: 'bua', n: 'Sjøbua', d: 'bua', p: [277.7, 4.5, 628], r: 5 }, { k: 'kirka', n: 'Flekkerøy kirke', d: 'kirka', p: [-768.6, 21, 1659], r: 13 }, { k: 'fyret', n: 'Oksøy fyr', d: 'fyret', p: [2276.5, 30, 2090], r: 17 }];
 /* ---- things you carry, tow, look for ---- */
 function board() { // cork board with five notes and a sign over it
   const g = new Geo(), [x, y, z] = BOARD, P = (u, v, d = 0) => [x - u, y + v, z - d], q = (a, b, c, d, col, id, o) => g.quad(P(a, c, o), P(b, c, o), P(b, d, o), P(a, d, o), col, id), W = .40, H = .30, PI = [.62, .45, .30]; g.at(0, 0, 0);
@@ -49,6 +50,7 @@ export class Oppdrag {
   shell() { const m = this.m; if (m?.id !== 'skjell' || m.st) return false; m.n++; this.G.toast(`${m.n} av 6 kamskjell`, 'good', 1500); if (m.n >= 6) m.st = 1; return true; }
   looked(id) { const m = this.m; if (m?.id === 'klokka' && id === 'klokke') this.done('Klokka på «Øya» har ringt igjen'); }
   bagged() { const m = this.m; if (m?.id === 'jakt') m.n++; }
+  motiv(d) { const m = this.m; if (m?.id !== 'foto') return null; let best = null; for (const q of FOTO) { if (m.ok[q.k]) continue; const s = d.sees(q.p, q.r); if (!s) { m.ok[q.k] = 1; const n = Object.keys(m.ok).length; if (n >= FOTO.length) { this.done('Turistkontoret er fornøyd'); return null; } this.G.snd.tone(880, .1, .1, .15); return [`${q.n} er i boks. ${n} av ${FOTO.length}`, 'good']; } if (s !== 'ute') best = [{ liten: `${q.n} blir for liten. Fly nærmere eller zoom inn`, stor: 'For nær. Få med hele', skjult: `Noe står foran ${q.d}` }[s], 'tip']; } return best; }
   drop() { const { e } = this.G; const L = e()?.lights?.paulen?.list?.[0]; if (L) L.off = false; this.G.S.fog = 0; for (const o of this.props || []) o.parent?.remove(o); this.props = []; for (const c of this.cols || []) c.x = -9999; this.cols = []; if (this.rope) this.rope.visible = false; this.carry(null); this.left = null; }
   carry(k) { this.load = k; if (this.hand) for (const q in this.hand) this.hand[q].forEach(o => o.visible = false); }
   done(msg) { const m = this.m, l = this.log[m.id] || { n: 0 }, first = !l.n, rec = !l.t || m.t < l.t; this.log[m.id] = { n: l.n + 1, t: rec ? m.t : l.t }; this.G.store.set('oppdrag', this.log); this.G.pay?.(m.id); this.m = this.goal = null; this.marks(); const { snd, toast, fmt, buzz } = this.G; snd.tone(660, .16, .16); snd.tone(880, .16, .16, .14); snd.tone(1320, .55, .14, .28); buzz(40); toast(msg + ' ' + fmt(m.t), 'good', 4200); if (first && LIST.every(q => this.log[q.id])) setTimeout(() => toast('Alle oppdragene er gjort', 'good', 4200), 4600); }
@@ -155,6 +157,10 @@ export const LIST = [
     tick() { const r = this.G.rom(), A = ANSTEN; if (r.k === 'fyr') this.goal = { t: 'Klatre opp til lykta', p: [A.x - .7, A.Y + 2.2, A.z + .7] }; else if (r.k === 'galleri') this.goal = { t: 'Skift pæra', p: [A.x, A.Y + 4.7, A.z] }; else this.via(['bat', 'jet', 'mc'], 'Dra til Anstens fyr', [A.x, A.Y + 6.4, A.z]); },
     offer() { return this.G.rom().k === 'galleri' ? { t: 'Skift pæra', f: () => { this.G.e().lights.paulen.list[0].off = false; for (const [f, t] of [[440, 0], [660, .18], [880, .36]]) this.G.snd.tone(f, .3, .10, t); this.done('Fyret lyser igjen'); } } : null; } },
   REDNING,
+  { id: 'foto', n: 'Turistbilder', k: 'Drone', d: 'Turistkontoret vil ha tre bilder fra lufta: sjøbua, Flekkerøy kirke og Oksøy fyr.',
+    start(m) { m.ok = {}; },
+    tick(m) { const c = this.G.craft(), d = this.G.drone(), a = d?.view ? d : c, L = FOTO.filter(q => !m.ok[q.k]), q = L.reduce((p, r) => hyp(r.p[0] - a.x, r.p[2] - a.z) < hyp(p.p[0] - a.x, p.p[2] - a.z) ? r : p, L[0]); if (!q) return; const D = hyp(q.p[0] - c.x, q.p[2] - c.z); this.goal = { t: `Ta bilde av ${q.d}`, p: [q.p[0], q.p[1] + q.r + 2, q.p[2]], sub: d?.view ? hyp(q.p[0] - d.x, q.p[2] - d.z) > 700 ? 'For langt unna herfra. Fly hjem og dra dit' : 'Få hele med, og trykk Bilde' : D > 420 ? `${3 - L.length} av 3. Dra dit først` : this.G.foot() ? c.inn ? 'Gå ut og send opp dronen' : 'Send opp dronen herfra' : 'Gå i land og send opp dronen' }; },
+    offer() { return null; } },
   { id: 'luftpost', n: 'Luftpost', k: 'Sjøfly', d: 'Fly posten fra Paulen, land i Østre havn og ta med returposten hjem.',
     start(m) { m.by = [-260, -5700]; m.hj = [306, 588]; },
     tick(m) { const G = this.G, c = G.craft(), f = G.sjo(), me = c === f, [x, z] = m.st ? m.hj : m.by, d = hyp(x - c.x, z - c.z); if (!me) { const h = !f || hyp(f.x - m.hj[0], f.z - m.hj[1]) < 60; this.goal = { t: h ? 'Ro ut til sjøflyet fra brygga' : 'Gå om bord i sjøflyet', p: h ? [298.5, 3.4, 615.5] : [f.x, 4, f.z], sub: 'Posten ligger om bord' }; return; }
