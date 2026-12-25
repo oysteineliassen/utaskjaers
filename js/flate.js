@@ -1,7 +1,7 @@
 // Fine models close to you, light ones farther off. The fine ones are made the first time they are needed, one at a time.
 import * as THREE from 'three';
 import { Geo } from './objects.js';
-import { boat } from './bater.js';
+import { boat, isBoat } from './bater.js';
 export class Fine { // a small store of fine models
   constructor() { this.g = {}; this.q = new Map(); this.w = 0; }
   get(k, make) { const g = this.g[k]; if (!g && !this.q.has(k)) this.q.set(k, make); return g; }
@@ -11,7 +11,7 @@ export class Fleet { // R: how near the fine model takes over from the ordinary 
   constructor(objects, fine, R) { this.o = objects; this.fine = fine; this.R = R; this.I = []; this.S = []; for (const k of ['open', 'jolle', 'cuddy', 'trukket']) this.geo(k, 2); }
   geo(k, l) { return this.fine.get(k + l, () => boat(k, l)); }
   at(d, on) { const [a, b] = this.R; return d < a + (on === 2 ? 5 : 0) ? 2 : d < b + (on > 0 ? 9 : 0) ? 1 : 0; }
-  one(m, k) { if (k !== 'ferry' && k !== 'konge') this.S.push({ m, k, lo: m.geometry, on: 0 }); }
+  one(m, k) { if (isBoat(k)) this.S.push({ m, k, lo: m.geometry, on: 0 }); }
   many(m, k) { const n = m.geometry.instanceCount, S = m.geometry.getAttribute('iS').array; this.I.push({ m, k, n, on: new Uint8Array(n), s: Float32Array.from({ length: n }, (_, i) => S[i * 4]), c: [0, 0, 0], near: [] }); }
   drop(m) { const i = this.I.findIndex(q => q.m === m); if (i < 0) return; for (const q of this.I[i].near) if (q) { q.parent?.remove(q); q.geometry.dispose(); } this.I.splice(i, 1); }
   // one boat out of many is gone for a while, because somebody borrowed it

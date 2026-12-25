@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { JET, BOAT } from './craft.js';
 import { NAVN } from './laan.js';
+import { PRIS, ender } from './jakt.js';
 const hyp = Math.hypot, $ = s => document.querySelector(s);
 export const kr = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '\u00a0') + '\u00a0kr';
 /* ---- wages ---- */
@@ -39,7 +40,7 @@ export class Kasse {
   /* ---- selling the catch ---- */
   worth(box) { return box.reduce((a, [k, , w]) => a + (KILO[k] || 0) * w, 0); }
   buyer(c) { return hyp(c.x - KAI.x, c.z - KAI.z) < KAI.r ? KAI.k : 0; }
-  sell(box, k) { const n = box.length, sum = Math.max(10, this.worth(box) * k); box.length = 0; this.G.store.set('botte', box); const p = this.pay(sum); this.G.toast(`${n === 1 ? 'Fisken' : n + ' stykker'} solgt for ${kr(p)}`, 'good', 3000); }
+  sell(box, k, v = []) { const n = box.length, m = v.length, sum = Math.max(10, (this.worth(box) + v.reduce((a, q) => a + (PRIS[q] || 0), 0)) * k); box.length = 0; this.G.store.set('botte', box); if (m) { v.length = 0; this.G.store.set('sekk', v); } const p = this.pay(sum); this.G.toast(`${!n ? ender(m) : m ? 'Fangsten og ' + ender(m) : n === 1 ? 'Fisken' : n + ' stykker'} solgt for ${kr(p)}`, 'good', 3000); }
   /* ---- what you own ---- */
   lv(k, w) { return this.eier[k + '_' + w] || 0; }
   has(k) { return !!this.eier['u_' + k]; }

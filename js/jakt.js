@@ -9,6 +9,7 @@ import { U } from './glsl.js';
 import { rbox, tube, close } from './rigs.js';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, hyp = Math.hypot, rnd = (a, b) => a + (b - a) * Math.random(), turn = (a, b, k) => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const RES = [[2290, 2010, 760, 'Oksøy'], [4363, 1090, 560, 'Grønningen']];
+export const ender = n => n === 1 ? '1 and' : n + ' ender', PRIS = { stokkand: 140, siland: 90 };
 export const ART = { stokkand: { n: 'Stokkand', v: 18 }, siland: { n: 'Siland', v: 20 }, aerfugl: { n: 'Ærfugl', v: 17, ban: 1 } };
 /* ---- three kinds of birds on the wing: rings along the body [z, radius, colour above, colour below], then the wings ---- */
 const G1 = [.03, .20, .13], WH = [.92, .92, .90], BK = [.05, .05, .055], GY = [.62, .61, .58], shape = k => (v, I) => {
@@ -38,7 +39,14 @@ function drake() { // lying on the water or the rock
 const v1 = new THREE.Vector3(), m4 = new THREE.Matrix4();
 export const AIM = [.062, -.088, -.235, .055, .070];
 export class Jakt {
-  constructor(G) { this.G = G; this.on = false; this.gun = !!G.store.get('hagle', 0); this.sh = 2; this.rl = 0; this.kick = 0; this.B = []; this.down = []; this.next = 3; this.warn = 0; this.log = G.store.get('jakt', { stokkand: 0, siland: 0, skudd: 0 }); this.t = 0; }
+  constructor(G) { this.G = G; this.on = false; this.gun = !!G.store.get('hagle', 0); this.sh = 2; this.rl = 0; this.kick = 0; this.B = []; this.down = []; this.next = 3; this.warn = 0; this.log = G.store.get('jakt', { stokkand: 0, siland: 0, skudd: 0 }); this.t = 0; this.fridge = G.store.get('vilt', []); this.sekk = G.store.get('sekk', null);
+    if (!this.sekk) { let n = Math.min(12, this.log.stokkand + this.log.siland - 3 * (G.store.get('oppdrag', {}).jakt?.n || 0)); this.sekk = []; for (const k of ['stokkand', 'siland']) for (let i = 0; i < this.log[k] && n > 0; i++, n--) this.sekk.push(k); this.keep(); } } // birds shot before there was anything to do with them
+  keep() { this.G.store.set('sekk', this.sekk); this.G.store.set('vilt', this.fridge); }
+  // the birds that are yours to use: those shot for the errand go with the errand
+  loose() { return this.G.job() ? [] : this.sekk; }
+  store(q) { const n = this.sekk.length; this.fridge.push(...this.sekk); this.fridge.splice(0, Math.max(0, this.fridge.length - 40)); this.sekk.length = 0; this.keep(); if (!q) { this.G.toast(`${ender(n)} i kjøleskapet`, 'good', 2600); this.G.snd.thud(.12); } }
+  mat() { const k = this.fridge.shift() || this.loose().shift(); this.keep(); return k; }
+  book() { const n = this.fridge.length; return { head: n ? ` ${ender(n)} ligger klar${n > 1 ? 'e' : ''} til panna.` : '', rows: ['stokkand', 'siland'].map(k => { const m = this.fridge.filter(q => q === k).length; return { n: ART[k].n, ok: this.log[k] > 0, a: this.log[k] ? `${this.log[k]} tatt` : 'Ikke tatt', b: m ? `${m} i kjøleskapet` : k === 'siland' ? 'Smalt, rødt nebb. Smaker litt tran.' : 'Flyr i flokk over skjærene. God på bordet.' }; }) }; }
   init() { const { M, e } = this.G, E = e(), sc = E.scene; this.hang = M(gun()); this.hang.position.set(278.27, 3.745, 628.115); this.hang.rotation.set(0, Math.PI / 2, 0); sc.add(this.hang); this.fl = {}; for (const k in ART) this.fl[k] = new Gulls(E, 9, { shape: shape(k), s: k === 'aerfugl' ? .98 : k === 'siland' ? .84 : .88 }); this.dk = drake(); this.ready = 1; }
   take(on) { this.gun = on; this.G.store.set('hagle', on ? 1 : 0); if (!on) this.stop(); this.G.snd.thud(.07); this.G.toast(on ? 'Hagla er med. Ta den fram ute på skjærene.' : 'Hagla henger på plass', 'good', 2800); }
   // why you may not shoot here, or nothing
@@ -54,7 +62,7 @@ export class Jakt {
   alt() { return { t: 'Legg bort hagla', f: () => this.stop() }; }
   near(c) { const R = this.G.foot() ? 2.2 : 4.6; return this.down.find(d => d.st !== 'fall' && !d.dog && hyp(d.x - c.x, d.z - c.z) < R); }
   pick(d) { return { t: 'Ta opp anda', f: () => this.got(d) }; }
-  got(d) { this.down.splice(this.down.indexOf(d), 1); d.m?.removeFromParent(); this.log[d.k]++; this.G.store.set('jakt', this.log); this.G.snd.thud(.06); this.G.bag?.(d); const n = this.log.stokkand + this.log.siland; this.G.toast(`${ART[d.k].n} i sekken. ${n} til sammen.`, 'good', 2400); }
+  got(d) { this.down.splice(this.down.indexOf(d), 1); d.m?.removeFromParent(); this.log[d.k]++; this.G.store.set('jakt', this.log); this.G.snd.thud(.06); this.G.bag?.(d); this.sekk.push(d.k); if (this.sekk.length > 40) this.sekk.shift(); this.keep(); const n = this.sekk.length; this.G.toast(`${ART[d.k].n} i sekken. ${n > 1 ? `Du har ${ender(n)}.` : 'Stek den i bua eller selg den på Fiskebrygga.'}`, 'good', n > 1 ? 2400 : 3800); }
   /* ---- the shot ---- */
   fire() {
     if (!this.on || this.rl > 0 || this.cd > 0) return; const G = this.G, E = G.e(), c = G.craft(), cam = E.cam, no = this.no(c); if (no) { G.toast(no, 'bad', 3000); this.stop(); return; } const D = cam.getWorldDirection(v1).clone(), P = cam.position; if (D.y < .34) for (let r = 30; r < 230; r += 14) { const x = P.x + D.x * r, z = P.z + D.z * r, y = P.y + D.y * r, h = E.stream.roofAt(x, z); if (h > -90 && y < h + 8) { G.toast('Hus i skuddlinja', 'bad', 2400); return; } }
