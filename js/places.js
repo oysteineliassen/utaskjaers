@@ -94,6 +94,7 @@ export const FLEKK = [
 ];
 // Vennesla, a map of its own
 export const VENN = [
+  { n: 'Hunsfospipa', s: '90 meter høy, med stige til toppen', x: -2510, z: -19418, r: 24 },
   { n: 'Kuleberget', s: 'Gapahuk og utsikt over Venneslafjorden', x: -2762, z: -20554, r: 26 },
   { n: 'Sherpatrappa', s: '214 trinn av stein opp til Kuleberget', x: -2788, z: -20499, r: 13 },
   { n: 'Badeplassen ved Kuleberget', s: 'Strand, stupebrygge og flåte', x: -2812, z: -20505, r: 34 },
@@ -158,6 +159,7 @@ export const STARTS = {
   gron: { n: 'Grønningen', x: 4470, z: 1000, yaw: 236, w: 'paulen', mx: 5085, mz: 2300, fly: [4600, 800, 215, 70], mc: [4376, 1072, 202] },
   venn: { n: 'Vennesla', x: -2700, z: -20160, yaw: 118, w: 'paulen', v: 1, car: [-2164, -20103, 157], mc: [-2164, -20103, 157], gaa: [-2183, -20057, 240], fly: [-2900, -20750, 140, 170] },
   kule: { n: 'Strandstien', x: -2862, z: -20462, yaw: 55, w: 'paulen', v: 1, mc: [-2745, -20372, 290], car: [-2745, -20372, 290], gaa: [-2799.5, -20450, 25] },
+  pipa: { n: 'Hunsfospipa', x: -2489, z: -19425, yaw: 355, w: 'paulen', v: 1, gaa: [-2504, -19408.5, 345], fly: [-2700, -19000, 25, 130], car: [-2380, -19150, 330], mc: [-2380, -19150, 330] },
   hunsf: { n: 'Hunsfoss', x: -2520, z: -18960, yaw: 5, w: 'paulen', v: 1, car: [-2380, -19150, 330], mc: [-2380, -19150, 330], gaa: [-2440, -19215, 330], fly: [-2640, -18640, 14, 140] },
   nyhellesund: { n: 'Ny-Hellesund', x: 1330, z: 3290, yaw: 283 },
 };

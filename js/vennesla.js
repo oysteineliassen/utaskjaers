@@ -1,10 +1,11 @@
 // Vennesla: what is built by hand there. The church from 1830, the platform, the railway with its wires and a train that runs, the
-// dam at Hunsfoss and the chimney of the old paper mill. Lines and heights are from the map and the laser scan.
+// dam at Hunsfoss (the chimney of the old paper mill is in pipe.js). Lines and heights are from the map and the laser scan.
 import * as THREE from 'three';
 import { Geo } from './objects.js';
 import { rbox } from './rigs.js';
+import { TANK } from './pipe.js';
 const loc = (L, u, v) => { const c = Math.cos(L.ry), s = Math.sin(L.ry); return [L.x + u * c + v * s, L.z - u * s + v * c]; };
-export const KIRKE = { x: -2313.5, z: -20694.6, y: 10.2, ry: -.368 }, PIPE = { x: -2511, z: -19418, y: 2.0 };
+export const KIRKE = { x: -2313.5, z: -20694.6, y: 10.2, ry: -.368 };
 const PLAT = { a: [-1893, -19742], b: [-1897.4, -19610] };
 const HVIT = [.90, .89, .86], TEGL = [.52, .20, .13], IRR = [.33, .47, .40], BET = [.56, .55, .52], GAL = [.50, .51, .52];
 // white walls of stone under a roof of red tile, a wooden tower in two stages with roofs of green copper
@@ -52,13 +53,12 @@ export function perrong(h) {
 }
 // Hunsfoss: the chimney with its flues, the dam at the head of the lagoon and the one by the power station
 export function hunsfoss(h) {
-  const g = new Geo(), f = new Geo(), P = PIPE; g.lathe(P.x, P.y - 2, P.z, [[3.7, 0], [3.3, 24], [2.75, 56], [2.35, 90], [2.1, 90.05], [2.1, 88]], [.66, .63, .555], 20, 26); for (const y of [30, 60, 86]) f.lathe(P.x, P.y + y, P.z, [[3.6 - y * .013, 0], [3.9 - y * .013, .1], [3.9 - y * .013, .22], [3.4 - y * .013, .3]], GAL, 7, 20);
-  for (const [dx, dz, y] of [[17, 7, 15], [-14, -13, 13]]) { const a = [P.x + dx, P.y + y - 5, P.z + dz], b = [P.x + dx * .14, P.y + y + 9, P.z + dz * .14]; g.rod(a, b, 1.05, [.60, .61, .62], 7, 12); }
+  const g = new Geo(), f = new Geo();
   const dam = (p, top, w) => { for (let i = 0; i < p.length - 1; i++) { const [a, b] = [p[i], p[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]), ry = Math.atan2(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 6.5)); g.box((a[0] + b[0]) / 2, -7, (a[1] + b[1]) / 2, w, 7 + top, L + .5, BET, 20, ry); for (let k = 0; k <= n; k++) { const t = k / n, x = a[0] + (b[0] - a[0]) * t, z = a[1] + (b[1] - a[1]) * t; g.box(x, -6, z, w + 1.6, 7.2 + top, 1.0, [.50, .49, .46], 20, ry); f.rod([x, top, z], [x, top + 1.05, z], .035, GAL, 7, 5); if (k < n) { const u = (k + 1) / n; f.rod([x, top + 1.05, z], [a[0] + (b[0] - a[0]) * u, top + 1.05, a[1] + (b[1] - a[1]) * u], .03, GAL, 7, 5); } } } };
   dam(DAM[0], 1.9, 2.4); dam(DAM[1], 1.9, 2.4); return [f, g];
 }
 export const DAM = [[[-2506, -19492], [-2478, -19477], [-2434, -19452]], [[-2224, -19102], [-2215, -19044]]];
-export const boxes = () => { const o = [], put = (L, u, v, w, d, H) => { const [x, z] = loc(L, u, v); o.push([x, z, w, d, L.ry, L.y, H, 0, 0, 2, 1]); }; put(KIRKE, 0, 0, 22, 11, 8.5); put(KIRKE, 13.8, 0, 6, 9.4, 7); put(KIRKE, -13.3, 0, 5.4, 5.4, 17); o.push([PIPE.x, PIPE.z, 6.4, 6.4, 0, PIPE.y, 88, 0, 0, 2, 1]); return o; };
+export const boxes = () => { const o = [], put = (L, u, v, w, d, H) => { const [x, z] = loc(L, u, v); o.push([x, z, w, d, L.ry, L.y, H, 0, 0, 2, 1]); }; put(KIRKE, 0, 0, 22, 11, 8.5); put(KIRKE, 13.8, 0, 6, 9.4, 7); put(KIRKE, -13.3, 0, 5.4, 5.4, 17); o.push([TANK.x, TANK.z, TANK.r * 1.8, TANK.r * 1.8, 0, 1.5, TANK.h, 0, 0, 2, 1]); return o; };
 // what a wheel, a foot or a hull runs against
 export function vegger() { const o = []; for (const p of DAM) for (let i = 0; i < p.length - 1; i++) { const [a, b] = [p[i], p[i + 1]], L = Math.hypot(b[0] - a[0], b[1] - a[1]); o.push({ x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2, r: 1.5, len: L / 2, fx: (b[0] - a[0]) / L, fz: (b[1] - a[1]) / L }); } return o; }
 export const HOLD = [[-2100, -19900], [-2290, -20210], [KULTUR.x, KULTUR.z], [KIRKE.x, KIRKE.z], [-1893, -19742], [-1897, -19610]];
