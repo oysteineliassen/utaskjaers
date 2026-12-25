@@ -5,7 +5,9 @@ import { Geo } from './objects.js';
 import { text, SHOP, ANSTEN } from './landmarks.js';
 import { DOOR } from './oppdrag.js';
 import { U } from './glsl.js';
-import { rooms, inn } from './fyr.js';
+import { rooms, inn as inn0 } from './fyr.js';
+import { rom as fort, inn as inn1 } from './movik.js';
+const inn = [...inn0, ...inn1];
 const I = 40, clamp = (x, a, b) => x < a ? a : x > b ? b : x, hyp = Math.hypot, hash = n => { const v = Math.sin(n * 63.7 + 9.1) * 43758.5453; return v - Math.floor(v); };
 const TILE = I + 31, PLAIN = I, GLOSS = I + 9, STEEL = I + 7, LAMP = I + 6, CLOTH = I + 30, WOOD = I + 28;
 /* ---- the shop, in its own axes: u to the right seen from outside, v out through the door ---- */
@@ -49,9 +51,9 @@ function tower(Y) {
 }
 export const place = (u, v) => { const p = L2(u, 0, v); return [p[0], p[2]]; };
 export class Rom {
-  constructor(G) { this.G = G; this.k = null; this.agn = G.store.get('agn', 0); this.K = rooms(this); }
+  constructor(G) { this.G = G; this.k = null; this.agn = G.store.get('agn', 0); this.K = { ...rooms(this), ...fort(this, () => G.kanon()) }; }
   get e() { return this.G.e(); }
-  set(k) { const e = this.e; this.k = k; e.room = k ? this.def(k) : null; const inn = k && e.room.inn; U.uRoom.value = !inn ? 0 : k === 'butikk' ? 1 : 2; if (inn && e.room.u) { const u = e.room.u; U.uRoom.value = u.room; U.uRc.value.set(u.c[0], u.c[1], Math.cos(u.c[2]), Math.sin(u.c[2])); U.uRy.value = u.y; U.uRo.value = u.open; U.uRw.value.set(...u.win); U.uRt.value.set(...u.t); U.uCut.value.z = 0; } else if (inn) { const q = k === 'butikk' ? SHOP : ANSTEN; U.uRc.value.set(q.x, q.z, Math.cos(q.ry), Math.sin(q.ry)); U.uRy.value = e.room.y; U.uCut.value.set(q.x, q.z, k === 'butikk' ? 34 : 3.2, e.room.y - 3); } else U.uCut.value.z = 0; if (this.m) for (const q in this.m) this.m[q].visible = inn && q === k; if (this.clerk) this.clerk.visible = k === 'butikk'; }
+  set(k) { const e = this.e; this.k = k; if (this.K[k]) this.K[k].sp = null; e.room = k ? this.def(k) : null; const inn = k && e.room.inn; U.uRoom.value = !inn ? 0 : k === 'butikk' ? 1 : 2; if (inn && e.room.u) { const u = e.room.u; U.uRoom.value = u.room; U.uRc.value.set(u.c[0], u.c[1], Math.cos(u.c[2]), Math.sin(u.c[2])); U.uRy.value = u.y; U.uRo.value = u.open; U.uRw.value.set(...u.win); U.uRt.value.set(...u.t); U.uCut.value.z = 0; } else if (inn) { const q = k === 'butikk' ? SHOP : ANSTEN; U.uRc.value.set(q.x, q.z, Math.cos(q.ry), Math.sin(q.ry)); U.uRy.value = e.room.y; U.uCut.value.set(q.x, q.z, k === 'butikk' ? 34 : 3.2, e.room.y - 3); } else U.uCut.value.z = 0; if (this.m) for (const q in this.m) this.m[q].visible = inn && q === k; if (this.clerk) this.clerk.visible = k === 'butikk'; }
   def(k) {
     const { M } = this.G, e = this.e; this.m ||= {}; this.r ||= {}; if (this.K[k]) { const q = this.K[k]; if (q.make && !this.m[k]) { this.m[k] = M(q.make()); e.scene.add(this.m[k]); } return q; } if (k === 'butikk') { if (!this.m.butikk) { const s = shop(); this.m.butikk = M(s.g); e.scene.add(this.m.butikk); this.sol = s.solid; } return this.r[k] ||= { inn: true, y: FL, head: 99, push: (x, z) => { let [u, v] = loc(x, z); u = clamp(u, U0 + .28, U1 - .28); v = clamp(v, V0 + .28, V1 - .28); for (let i = 0; i < 2; i++) for (const s of this.sol) { const a = clamp(u, s[0], s[1]), b = clamp(v, s[2], s[3]), dx = u - a, dz = v - b, d = hyp(dx, dz); if (d >= .26) continue; if (d > 1e-5) { u = a + dx / d * .26; v = b + dz / d * .26; } else { const q = [u - s[0], s[1] - u, v - s[2], s[3] - v], m = Math.min(...q), j = q.indexOf(m); if (!j) u = s[0] - .26; else if (j === 1) u = s[1] + .26; else if (j === 2) v = s[2] - .26; else v = s[3] + .26; } } const p = L2(u, 0, v); return [p[0], p[2]]; } }; }
     const Y = ANSTEN.Y, C = [ANSTEN.x, ANSTEN.z]; if (k === 'fyr') { if (!this.m.fyr) { this.m.fyr = M(tower(Y)); e.scene.add(this.m.fyr); } return this.r[k] ||= { inn: true, y: Y + .12, push: (x, z) => { let [dx, dz] = Tl(x - C[0], z - C[1]); if (dx > .56 && dz > -.62) dx = .56; if (dx < -.70 && Math.abs(dz) < .6) dx = -.70; if (dz > .80 && Math.abs(dx) < .5) dz = .80; const r = hyp(dx, dz); if (r > 1.38) { dx *= 1.38 / r; dz *= 1.38 / r; } return T2(dx, dz); } }; }

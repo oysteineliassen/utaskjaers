@@ -3,10 +3,11 @@ import * as THREE from 'three';
 import { Geo } from './objects.js';
 import { Craft } from './craft.js';
 import { LUFT } from './seil.js';
+import { topp } from './movik.js';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), G = 9.81, STALL = 19;
 export class Sjofly extends Craft {
   reset(x, z, yaw) { super.reset(x, z, yaw); Object.assign(this, { fl: 0, va: 0, ga: 0, bank: 0, agl: 0, t2: 0, ut: 0, ev: null, tb: 0, trg: 0 }); this.vann = [x, z, yaw]; }
-  ground(x, z) { const h = this.e.hAt(x, z), r = this.e.stream?.group.visible ? this.e.stream.roofAt(x, z) : -99; return Math.max(h, r); }
+  ground(x, z) { const h = this.e.hAt(x, z), r = this.e.stream?.group.visible ? this.e.stream.roofAt(x, z) : -99; return Math.max(h, r, x < -2650 && x > -2840 && z > -205 && z < -10 ? topp(x, z, this.e.kanon?.a ?? 3.82) : -99); }
   step(dt, inp) {
     const e = this.e; this.tb += dt; if (this.ut) { this.t2 += dt; this.vx *= Math.exp(-dt * 4); this.vz *= Math.exp(-dt * 4); this.speed = 0; this.slam = this.hit = 0; this.rpm *= Math.exp(-dt * 3); if (this.t2 > 1.7) { const v = this.vann, r = this.rpm; this.reset(...v); this.rpm = r; this.ev = 'ny'; } return; }
     if (!this.fl) { // on the floats

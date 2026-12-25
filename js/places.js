@@ -78,6 +78,7 @@ export const FLEKK = [
   { n: 'Andøya', s: 'Vest for Bragdøya', x: -2100, z: -2300, r: 480 },
   { n: 'Vågsbygd', s: 'Vestsiden av byfjorden', x: -3100, z: -3300, r: 800 },
   { n: 'Møvik', s: 'Kanonmuseet og tunnelen til Flekkerøya', x: -2600, z: -650, r: 480 },
+  { n: 'Møvik fort', s: 'Kanonmuseet og 38 cm-kanonen', x: -2700, z: -80, r: 130 },
   { n: 'Kroodden', s: 'Friluftsområde ytterst mot Vestergapet', x: -3500, z: 200, r: 520 },
   { n: 'Dvergsøya', s: 'Midt i byfjorden', x: 2600, z: -2050, r: 380 },
   { n: 'Randesund', s: 'Østsiden av byfjorden', x: 3700, z: -4300, r: 800 },
@@ -116,6 +117,7 @@ export const STARTS = {
   varde: { n: 'Vardefjellet', x: -1160, z: 2095, yaw: 146, w: 'paulen', only: 'mc', car: [-1160, 2096, 146] },
   ansten: { n: 'Anstens fyr', x: -2650, z: 3545, yaw: 62, w: 'paulen', mx: 3054, mz: 3027, fly: [-2860, 3700, 52, 95], mc: [-2594, 3302, 157] },
   oksoy: { n: 'Oksøy', x: 2112, z: 1896, yaw: 128, w: 'paulen', mx: 4690, mz: 2560, fly: [2000, 1700, 135, 75], mc: [2262, 2003.5, 200] },
+  movik: { n: 'Kanonen på Møvik', x: -2722, z: -95, yaw: 140, w: 'paulen', only: 'land', car: [-2716, -84, 140] },
   gron: { n: 'Grønningen', x: 4470, z: 1000, yaw: 236, w: 'paulen', mx: 5085, mz: 2300, fly: [4600, 800, 215, 70], mc: [4376, 1072, 202] },
   nyhellesund: { n: 'Ny-Hellesund', x: 1330, z: 3290, yaw: 283 },
 };

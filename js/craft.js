@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { acro, up as lines } from './acro.js';
 import { SEA, env } from './donning.js';
+import { topp } from './movik.js';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 // hull length fore and aft, half beam, top speed, thrust, turning, stiffness in pitch and roll
 export const JET = { kind: 'jet', f: 1.15, b: -1.0, s: .55, lift: .13, vm: 29.6, acc: 12.2, turn: 1, lean: .50, kp: 95, cp: 12, kr: 60, cr: 9.5, hump: 0, drift: 2.5, brake: 11, back: 3.2, sw: 7, rad: .7, m: 470, I: 520, hull: [[1.05, .36], [.25, .55], [-.9, .52]], touch: [[1.35, 0], [.7, .5], [.7, -.5], [-1, .45], [-1, -.45]] };
@@ -53,7 +54,7 @@ const G = 9.81, FEET = 1.02, CLIMB = 6.2;
 export class Glider {
   constructor(eng) { this.e = eng; this.p = { kind: 'fly' }; this.colliders = []; this.extra = []; this.wind = [2.6, -1.9]; this.reset(0, 0, 0, 60); }
   dir() { return [Math.sin(this.yaw), -Math.cos(this.yaw)]; }
-  ground(x, z) { const h = this.e.hAt(x, z), r = this.e.stream?.group.visible ? this.e.stream.roofAt(x, z) : -99; return Math.max(h, r); }
+  ground(x, z) { const h = this.e.hAt(x, z), r = this.e.stream?.group.visible ? this.e.stream.roofAt(x, z) : -99; return Math.max(h, r, x < -2650 && x > -2840 && z > -205 && z < -10 ? topp(x, z, this.e.kanon?.a ?? 3.82) : -99); }
   reset(x, z, yaw, up) { const g = this.e.worlds ? Math.max(0, this.ground(x, z)) : 0; Object.assign(this, { x, z, y: up === undefined ? Math.max(g + 45, this.y || 0) : g + up, yaw, vx: 0, vy: 0, vz: 0, va: 11.4, roll: 0, wr: 0, pitch: 0, wp: 0, thr: 0, steer: 0, br: 0, rpm: .2, mode: 'air', inW: false, air: 0, hit: 0, slam: 0, speed: 10, agl: 50, vario: 0, wing: [0, 0], ev: null, t: 0, turb: [0, 0, 0], safe: [x, z, yaw], hold: null, ac: null, Y: 0, sp: 0, wo: 0, spA: 0, ls: 0, lt: 0, pk: 0, won: 0, fb: 0, ex: null, tw: 0, lowT: 0, load: 1 }); this.focus(0); }
   // what the outside camera looks at: the pilot, or the middle of the circle while going round
   focus(dt) { const o = this.ac && !this.ac.heli && this.ac.ph < 2 ? 1 : 0; this.fb += (o - this.fb) * (1 - Math.exp(-dt * 2.6)); const U = lines(this), k = this.fb; this.foc = { x: this.x + U[0] * 8.5 * k, y: this.y + (U[1] * 8.5 - 2.7) * k, z: this.z + U[2] * 8.5 * k }; }

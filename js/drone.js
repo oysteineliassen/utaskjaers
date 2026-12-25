@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Geo } from './objects.js';
 import { rbox, tube } from './rigs.js';
 import { mann } from './laan.js';
+import { topp } from './movik.js';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, hyp = Math.hypot, wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const MAKS = 120, REKK = 600, TID = 480; // metres up, metres out, seconds on a battery
 function kropp() { const g = new Geo(), C = [.30, .31, .325], D = [.10, .105, .11]; g.at(0, 0, 0); rbox(g, 0, .02, 0, .085, .058, .175, .022, C, 9); rbox(g, 0, .055, .015, .060, .014, .110, .006, D, 0); rbox(g, 0, -.012, -.088, .046, .042, .034, .012, D, 9); g.lathe(0, -.012, -.108, [[0, -.001], [.013, 0], [.013, .004], [0, .006]], [.02, .025, .03], 9, 10); for (const [s, t] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) { tube(g, [[s * .035, .02, t * .06], [s * .125, .034, t * .118]], [.012, .009], C, 9, 7); g.rod([s * .125, .018, t * .118], [s * .125, .058, t * .118], .014, D, 9, 9); g.rod([s * .125, .018, t * .118], [s * .128, -.045, t * .124], .005, C, 0, 6); } rbox(g, 0, .02, .089, .05, .012, .004, .002, [.9, .12, .05], 14); return g; }
@@ -12,7 +13,7 @@ export class Drone {
   constructor(G) { this.G = G; this.st = null; this.p = { kind: 'fot' }; this.x = this.y = this.z = 0; this.yaw = 0; this.speed = 0; this.z1 = 1; this.lyn = 0; }
   get on() { return !!this.st; }
   get view() { return this.st === 'fri' || this.st === 'hjem'; }
-  floor(x, z, y) { const e = this.G.e(), c = this.G.craft(); return Math.max(c.floor ? c.floor(x, z, y + .6) : e.gS(x, z, y + 1), x > 274.8 && x < 280.5 && z > 624.9 && z < 633.7 ? 5.7 : -99, e.stream?.group.visible ? e.stream.roofAt(x, z) : -99, e.waterY(x, z)); }
+  floor(x, z, y) { const e = this.G.e(), c = this.G.craft(); return Math.max(c.floor ? c.floor(x, z, y + .6) : e.gS(x, z, y + 1), x > 274.8 && x < 280.5 && z > 624.9 && z < 633.7 ? 5.7 : -99, e.stream?.group.visible ? e.stream.roofAt(x, z) : -99, e.waterY(x, z), x < -2650 && x > -2840 && z > -205 && z < -10 ? topp(x, z, e.kanon?.a ?? 3.82) : -99); }
   ready() { const { S, craft, foot, paulen } = this.G, c = craft(), e = this.G.e(); return !this.st && foot() && paulen() && S.state === 'ride' && !S.race && !S.sw && !S.nap && S.fleet && !c.inn && !c.swim && !c.climb && !c.wet && !e.room?.inn; }
   start() {
     const { S, craft, toast, M, snd } = this.G, c = craft(), e = this.G.e(); if (!this.ready()) return; if (S.uv > .35) { toast('For mye vind for dronen', 'bad', 2200); return; } let s = null; for (const a of [0, .4, -.4, .8, -.8, 1.3, -1.3, 2, -2, 3.1]) { const x = c.x + Math.sin(c.yaw + a) * 1.7, z = c.z - Math.cos(c.yaw + a) * 1.7, y = this.floor(x, z, c.y); if (Math.abs(y - c.y) < .45) { s = [x, y, z, a]; break; } } if (!s) { toast('Ikke plass til å ta av her', 'bad', 2200); return; }
