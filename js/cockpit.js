@@ -31,6 +31,7 @@ void main(){
   // light bounced up from the sea under chin, arms and bars
   c+=a*.3183*(uSH[0]*.24+uSunCol*.05*sunVis(wp.xz,1.))*sat(.35-n.y)*ao;
   c+=a*uSH[0]*.10*sat(uIn)*step(-.95,vO.z);
+  if(uUw.x>.5&&uHLd.w>.01)c+=a*.3183*beam0(wp,n)*.40; // the torch on what you hold under water
   c*=1.-.88*uTy.w;
   o=vec4(clamp(c,0.,60.),0.);
 }`.replace('void main(){', 'vec3 teal0(){return vec3(.004,.03,.028)*uSH[0];}\nvoid main(){');

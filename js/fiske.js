@@ -1,7 +1,7 @@
 // Fishing: rod from pier, rock or boat, crab pots, and the book of what you have caught.
 import * as THREE from 'three';
 import { Geo } from './objects.js';
-import { fish } from './fiskform.js';
+import { fish, krabbe, hummer } from './fiskform.js';
 import { U } from './glsl.js';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, hyp = Math.hypot, rnd = (a, b) => a + (b - a) * Math.random();
 // size range in cm, weight factor, depth range, how common by day and by night, strength, smallest allowed size, colours, shape
@@ -20,13 +20,12 @@ export const ARTER = {
   flyndre: { n: 'Rødspette', k: 1.05, min: 27, tip: 'Med harpun. Ligger flatt på sandbunnen.' },
   berggylt: { f: 'leppe', n: 'Berggylt', k: 1.7, h: .30, w: .15, spots: 1, back: [.24, .30, .13], side: [.52, .36, .17], bel: [.66, .52, .34], tip: 'Med harpun. Bare fra 22 til 28 cm, de store skal stå.' },
   breiflabb: { n: 'Breiflabb', k: 1.5, tip: 'Med harpun, dypere enn åtte meter. Den ser ut som bunnen.' },
-  krabbe: { n: 'Taskekrabbe', min: 11, tip: 'I teine. Sett den fra båten og trekk den etter ei natt.' },
-  hummer: { n: 'Hummer', ban: 'Hummer er fredet utenom høsten', tip: 'I teine, en sjelden gang.' },
+  krabbe: { n: 'Taskekrabbe', min: 11, tip: 'Med hånda når du dykker, eller i teine fra båten.' },
+  hummer: { n: 'Hummer', ban: 'Hummer er fredet utenom høsten', tip: 'Løft den på bunnen når du dykker. Den skal alltid ut igjen.' },
 };
 const cm = v => Math.round(v) + ' cm', kg = v => (v < 1 ? v.toFixed(2) : v.toFixed(1)).replace('.', ',') + ' kg';
 
-export function crab(hum) { const g = new Geo(), A = hum ? [.07, .10, .22] : [.56, .23, .10], B = hum ? [.62, .32, .16] : [.80, .55, .36], K = [.06, .05, .05]; g.at(0, -.10, 0); const N = 18, S = 6, v0 = g.p.length / 3, P = (i, j) => { const a = i / N * 6.2832, f = j / S * Math.PI - Math.PI / 2; return [Math.cos(a) * Math.cos(f) * (hum ? .055 : .11), Math.sin(a) * Math.cos(f) * (hum ? .12 : .072), Math.sin(f) * (hum ? .045 : .032)]; }; for (let i = 0; i < N; i++) for (let j = 0; j < S; j++) g.quad(P(i, j), P(i + 1, j), P(i + 1, j + 1), P(i, j + 1), j > 2 ? A : B, 12); g.smooth(v0, .3); if (hum) for (let i = 0; i < 6; i++) g.box(0, -.15 - i * .030, 0, .085 - i * .005, .026, .06, A, 12);
-  for (const s of [1, -1]) { g.rod([s * .06, .04, 0], [s * .13, .08, .01], .016, A, 12, 7); g.lathe(s * .14, .075, .01, [[.012, 0], [.032, .02], [.034, .055], [.016, .09], [0, .10]], A, 12, 9); g.lathe(s * .125, .150, .01, [[.013, 0], [.011, .03], [0, .045]], K, 12, 7); for (let i = 0; i < 4; i++) { const y = .02 - i * .028; g.rod([s * .07, y, 0], [s * .135, y + .012, .025], .007, A, 12, 5); g.rod([s * .135, y + .012, .025], [s * .17, y - .045, 0], .005, A, 12, 5); } if (hum) g.rod([s * .015, .11, .01], [s * .09, .34, .03], .003, [.55, .15, .08], 0, 4); } return g; }
+export function crab(hum) { const g = hum ? hummer({ s: 12, b: 12, h: 12 }) : krabbe({ s: 12, b: 12 }), V = a => { for (let i = 0, n = a === g.n ? 4 : 3; i < a.length; i += n) { const y = a[i + 1]; a[i + 1] = -a[i + 2]; a[i + 2] = y; } }; V(g.p); V(g.n); return g; } // held up to look at: from lying flat to standing on its tail
 function pot() { const g = new Geo(); g.at(0, 0, 0); g.lathe(0, -.16, 0, [[0, 0], [.13, .05], [.19, .18], [.15, .32], [.05, .40], [.045, .47], [0, .47]], [.97, .42, .03], 9, 14); g.rod([0, .28, 0], [0, 1.25, 0], .012, [.85, .85, .82], 0, 5); for (const s of [1, -1]) { const p = [[0, .95, 0], [.26, 1.0, .03], [0, 1.24, 0]]; s > 0 ? g.tri(...p, [.05, .05, .06], 10) : g.tri(p[1], p[0], p[2], [.05, .05, .06], 10); } return g; }
 function float() { const g = new Geo(); g.at(0, 0, 0); g.lathe(0, -.07, 0, [[0, 0], [.035, .02], [.052, .07]], [.95, .95, .94], 9, 12); g.lathe(0, 0, 0, [[.052, 0], [.040, .045], [.008, .070], [.008, .15], [0, .15]], [.92, .10, .05], 9, 12); return g; }
 const SEG = 9, ROD = 2.25;
@@ -52,7 +51,7 @@ export class Fiske {
   keep(on) { const q = this.got, G = this.G; if (on) { this.box.push([q.k, Math.round(q.l), +q.w.toFixed(2)]); G.store.set('botte', this.box); G.caught?.(q); } else G.snd.burst(.18, 900, .35); this.show.visible = false; this.show = null; this.st = 'klar'; }
   note(k, l, w, n = 1) { const L = this.log[k] || { n: 0, l: 0, w: 0 }, rec = l > L.l; this.log[k] = { n: L.n + n, l: Math.max(L.l, Math.round(l)), w: Math.max(L.w, +w.toFixed(2)) }; this.G.store.set('fangst', this.log); return rec && L.n > 0; }
   // taken with the harpoon
-  ta(k, l, w) { this.box.push([k, Math.round(l), +w.toFixed(2)]); this.G.store.set('botte', this.box); const rec = this.note(k, l, w); this.G.caught?.({ k, l, w, harpun: 1 }); return rec; }
+  ta(k, l, w, via = 'harpun') { this.box.push([k, Math.round(l), +w.toFixed(2)]); this.G.store.set('botte', this.box); const rec = this.note(k, l, w); this.G.caught?.({ k, l, w, via }); return rec; }
   /* ---- each frame ---- */
   build() { const { M, e } = this.G, sc = e().scene; this.rod = new THREE.Group(); this.seg = []; let par = this.rod; for (let i = 0; i < SEG; i++) { const g = new Geo(), l = ROD / SEG, r = i => .011 * (1 - i / SEG) + .0022; g.at(0, 0, 0); if (i === 0) { g.rod([0, -.34, 0], [0, l, 0], .015, [.66, .50, .34], 0, 9); g.rod([0, .02, 0], [0, .02, .10], .010, [.12, .12, .13], 7, 6); g.lathe(0, -.012, .13, [[0, 0], [.036, .004], [.036, .06], [0, .064]], [.15, .16, .18], 7, 14); g.rod([-.03, .02, .13], [-.10, .02, .13], .006, [.7, .7, .72], 7, 6); g.box(-.10, -.012, .13, .02, .06, .02, [.08, .08, .09], 0); } else g.rod([0, 0, 0], [0, l, 0], r(i), [.09, .10, .13], 9, 6); const m = M(g); m.position.y = i ? ROD / SEG : 0; par.add(m); this.seg.push(m); par = m; } this.end = new THREE.Object3D(); this.end.position.y = ROD / SEG; par.add(this.end); const u = new Geo(); u.at(0, 0, 0); u.rod([0, 0, 0], [0, 0, 1], 1, [.80, .84, .86], 9, 4); const um = M(u); this.line = new THREE.Group(); for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(um.geometry, um.material); m.renderOrder = 2; m.frustumCulled = false; this.line.add(m); } this.dupp = M(float()); sc.add(this.rod, this.line, this.dupp); this.tip = new THREE.Vector3(); }
   pose(dt) { // the rod sits in your right hand and bends with the pull
@@ -84,7 +83,7 @@ export class Fiske {
   buoys(dt) { const { M, e, floaty, paulen } = this.G; this.bm ||= []; const on = paulen(); for (let i = 0; i < 8; i++) { const p = this.pots[i]; let m = this.bm[i]; if (!p || !on) { if (m) m.visible = false; continue; } const c = e().cam.position, near = hyp(p.x - c.x, p.z - c.z) < 420; if (!near) { if (m) m.visible = false; continue; } if (!m) { m = this.bm[i] = M(pot()); e().scene.add(m); } m.visible = true; floaty(m, p.x, p.z, i, .3, .3, dt, 1.4); } }
   /* ---- the fridge ---- */
   store(m = '') { const n = this.box.length, w = this.box.reduce((a, b) => a + b[2], 0); this.fridge.push(...this.box); if (this.fridge.length > 60) this.fridge.splice(0, this.fridge.length - 60); this.box.length = 0; this.G.store.set('botte', this.box); this.G.store.set('kjoleskap', this.fridge); this.G.toast(`${n === 1 || m ? 'Fangsten' : n + ' stykker'}${m} i kjøleskapet, ${kg(w)}`, 'good', 3000); this.G.snd.thud(.12); }
-  book() { const w = this.fridge.reduce((a, b) => a + b[2], 0), T = {}; for (const [k] of this.fridge) T[k] = (T[k] || 0) + 1; return { head: this.fridge.length ? `I kjøleskapet: ${Object.entries(T).map(([k, n]) => n + ' ' + ARTER[k].n.toLowerCase()).join(', ')}. Til sammen ${kg(w)}.` : 'Kjøleskapet er tomt for fisk.', rows: Object.entries(ARTER).map(([k, q]) => { const l = this.log[k]; return { n: q.n, ok: !!l, a: l ? `${l.n} tatt` : 'Ikke tatt', b: l ? `Største: ${cm(l.l)}, ${kg(l.w)}` : q.tip }; }) }; }
+  book() { const w = this.fridge.reduce((a, b) => a + b[2], 0), T = {}; for (const [k] of this.fridge) T[k] = (T[k] || 0) + 1; return { head: this.fridge.length ? `I kjøleskapet: ${Object.entries(T).map(([k, n]) => n + ' ' + ARTER[k].n.toLowerCase()).join(', ')}. Til sammen ${kg(w)}.` : 'Kjøleskapet er tomt for fisk.', rows: Object.entries(ARTER).map(([k, q]) => { const l = this.log[k]; return { n: q.n, ok: !!l, a: l ? `${l.n} ${k === 'hummer' ? 'målt' : 'tatt'}` : k === 'hummer' ? 'Ikke målt' : 'Ikke tatt', b: l ? `Største: ${cm(l.l)}, ${kg(l.w)}` : q.tip }; }) }; }
   mat() { for (const L of [this.fridge, this.box]) { const i = L.findIndex(q => q[0] !== 'krabbe'); if (i < 0) continue; const k = L.splice(i, 1)[0][0]; this.G.store.set('kjoleskap', this.fridge); this.G.store.set('botte', this.box); return k; } return null; }
 }
 const X = new THREE.Vector3(1, 0, 0), Z = new THREE.Vector3(0, 0, 1), v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), v3 = new THREE.Vector3(), q1 = new THREE.Quaternion(), e0 = new THREE.Euler();

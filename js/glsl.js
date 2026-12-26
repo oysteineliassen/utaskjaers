@@ -6,7 +6,7 @@ export const WORLD = { id: 'main', W: 2306, H: 1583, res: 2.5, sx: 2306 * 2.5, s
 const v3 = () => new THREE.Vector3();
 export const U = {
   uTime: { value: 0 }, uCam: { value: v3() },
-  tSkyA: { value: null }, tSkyB: { value: null }, uSkyMix: { value: 0 },
+  tSkyA: { value: null }, tSkyB: { value: null }, uSkyMix: { value: 0 }, uSkB: { value: 0 },
   uSunDir: { value: v3() }, uSunCol: { value: v3() }, uSunTan: { value: .1 }, uLit: { value: v3() }, uLitT: { value: .1 },
   uSH: { value: Array.from({ length: 9 }, v3) },
   uFog: { value: new THREE.Vector2(.0002, 1) }, uWet: { value: 0 }, uStorm: { value: 0 }, uAmp: { value: 1 },
@@ -16,12 +16,12 @@ export const U = {
 export const COMMON = /* glsl */`
 precision highp float; precision highp int; precision highp sampler2D; precision highp sampler2DArray; precision highp sampler2DShadow;
 uniform float uSnow; uniform vec4 uTn[2],uTy,uHus,uPL[4],uRc,uCut,uRw,uRt,uUw,uHLd; uniform vec3 uHLp; uniform float uNight,uMor,uFV,uPn,uRoom,uRy,uRo,uIx;
-uniform vec3 uLit; uniform float uTime,uSkyMix,uSunTan,uLitT,uWet,uStorm,uAmp,uLamp,uDet,uEve; uniform vec3 uSkR; uniform vec2 uWS; uniform vec3 uCam,uSunDir,uSunCol,uSH[9]; uniform vec2 uFog;
+uniform vec3 uLit; uniform float uTime,uSkyMix,uSunTan,uLitT,uWet,uStorm,uAmp,uLamp,uDet,uEve; uniform vec3 uSkR; uniform float uSkB; uniform vec2 uWS; uniform vec3 uCam,uSunDir,uSunCol,uSH[9]; uniform vec2 uFog;
 uniform vec4 uMO; uniform float uTF; uniform sampler2D tSkyA,tSkyB,tHeight,tNormal,tLight,tMats,tSea,iHeight,iNormal,iLight,iMats;
 #define WS uWS
 float sat(float x){return clamp(x,0.,1.);}
 vec2 skyUV(vec3 d){float e=asin(clamp(d.y,.0005,1.))/1.5707963;return vec2(atan(d.x,-d.z)/6.2831853-uSkR.x,clamp((-.3+sqrt(.09+2.8*e))/1.4,.002,.998));}
-vec3 sky(vec3 d,float lod){vec2 u=skyUV(d);vec3 a=textureLod(tSkyA,u,lod).rgb,b=textureLod(tSkyB,u,lod).rgb;a=pow(a,vec3(2.4))*5.;b=pow(b,vec3(2.4))*5.;return mix(a,b,uSkyMix);}
+vec3 sky(vec3 d,float lod){vec2 u=skyUV(d);vec3 a=textureLod(tSkyA,u,lod).rgb,b=textureLod(tSkyB,vec2(u.x+uSkB,u.y),lod).rgb;a=pow(a,vec3(2.4))*5.;b=pow(b,vec3(2.4))*5.;return mix(a,b,uSkyMix);}
 vec3 irr(vec3 n){n=vec3(n.x*uSkR.y+n.z*uSkR.z,n.y,n.z*uSkR.y-n.x*uSkR.z);vec3 r=uSH[0]*.886227+2.*.511664*(uSH[1]*n.y+uSH[2]*n.z+uSH[3]*n.x)+2.*.429043*(uSH[4]*n.x*n.y+uSH[5]*n.y*n.z+uSH[7]*n.x*n.z)+uSH[6]*(.743125*n.z*n.z-.247708)+.429043*uSH[8]*(n.x*n.x-n.y*n.y);return max(r,vec3(0));}
 vec2 wuv(vec2 p){return (p-uMO.xy)/WS;}
 // In the full-size world the t-maps are a sheet of 2.5 m that wraps round and holds what lies near you (uWin says where it is
