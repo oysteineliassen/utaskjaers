@@ -9,6 +9,7 @@ import { VARE, KASSE, place } from './rom.js';
 import { SEA, DIR } from './donning.js';
 import { REDNING } from './uvaer.js';
 import { VENN, Venn, fyr } from './vennopp.js';
+import { Kross } from './kross.js';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, hyp = Math.hypot, IN = 40;
 export const BOARD = [278.12, F + 1.47, 628.17], TOP = [-1164, 2196], DOOR = (() => { const c = Math.cos(SHOP.ry), s = Math.sin(SHOP.ry), u = 3.0, v = 21.5; return [SHOP.x + u * c + v * s, SHOP.z - u * s + v * c]; })(), QUAY = [287, 602], BENCH = [275.6, F + .93, 627.56], FRIDGE = [275.9, F + 1.2, 630.3];
 const THE = { jet: 'vannscooteren', bat: 'båten', bil: 'bilen', mc: 'motocrossen', fly: 'paraglideren' }, WHERE = { jet: 'ved brygga', bat: 'ved brygga', bil: 'på grusen ved vika', mc: 'på grusen ved vika', fly: 'på toppen bak bua' };
@@ -37,7 +38,7 @@ function distress() { // boat hook with an orange cloth
   const g = new Geo(); g.at(0, 0, 0); g.rod([.55, .5, .9], [.55, 2.9, .75], .018, [.80, .70, .50], 0, 6); const N = 8; for (const s of [1, -1]) for (let i = 0; i < N; i++) { const X = i / N * .95, Y = (i + 1) / N * .95, k = a => Math.sin(a * 6) * .06 + s * .004; const p = [[.57 + X, 2.15 - X * .10, .77 + k(X)], [.57 + Y, 2.15 - Y * .10, .77 + k(Y)], [.57 + Y, 2.85 - Y * .14, .77 + k(Y)], [.57 + X, 2.85 - X * .14, .77 + k(X)]]; s > 0 ? g.quad(...p, [.98, .33, .02], 10) : g.quad(p[1], p[0], p[3], p[2], [.98, .33, .02], 10); } return g; }
 
 export class Oppdrag {
-  constructor(G) { this.G = G; this.log = G.store.get('oppdrag', {}); this.m = null; this.goal = null; this.left = null; this.venn = new Venn(G); }
+  constructor(G) { this.G = G; this.log = G.store.get('oppdrag', {}); this.m = null; this.goal = null; this.left = null; this.venn = new Venn(G); this.kross = new Kross(G); }
   get all() { return LIST; }
   /* ---- the board on the wall ---- */
   dress() { if (this.brd) return; const { M, e } = this.G, o = this.brd = new THREE.Group(); o.add(M(board())); LIST.forEach((_, i) => { const t = M(tick(i)); o.add(t); }); e().scene.add(o); this.marks(); }
@@ -64,7 +65,7 @@ export class Oppdrag {
   tick(dt) {
     { // the swell out at sea: rises for the errand, and rolls by itself in bad weather
       const q = this.m, on = SEA.on = this.G.paulen(), T = !on ? 0 : q?.id === 'bolger' ? q.sea || 0 : this.G.S.w < .45 ? 1.1 : 0, g = on && this.G.S.uv > .02 && q?.id !== 'bolger' ? 1 : 0, T1 = g !== SEA.gale ? 0 : g ? 1.55 * this.G.S.uv : T; SEA.h += clamp(T1 - SEA.h, -dt * (g !== SEA.gale ? .6 : .14), dt * .26); if (g !== SEA.gale && SEA.h < .02) SEA.gale = g; }
-    const near = hyp(this.G.craft().x - 277.7, this.G.craft().z - 627.5) < 60; if (this.brd) this.brd.visible = near && this.G.paulen(); if (this.left) { const c = this.G.craft(); if (hyp(c.x - this.left.x, c.z - this.left.z) > 150) { this.drop(); } else this.left.f(dt); } this.hands(dt); this.venn.tick();
+    const near = hyp(this.G.craft().x - 277.7, this.G.craft().z - 627.5) < 60; if (this.brd) this.brd.visible = near && this.G.paulen(); if (this.left) { const c = this.G.craft(); if (hyp(c.x - this.left.x, c.z - this.left.z) > 150) { this.drop(); } else this.left.f(dt); } this.hands(dt); this.venn.tick(); this.kross.tick(dt, this);
     const m = this.m; if (!m) return; if (!this.G.paulen()) return; m.t += dt; { const v = VENN.includes(m.def), h = this.G.e().kart === 'venn'; if (v !== h && !m.def.begge) { this.goal = v ? { t: 'Dra til Vennesla', p: null, sub: 'Ta toget eller kjør oppover dalen' } : { t: 'Dra tilbake til kysten', p: null, sub: 'Ta toget eller kjør nedover dalen' }; return; } } m.def.tick.call(this, m, dt);
   }
   hands(dt) { // the bag swings at your side while you walk

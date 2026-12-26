@@ -7,6 +7,7 @@ import { SKOG, HOPP } from './skogen.js';
 import { UTFOR } from './ski.js';
 import { skap, SKAP } from './vilt.js';
 import { PIPE } from './pipe.js';
+import { KSTART } from './kross.js';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, hyp = Math.hypot, D = Math.PI / 180, no = v => v.toFixed(1).replace('.', ',');
 const dec = s => { const v = s.split(' ').map(Number), o = []; let a = 0, b = 0, c = 0; for (let i = 0; i < v.length; i += 3) o.push([(a += v[i]) / 10, (b += v[i + 1]) / 10, (c += v[i + 2]) / 10]); return o; };
 export const L = dec(SKOG), LEN = L.length * 5, LAND = [-2727, -20566], TAVLE = [-2186, -20064.6, 28 * D], VED = [-2786.2, -20491.2], BAL = [-2751.6, -20554.6, 43.78], VANN = [-2803, -20443], GULL = 165, SOLV = 200;
@@ -47,6 +48,9 @@ export const VENN = [
       if (!mc) { m.st = 0; toast('Løpet er avbrutt. Kjør til starten igjen.', 'bad', 3000); return; } let b = 9; for (let k = 0; k < 9; k++) { const j = m.i + k; if (j > n) break; const p = L[j % n], d = hyp(c.x - p[0], c.z - p[1]); if (d < 7.5 && k) { m.i = j; } if (d < b) b = d; } m.lost = b < 9 ? 0 : m.lost + dt;
       if (m.i >= n) { const t = m.t; return this.done(t < GULL ? 'Gull i Skogsløypa' : t < SOLV ? 'Sølv i Skogsløypa' : 'Runden er fullført', t < GULL ? 400 : t < SOLV ? 150 : 0, t < GULL ? 'Gulltid' : 'Sølvtid'); }
       const j = Math.min(n, m.i + 11) % n, p = L[m.lost > 1.2 ? (m.i + 1) % n : j]; this.goal = { t: m.lost > 1.2 ? 'Tilbake i løypa' : 'Følg løypa', p: [p[0], p[2] + 2.6, p[1]], sub: `${fmt(m.t).replace(/,.*/, '')} · ${Math.round(m.i / n * 100)} %`, hot: m.lost > 1.2 }; } },
+  { id: 'kross', n: 'Crossbanen', k: 'Motocross', d: 'Tre runder på jordbanen på platået øst for byen. Den beste runden teller. Skyv spaken fram før et hopp og slipp på kanten.',
+    start(m) { m.n = 0; m.best = null; this.G.near('mc'); }, tick(m) { const { craft, toast } = this.G, c = craft(), mc = c.p.kind === 'mc', R = this.kross; if (!mc || !R.near(c)) { via(this, ['mc'], mc ? 'Kjør til crossbanen' : 'Ta motocrossen', [KSTART[0], 181, KSTART[1]], 'På platået øst for byen'); return; }
+      if (R.rund) { m.n++; m.best = Math.min(m.best ?? 1e9, R.rund); if (m.n >= 3) { const t = m.t = m.best; return this.done(t < 56 ? 'Gull på crossbanen' : t < 66 ? 'Sølv på crossbanen' : 'Tre runder i boks', t < 56 ? 500 : t < 66 ? 200 : 0, t < 56 ? 'Gulltid' : 'Sølvtid'); } } } },
   { id: 'orret', n: 'Ørret til kvelds', k: 'Fiskestang', d: 'Fang tre ørret på minst 25 cm fra Strandstien eller badeplassen.',
     start(m) { m.n = 0; }, tick(m) { this.goal = { t: 'Fisk ørret i Venneslafjorden', p: at(this.G.craft(), VANN[0], VANN[1], 60) ? null : [VANN[0], 3.4, VANN[1]], sub: `${m.n} av 3` }; if (m.n >= 3) this.done('Tre fine ørret'); } },
   { id: 'ved', n: 'Ved til gapahuken', k: 'Til fots', d: 'Bær en børe ved fra badeplassen opp sherpatrappa og fyr opp bålet på toppen.',

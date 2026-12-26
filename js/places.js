@@ -109,6 +109,7 @@ export const VENN = [
   { n: 'Hunsfoss fabrikker', s: 'Papirfabrikken ved fossen', x: -2426, z: -19343, r: 190 },
   { n: 'Hunsøya', s: 'Mellom fossen og fabrikken', x: -2098, z: -19118, r: 190 },
   { n: 'Vennesla sentrum', s: 'Venneslamoen', x: -2160, z: -19940, r: 230 },
+  { n: 'Crossbanen', s: 'Jordbane med hopp på platået i øst', x: -640, z: -19700, r: 105 },
   { n: 'Graslia', s: 'Øst for jernbanen', x: -1790, z: -19460, r: 200 },
   { n: 'Holte', s: 'Boligfeltet nord for kirka', x: -2080, z: -21091, r: 190 },
   { n: 'Brandehei', s: 'Mellom sentrum og jernbanen', x: -1906, z: -20806, r: 190 },
@@ -163,6 +164,7 @@ export const STARTS = {
   kule: { n: 'Strandstien', x: -2862, z: -20462, yaw: 55, w: 'paulen', v: 1, mc: [-2745, -20372, 290], car: [-2745, -20372, 290], gaa: [-2799.5, -20450, 25] },
   pipa: { n: 'Hunsfospipa', x: -2489, z: -19425, yaw: 355, w: 'paulen', v: 1, gaa: [-2504, -19408.5, 345], fly: [-2700, -19000, 25, 130], car: [-2380, -19150, 330], mc: [-2380, -19150, 330] },
   hunsf: { n: 'Hunsfoss', x: -2520, z: -18960, yaw: 5, w: 'paulen', v: 1, car: [-2380, -19150, 330], mc: [-2380, -19150, 330], gaa: [-2440, -19215, 330], fly: [-2640, -18640, 14, 140] },
+  kross: { n: 'Crossbanen', x: -706, z: -19639.5, yaw: 90, w: 'paulen', v: 1, only: 'land', mc: [-706, -19639.5, 90], car: [-712, -19626.5, 90], gaa: [-702, -19629, 60] },
   nyhellesund: { n: 'Ny-Hellesund', x: 1330, z: 3290, yaw: 283 },
 };
 export const RACES = [

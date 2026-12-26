@@ -9,6 +9,7 @@ import { chassis, fork, sving, bars, mcWheel, rider } from './moto.js';
 import { tube } from './rigs.js';
 import { F } from './indoor.js';
 import { LINJE } from './loyper.js';
+import { KROSS } from './krossdata.js';
 import { Seiler, Rigg, LUFT } from './seil.js';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, hyp = Math.hypot, wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), D = 180 / Math.PI;
 export const CUP = {
@@ -19,8 +20,9 @@ export const CUP = {
   seil: { n: 'Regattaen', k: 'Seilbåt', L: [
     { id: 's1', n: 'Paulen', d: 'Ut av bukta, rundt Vasskjær og hjem', laps: 1, w: [2, 2.1] }, { id: 's2', n: 'Kinn', d: 'Rundt Kinn og tilbake', laps: 1, w: [2, 2.2] }, { id: 's3', n: 'Oksøy', d: 'Hele veien rundt Oksøy', laps: 1, w: [2, 2.8] }] },
   mc: { n: 'Motocrosscupen', k: 'Motocross', L: [
-    { id: 'm3', n: 'Berge', d: 'To runder i lyngheia på vestsida', laps: 2, loop: 1, w: [2, 2.1] }, { id: 'm1', n: 'Vardefjellet', d: 'To runder over fjellet', laps: 2, loop: 1, w: [1.2, 2] }, { id: 'm2', n: 'Sørheia', d: 'To runder på svabergene i sør', laps: 2, loop: 1, w: [2, 2.9] }] }
+    { id: 'm3', n: 'Berge', d: 'To runder i lyngheia på vestsida', laps: 2, loop: 1, w: [2, 2.1] }, { id: 'm1', n: 'Vardefjellet', d: 'To runder over fjellet', laps: 2, loop: 1, w: [1.2, 2] }, { id: 'kr', n: 'Crossbanen', d: 'Tre runder på jordbanen ved Vennesla', laps: 3, loop: 1, w: [2, 2], dag: 1 }] }
 };
+LINJE.kr = KROSS.split(' ').map(Number).filter((_, i) => i % 3 < 2).map(v => v / 10).join(' ');
 const NAVN = ['Reidar', 'Synnøve', 'Tobben', 'Gunhild', 'Kalle'], COL = [[.05, .20, .52], [.95, .66, .04], [.04, .34, .16], [.70, .05, .05], [.42, .13, .48]], GOD = [1, .985, .965, .945, .92];
 export const POENG = [10, 8, 6, 4, 3, 2]; const PREMIE = [1500, 1000, 700, 400, 250, 150], SUM = [5000, 2500, 1500], STEG = { jet: 190, bat: 260, mc: 95, seil: 330 }, HALV = { jet: 15, bat: 19, mc: 6.5, seil: 46 }, BREI = { jet: 3.4, bat: 5.2, mc: 2.1, seil: 7 };
 /* ---- the line ---- */
@@ -49,7 +51,7 @@ export class Lop {
   race(k) {
     const C = CUP[k], c = this.st(k), q = C.L[c.i], l = this.lines ||= {}, L = l[q.id] ||= line(q.id, q.loop, q.laps), a = L.at(0), n = Math.max(3, Math.round(L.LEN / STEG[k])), g = [];
     for (let lap = 0; lap < q.laps; lap++) for (let i = 1; i <= n; i++) { const s = (lap + i / n) * L.LEN, p = L.at(i === n && !q.loop ? s - .5 : s); g.push([p[0], p[1], p[2], p[3], s]); }
-    const back = k === 'bat' ? 16 : k === 'mc' ? 5 : k === 'seil' ? 14 : 9; return { id: 'cup_' + k, vs: k, q, n: q.n, d: q.d, w: q.w, g, laps: q.laps, per: n, half: HALV[k], L, start: [a[0] - a[2] * back, a[1] - a[3] * back, Math.atan2(a[2], -a[3]) * D], path: [...L.Q, ...(q.loop ? [L.Q[0]] : [])], world: 'paulen', medal: [0, 0, 0] };
+    const back = k === 'bat' ? 16 : k === 'mc' ? 5 : k === 'seil' ? 14 : 9; return { id: 'cup_' + k, vs: k, q, n: q.n, d: q.d, w: q.w, dag: q.dag, g, laps: q.laps, per: n, half: HALV[k], L, start: [a[0] - a[2] * back, a[1] - a[3] * back, Math.atan2(a[2], -a[3]) * D], path: [...L.Q, ...(q.loop ? [L.Q[0]] : [])], world: 'paulen', medal: [0, 0, 0] };
   }
   /* ---- before the start ---- */
   geo(k, i) { const id = k + i, S = this.shell ||= {}; if (S[id]) return S[id]; const g = new Geo(), C = COL[i]; g.at(0, 0, 0); if (k === 'jet') { const o = jetOut(); styrer(o, C); return S[id] = tint(o.build([[0, 0, 0, 0]]), [[235, 235, 235], [235, 236, 235]], C); }
@@ -75,7 +77,7 @@ export class Lop {
     const rub = this.st(this.k).lv, lv = Math.min(1.20, .90 + .035 * (rub - 1));
     for (const o of this.R) {
       const lead = o.s - this.sP, k = lv * o.sk * (1 - clamp(lead / 260, 0, 1) * .085 + clamp(-lead / 260, 0, 1) * .07) * (o.t ? .8 : 1), dc = hyp(o.x - cam.x, o.z - cam.z); o.far = dc > 420;
-      if (o.k === 'seil') this.sail(o, dt, go, k, L, E, dc); else if (o.k === 'mc') this.bike(o, dt, go, k, L, E); else this.hull(o, dt, go, k, L, E); if (!o.t && o.s >= L.all) { o.t = this.T; this.done.push(o); }
+      if (o.k === 'seil') this.sail(o, dt, go, k, L, E, dc); else if (o.k === 'mc') this.bike(o, dt, go, this.r.q.id === 'kr' ? k * .87 : k, L, E); else this.hull(o, dt, go, k, L, E); if (!o.t && o.s >= L.all) { o.t = this.T; this.done.push(o); }
       o.m.visible = dc < 1300 && !(o.t && this.T - o.t > 6 && dc > 60); if (!o.far) this.fx(o, dt, dc, E);
     }
     const pl = 1 + this.R.filter(o => o.s > this.sP && !(this.tP && !o.t)).length; if (go && S.state === 'ride' && pl !== this.pl && this.T > 4) { this.hold = (this.hold || 0) + dt; if (this.hold > .5) { if (pl === 1) this.G.toast('Du leder', 'good', 1300); this.pl = pl; this.hold = 0; } } else this.hold = 0; if (this.T <= 4) this.pl = pl;
@@ -110,7 +112,7 @@ export class Lop {
     const w = wrap(yaw - (o.y0 ?? yaw)) / Math.max(dt, .004); o.y0 = yaw; o.roll += (clamp(w * o.v / 9.8, -.75, .75) - o.roll) * (1 - Math.exp(-dt * 6)); o.yaw = yaw; o.m.position.set(x, o.y, z); o.m.rotation.set(o.pitch, -yaw, -o.roll, 'YXZ');
   }
   fx(o, dt, d, E) { // wake, spray and dust, only for those near you
-    if (d > 150) return; const fx = Math.sin(o.yaw), fz = -Math.cos(o.yaw), sp = E.spray; if (o.k === 'mc') { if (o.v > 5 && !(o.air > .05) && Math.random() < dt * 16) sp.emit(o.x - fx * .8, o.y + .1, o.z - fz * .8, -fx * 3 + Math.random() - .5, 1 + Math.random() * 2, -fz * 3 + Math.random() - .5, .10, .7, .55, .5, 2); return; }
+    if (d > 150) return; const fx = Math.sin(o.yaw), fz = -Math.cos(o.yaw), sp = E.spray; if (o.k === 'mc') { if (o.v > 4 && !(o.air > .05)) { const jd = this.r.q.id === 'kr', R = Math.random; if (R() < dt * (jd ? 26 : 16)) sp.emit(o.x - fx * .85, o.y + .08, o.z - fz * .85, fx * o.v * (.2 + .4 * R()) + (R() - .5) * 1.6, 1 + R() * 3, fz * o.v * (.2 + .4 * R()) + (R() - .5) * 1.6, .035 + .05 * R(), .04, .8, .95, 1, 1); if (R() < dt * (jd ? 13 : 5)) sp.emit(o.x - fx * .9, o.y + .15, o.z - fz * .9, fx * o.v * .2 + R() - .5, .5 + R() * .7, fz * o.v * .2 + R() - .5, .25, 1.4, 1.7, .20 * (1 - .8 * E.sky.cur.wet), 0, 1); } return; }
     if (o.v < 3 || !o.c?.inW) { o.lx = undefined; return; } const B = o.k === 'bat' ? 2.9 : 1.5, w = o.k === 'bat' ? 1.9 : .9, k = clamp(o.v / 28, 0, 1), bx = o.x - fx * B, bz = o.z - fz * B; if (o.lx !== undefined && hyp(bx - o.lx, bz - o.lz) < 12) E.trail.add(o.lx, o.lz, bx, bz, (.5 + k * .35) * w * 1.7, .5 + .5 * k, 1); o.lx = bx; o.lz = bz;
     o.eA = (o.eA || 0) + dt * 46 * k * k; while (o.eA > 1) { o.eA--; const s = Math.random() < .5 ? 1 : -1, u = (Math.random() - .3) * B; sp.emit(o.x - fx * u - fz * s * w * .3, o.c.y + .05, o.z - fz * u + fx * s * w * .3, fx * o.v * .3 - fz * s * (2 + 3 * Math.random()) * k, 1 + 2.6 * Math.random() * k, fz * o.v * .3 + fx * s * (2 + 3 * Math.random()) * k, .16, .8, .9, .6, 1); }
   }
