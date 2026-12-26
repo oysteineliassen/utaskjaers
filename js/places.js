@@ -146,10 +146,10 @@ export const PROUTES = [
 ];
 export const STARTS = {
   bua: { n: 'Sjøbua', x: 277, z: 612, yaw: 0, w: 'paulen', bua: 1, mx: 3880, mz: 2240, car: [329.6, 676.6, 157], mc: [326.6, 675.6, 143], fly: [286, 640, 0, 60] },
-  krs: { n: 'Kristiansand', x: -1035, z: -5230, yaw: 350, w: 'paulen', mx: 3520, mz: 560, fly: [-420, -4650, 325, 130], car: [-932.7, -5738.2, -50], mc: [-932.7, -5738.2, -50], fot: [-932.7, -5738.2, -50] },
+  krs: { n: 'Byen', x: -1035, z: -5230, yaw: 350, w: 'paulen', mx: 3520, mz: 560, fly: [-420, -4650, 325, 130], car: [-932.7, -5738.2, -50], mc: [-932.7, -5738.2, -50], fot: [-932.7, -5738.2, -50] },
   torvet: { n: 'Torvet', x: -968, z: -6196, yaw: 285, w: 'paulen', only: 'land', gaa: [-938, -6200, 285], car: [-895, -6287.5, 135] },
   togst: { n: 'Togstasjonen', x: -1440, z: -6158, yaw: 270, w: 'paulen', only: 'land', gaa: [-1457.5, -6155.9, 245], car: [-1330, -6210, 200], mc: [-1330, -6210, 200] },
-  byen: { n: 'Hele kysten', x: 3425, z: 690, yaw: 165 },
+  byen: { n: 'Kristiansand havn', x: 3425, z: 690, yaw: 165 },
   paulen: { n: 'Paulen', x: 452, z: 617, yaw: 283, w: 'paulen', mx: 3985, mz: 2190, fly: [905, 470, 262, 85], car: [118, 610, 200] },
   flekk: { n: 'Flekkerøya', x: -310, z: 1330, yaw: 150, w: 'paulen', mx: 3380, mz: 2560, fly: [420, 1980, 292, 170], car: [-853, 1290, 170] },
   tunnel: { n: 'Tunnelen', x: -1300, z: 1420, yaw: 130, w: 'paulen', only: 'land', car: [-1296, 1428, 130] },
