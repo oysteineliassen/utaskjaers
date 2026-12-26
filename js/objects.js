@@ -41,6 +41,7 @@ void main(){
  else if(id==26){float g1=texture(tRock,vW.xz*1.7).g,g3=texture(tRockN,vW.xz/37.).b,g5=texture(tRock,vW.xz*6.3).g;a=mix(vec3(.052,.053,.056),vec3(.098,.097,.094),sat(g3*1.7-.35))*(.74+.46*g1)*(.62+.76*g5)*(1.-.18*smoothstep(1.1,.5,abs(abs(u.x)-1.05)));r=mix(.90,.30,uWet);}
  else if(id==25){float k=abs(fract(u.x/.17)-.5),f=smoothstep(.040,.010,px);a*=1.-.26*smoothstep(.40,.48,k)*f;n=normalize(n+T*sign(fract(u.x/.17)-.5)*smoothstep(.34,.46,k)*.22*f);a*=.90+.16*dirt;r=.6;}
  else if(id==24){float k=abs(fract(u.y/.42)-.5);a*=.90+.10*smoothstep(.49,.44,k);n=normalize(n+vec3(0,1,0)*(k-.25)*.10);r=.45;}
+ else if(id==36){vec2 q=vec2(dot(vW.xz,vec2(.707,-.707)),vW.y);float t=texture(tRock,q*.23).g,t2=texture(tRock,vW.xz*.9+vW.y*.7).g;vec3 k=a*4.*(.40+.75*t+.55*t2);float A=.10+.22*t;k+=A*u.y*(irr(n)*.30+uSunCol*.012)+A*.3183*beam(vW,n);o=vec4(min(k,60.),1.);return;}
  else if(id==35){if(mod(floor(gl_FragCoord.x)+2.*floor(gl_FragCoord.y),3.)>.5)discard;r=.04;}
  else if(id==33){r=.05;em=a*(uLamp*1.05+.035);a=vec3(.014,.018,.021);}
  else if(id==30&&!ind){vec2 c=vec2(1.62,2.10),e=min(fract(u/c),1.-fract(u/c))*c;float w=max(px*.75,.034),m=(1.-smoothstep(w*.7,w*1.5,min(e.x,e.y)))*min(1.,.05/w);em=vec3(1.,.60,.25)*uLamp*(.05+3.2*a.r)*(1.-m);a=mix(a*.55,vec3(.040,.050,.047),m);r=mix(.045,.5,m);}
@@ -57,7 +58,7 @@ void main(){
  // weather-worn foot of anything that stands in the sea
  float ft=vW.y+(dirt-.5)*.5*uDet; a=mix(a,vec3(.03,.034,.02),smoothstep(mix(.5,.72,uDet),mix(0.,.18,uDet),ft)*mix(.8,.92,uDet)*step(float(id),7.5));
  ao*=.62+.38*sat(n.y*.5+.65); float vis=sunVis(vW.xz+n.xz*1.2*uDet,max(vW.y-hTex(vW.xz),0.)*mix(1.6,1.,uDet)); vis*=shm(vW,normalize(vN)*(gl_FrontFacing?1.:sign(dot(vN,V))));
- vec3 c=shade(a,n,V,r,met,ao,vis)+em+a*.3183*beam(vW,n); o=vec4(min(haze(c,-V,dist),60.),1.);
+ vec3 c=shade(a,n,V,r,met,ao,vis)*(1.-.93*uTy.w*smoothstep(26.,12.,dist))+em+a*.3183*beam(vW,n); o=vec4(min(haze(c,-V,dist),60.),1.);
 }`;
 const rgb = h => [(h >> 16 & 255) / 255, (h >> 8 & 255) / 255, (h & 255) / 255];
 export class Geo {

@@ -22,13 +22,13 @@ export const WALLS = [[.93, .925, .90], [.53, .125, .10], [.79, .49, .165], [.23
 const VS = VPRE + /* glsl */`
 in vec4 position; in vec4 iP; in vec4 iD; in vec4 iC; in float iF; uniform vec3 uWall[6]; uniform vec3 uRoof[5]; out vec3 vW,vN,vC,vT; out vec3 vU; flat out vec4 vK; flat out vec2 vL;
 void main(){ // position = corner x, height step, corner z, part (0 long wall, 1 gable wall, 2 roof, 3 chimney)
-  float w=iD.x*.5,d=iD.y*.5,h=iD.z,rh=iD.w,sl=rh/d; int k=int(position.w+.5); vec3 p,n; vec2 u; float L=iD.x;
+  float w=iD.x*.5,d=iD.y*.5,h=iD.z,rh=iD.w,sl=rh/max(d,.01); int k=int(position.w+.5); vec3 p,n; vec2 u; float L=iD.x;
   if(k==0){p=vec3(position.x*w,position.y<.5?-iF:h,position.z*d);n=vec3(0,0,position.z);u=vec2((position.x*position.z*.5+.5)*iD.x,p.y);}
   else if(k==1){p=vec3(position.x*w,position.y<.5?-iF:position.y<1.5?h:h+rh,position.y>1.5?0.:position.z*d);n=vec3(position.x,0,0);L=iD.y;u=vec2((p.z*-position.x/d*.5+.5)*iD.y,p.y);}
   else if(k==2){float ov=iC.z>1.5?.1:.42;p=vec3(position.x*(w+ov*.8),0.,0.);if(position.y<.5){p.z=position.z*(d+ov);p.y=h-ov*sl+.15;}else if(position.y<1.5){p.y=h+rh+.15;}else{p.z=position.z*(d+ov);p.y=h-ov*sl-.06;}n=normalize(vec3(0,1.,position.z*sl));u=vec2(p.x,position.y<.5?0.:length(vec2(d+ov,rh)));}
   else{p=vec3(w*.36+position.x*.38,h+rh*.5+position.y*(rh*.5+.9),position.z*.34)*step(iC.z,.5);n=vec3(0,0,1);u=vec2(0.);}
   float c=cos(iP.w),s=sin(iP.w);mat3 R=mat3(c,0.,-s,0.,1.,0.,s,0.,c);vec3 q=R*p+iP.xyz;float far=length(q.xz-uCam.xz);q.y-=far*far*3.2e-7;
-  vW=q;vN=R*n;vT=R*(k==1?vec3(0,0,-position.x):vec3(k==0?position.z:1.,0,0));vU=vec3(u,float(k));vK=vec4(h,rh,iC.z,iC.w);vL=vec2(L,iD.y);vC=k==2?uRoof[int(iC.y+.5)]:k==3?vec3(.55,.30,.24):uWall[int(iC.x+.5)];gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);
+  vW=q;vN=R*n;vT=R*(k==1?vec3(0,0,-position.x):vec3(k==0?position.z:1.,0,0));vU=vec3(u,float(k));vK=vec4(h,rh,iC.z,iC.w);vL=vec2(L,iD.y);vC=k==2?uRoof[int(iC.y+.5)]:k==3?vec3(.55,.30,.24):uWall[int(iC.x+.5)];gl_Position=iD.x<.01?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(q,1.);
 }`;
 const FS = COMMON + /* glsl */`
 in vec3 vW,vN,vC,vT; in vec3 vU; flat in vec4 vK; flat in vec2 vL; out vec4 o; uniform float uClip;

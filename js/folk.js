@@ -32,7 +32,7 @@ void main(){vec4 t=texture(tMap,vU);bool hair=vP==2,lash=vP==5;if((hair||lash)&&
  else if(vP==4){vec3 h=normalize(V+uLit);c=a*.31831*(irr(n)*ao+uSunCol*vis*sh*clamp(ndl*.8+.2,0.,1.));vec3 R=reflect(-V,n);R.y=abs(R.y);c+=sky(normalize(R),2.5)*(.03+.5*pow(1.-nv,5.))*ao+uSunCol*vis*pow(max(dot(n,h),0.),900.)*1.6*sh;}
  else if(vP==1||vP==6){c=a*.31831*(irr(n)*ao+uSunCol*vis*sh*max(ndl,0.))+irr(g)*ao*.010*pow(1.-max(dot(g,V),0.),3.);}
  else c=shade(a,n,V,r,0.,ao,vis*sh);
- c+=a*.3183*beam(vW,n);o=vec4(min(haze(c,-V,d),60.),1.);}`;
+ c*=1.-.88*uTy.w*smoothstep(26.,12.,d);c+=a*.3183*beam(vW,n);o=vec4(min(haze(c,-V,d),60.),1.);}`;
 // soft shadow from the body, worked out from its limbs as capsules on the ground
 const NS = 11, SV = VPRE + `in vec3 position;out vec3 vW;out vec2 vL;uniform vec4 uQ,uP;void main(){vec2 l=mix(uQ.xy,uQ.zw,position.xy);vL=l;vec4 w=modelMatrix*vec4(l.x,0.,l.y,1.);w.y=uP.x+uP.y*(w.x-modelMatrix[3].x)+uP.z*(w.z-modelMatrix[3].z)+.012;float far=length(w.xz-uCam.xz);w.y-=far*far*3.2e-7;vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
 const SF = COMMON + `in vec3 vW;in vec2 vL;out vec4 o;uniform vec4 uS[${NS}],uR[${NS}],uC;uniform vec4 uFt;uniform float uIn;

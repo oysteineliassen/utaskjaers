@@ -114,7 +114,7 @@ export class Engine {
   // the ground exactly as it is drawn (smoothed between the map's points), for wheels
   hS(x, z) { const f = this.fineAt(x, z, 1); if (f && f[0] === 1) return f[1]; const y = this.ground.hs(x, z); return f ? y + (fa[1] - y) * fa[0] : y; }
   // the same, or the bridge deck for whoever is up there (y: where you are now)
-  gS(x, z, y = 1e3) { const d = this.bridge ? this.bridge.deck(x, z) : null, g = this.hS(x, z); let q = d !== null && y > d - 1.6 ? Math.max(d, g) : g; if (this.stream?.group.visible) { const k = this.stream.kaiAt(x, z); if (k > q && y > k - .55) q = k; const r = this.kule ? this.kule.ramp(x, z, y + .4) : null; if (r !== null && r > q) q = r; } return q; }
+  gS(x, z, y = 1e3) { const T = y < 999 && this.bane?.hule?.(x, z, y); if (T) return T.g; const d = this.bridge ? this.bridge.deck(x, z) : null, g = this.hS(x, z); let q = d !== null && y > d - 1.6 ? Math.max(d, g) : g; if (this.stream?.group.visible) { const k = this.stream.kaiAt(x, z); if (k > q && y > k - .55) q = k; const r = this.kule ? this.kule.ramp(x, z, y + .4) : null; if (r !== null && r > q) q = r; } return q; }
   seaAmp(x, z) { const s = this.sea; let u = (x - WORLD.ox) / WORLD.sx * s.w - .5, v = (z - WORLD.oz) / WORLD.sz * s.h - .5; u = Math.max(0, Math.min(s.w - 1.01, u)); v = Math.max(0, Math.min(s.h - 1.01, v)); const i = u | 0, j = v | 0, a = u - i, b = v - j, o = j * s.w + i, d = s.d; return ((d[o] * (1 - a) + d[o + 1] * a) * (1 - b) + (d[o + s.w] * (1 - a) + d[o + s.w + 1] * a) * b) * U.uAmp.value; }
   waterY(x, z) { return this.waves.height(x, z, this.t, this.seaAmp(x, z)); }
   resize() {

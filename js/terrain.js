@@ -30,8 +30,9 @@ void main(){ float s=uOrg.z; vec2 w=uOrg.xy+position*s; vec2 d=abs(w-uCam.xz)/(u
 const FS = COMMON + DET + /* glsl */`
 in vec3 vW; out vec4 o; uniform sampler2D tRock,tHeath; uniform float uQ,uClip;
 float swA(vec2 p){return uAmp*.42;}
+bool hull(vec3 p){if(uTy.z<.5)return false;for(int i=0;i<2;i++){vec2 d=p.xz-uTn[i].xy;float a=dot(d,uTn[i].zw),u=abs(dot(d,vec2(-uTn[i].w,uTn[i].z)));if(a>-1.2&&a<16.&&u<2.95&&p.y<(i==0?uTy.x:uTy.y)+6.8-u*u*.20)return true;}return false;}
 void main(){
-  if(vW.y<-1.6&&uUw.x<.5||vW.y<uClip||(uCut.z>0.&&vW.y>uCut.w&&distance(vW.xz,uCut.xy)<uCut.z))discard;
+  if(vW.y<-1.6&&uUw.x<.5||vW.y<uClip||(uCut.z>0.&&vW.y>uCut.w&&distance(vW.xz,uCut.xy)<uCut.z)||hull(vW))discard;
   vec2 cu=clamp(vW.xz,uMO.xy+3.,uMO.xy+WS-3.); vec2 fx=dFdx(vW.xz),fy=dFdy(vW.xz); float px=sqrt(max(dot(fx,fx),dot(fy,fy))); vec3 V=uCam-vW; float dist=length(V); V/=dist;
   vec3 nb=nTex(cu,px);
   vec4 m=mTex(cu,px); vec3 L=lTex(cu,px).rgb; float ao=L.g; float urb=mix(L.b,smoothstep(.70,.86,m.b),uDet), lawn=uDet*smoothstep(.10,.34,m.b)*(1.-urb)*smoothstep(mix(.75,.10,uFV),mix(1.25,.45,uFV),vW.y); urb*=mix(1.,smoothstep(.45,.8,vW.y),uDet);
@@ -107,8 +108,9 @@ const LEAN = s => SHEET(s).replace('float swA(vec2 p){return uAmp*.42;}', 'float
 // and the plainest of all, should everything else fail: rock, heath, grass and shade, and of maps only two, so that roads and towns are still there
 const FS3 = SHEET(COMMON) + /* glsl */`
 in vec3 vW; out vec4 o; uniform float uClip;
+bool hull(vec3 p){if(uTy.z<.5)return false;for(int i=0;i<2;i++){vec2 d=p.xz-uTn[i].xy;float a=dot(d,uTn[i].zw),u=abs(dot(d,vec2(-uTn[i].w,uTn[i].z)));if(a>-1.2&&a<16.&&u<2.95&&p.y<(i==0?uTy.x:uTy.y)+6.8-u*u*.20)return true;}return false;}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(i),hash(i+vec2(1.,0.)),f.x),mix(hash(i+vec2(0.,1.)),hash(i+vec2(1.)),f.x),f.y);}
-void main(){ if(vW.y<-1.6&&uUw.x<.5||vW.y<uClip||(uCut.z>0.&&vW.y>uCut.w&&distance(vW.xz,uCut.xy)<uCut.z))discard; vec3 V=uCam-vW;float d=length(V);V/=d;vec2 fx=dFdx(vW.xz),fy=dFdy(vW.xz);float px=sqrt(max(dot(fx,fx),dot(fy,fy)));vec3 n=normalize(cross(dFdx(vW),dFdy(vW)));if(n.y<0.)n=-n;
+void main(){ if(vW.y<-1.6&&uUw.x<.5||vW.y<uClip||(uCut.z>0.&&vW.y>uCut.w&&distance(vW.xz,uCut.xy)<uCut.z)||hull(vW))discard; vec3 V=uCam-vW;float d=length(V);V/=d;vec2 fx=dFdx(vW.xz),fy=dFdy(vW.xz);float px=sqrt(max(dot(fx,fx),dot(fy,fy)));vec3 n=normalize(cross(dFdx(vW),dFdy(vW)));if(n.y<0.)n=-n;
   float n1=mix(.5,vn(vW.xz*4.3),smoothstep(.25,.05,px)),n2=mix(.5,vn(vW.xz*.83+7.),smoothstep(1.2,.3,px)),n3=vn(vW.xz*.11+3.),g=n1*.18+n2*.20+n3*.12;
   vec2 cu=clamp(vW.xz,uMO.xy+3.,uMO.xy+WS-3.);vec4 m=mTex(cu,px);float urb=uDet*smoothstep(.70,.86,m.b)*smoothstep(.45,.8,vW.y),lawn=uDet*smoothstep(.10,.34,m.b)*(1.-urb)*smoothstep(.4,1.2,vW.y);
   float he=smoothstep(.80,.93,n.y+g*.12)*smoothstep(1.2,3.,vW.y);vec3 a=mix(vec3(.30,.29,.28)*(.7+g),mix(vec3(.075,.090,.030),vec3(.13,.115,.055),n3*.7+g*.6)*(.75+g),he);
