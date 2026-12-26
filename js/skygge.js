@@ -11,7 +11,7 @@ export class Shadows {
   }
   // the same drawing with only its depth kept
   mat(M) {
-    let d = this.dep.get(M); if (d) return d; const o = this.e.objects.mat, tree = !!M.uniforms.tN && !!M.uniforms.uFar; let vs = M.vertexShader; if (tree) vs = vs.replace('vec3 f=vec3(-d.x,0.,-d.z)/max(L,.01)', 'vec3 f=normalize(vec3(uLit.x,0.,uLit.z)+1e-5)').replace(/float el=atan\([^;]*;/, 'float el=0.;');
+    let d = this.dep.get(M); if (d) return d; const o = this.e.objects.mat, tree = !!M.uniforms.tN && !!M.uniforms.uFar; let vs = M.vertexShader; if (tree) vs = vs.replace('vec3 f=vec3(-d.x,0.,-d.z)/max(L,.01)', 'vec3 f=normalize(vec3(uLit.x,0.,uLit.z)+1e-5)').replace(/float el=atan\([^;]*;/, 'float el=0.;').replace(/\/\*naer\*\/.*\/\*slutt\*\//, '');
     d = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: vs, fragmentShader: tree ? FT : M === o ? FS : FB, uniforms: M.uniforms, side: THREE.DoubleSide, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1.6, polygonOffsetUnits: 3 }); this.dep.set(M, d); return d;
   }
   // looking along the sunlight at the square of half-width R round x, z

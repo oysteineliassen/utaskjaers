@@ -61,7 +61,7 @@ void main(){
      float nr=smoothstep(34.,8.,dist),p1=textureLod(tRockN,vW.zx/31.+.2,5.2).b*1.25-.125,p2=texture(tHeath,vW.zx/23.+.3).g;vec3 q1=texture(tHeath,vW.xz/2.1).rgb;float q2=mix(.36,texture(tHeath,vW.zx/.57).g,nr),q3=texture(tHeath,vW.xz/.93+.4).g;
      vec3 li=mix(vec3(.058,.037,.020),vec3(.185,.120,.062),sat(q2*1.25+q1.g*.6-.22)),mo=mix(vec3(.040,.058,.012),vec3(.125,.155,.034),sat(q1.g*1.1+q3*.7-.18)),ly=mix(vec3(.030,.043,.015),vec3(.098,.116,.038),sat(q3*1.3+q1.r*.5-.25));
      float km=smoothstep(.46,.60,p1+(q1.g-.36)*.55),kl=smoothstep(.36,.50,p2+(q1.r-.33)*.45+(t1-.5)*.3)*(1.-km*.6); vec3 h=mix(mix(li,mo,km),ly,kl*.85)*mix(.80,1.15,sat(q2*1.6)); h*=mix(1.,.62,uWet); a=mix(a,h,fo); rough=mix(rough,.95,fo);
-     n=normalize(mix(n,normalize(nb+vec3(q3-.36,0.,q1.g-.36)*1.1+vec3(q2-.36,0.,texture(tHeath,vW.xz/.57+.5).g-.36)*.9*nr),fo)); hh=mix(hh,.50+.22*(q3-.3),fo); ao*=mix(1.,.86,fo);
+     n=normalize(mix(n,normalize(nb+vec3(q3-.36,0.,q1.g-.36)*1.1+vec3(q2-.36,0.,texture(tHeath,vW.xz/.57+.5).g-.36)*.9*nr),fo)); hh=mix(hh,.50+.22*(q3-.3),fo); ao=mix(ao,1.25*sqrt(ao),fo*.8);
    } else {vec3 h=mix(vec3(.020,.031,.012),vec3(.052,.066,.020),t2*1.6)*(.45+t1*1.15);a=mix(a,h,fo);rough=mix(rough,.95,fo);n=normalize(mix(n,normalize(nb+vec3(t1-.5,0.,t2-.35)*2.6*inland),fo));ao*=mix(1.,.55+.7*t1,fo);}}
   if(lawn>.01){float g1=texture(tHeath,vW.xz/3.1).g,g2=texture(tHeath,vW.zx/17.).g;vec3 g=mix(vec3(.050,.078,.016),vec3(.105,.125,.034),sat(g1*1.5+g2*.9-.35))*(.65+.9*g1)*mix(1.,1.4,uDet);g*=mix(1.,.7,uWet);float k=smoothstep(.25,.62,lawn+(g2-.35)*.8+(.5-hh)*.5);a=mix(a,g,k);rough=mix(rough,.95,k);n=normalize(mix(n,nb+vec3(g1-.3,0.,texture(tHeath,vW.xz/2.2+.4).g-.3)*.35,k));}
   if(urb>.02){float c=texture(tRock,vW.xz/7.).g;vec3 u=mix(vec3(.105,.103,.10),vec3(.30,.285,.255),uDet*smoothstep(.985,.93,m.b))*(.6+.8*c)*mix(1.,.72+.56*texture(tRock,vW.xz/1.3).g,uDet);a=mix(a,u,urb);rough=mix(rough,mix(.9,.3,uWet),urb);n=normalize(mix(n,nb,sat(urb*1.4)));}
@@ -106,7 +106,7 @@ void main(){
   ao*=.50+.95*sat(hh);
   // and it cannot mirror a sky that lies behind the rock itself: such a glance is turned back out along the face
   {vec3 r=reflect(-V,n);float k=dot(r,nm);if(k<.04&&dot(V,nm)>0.){n=normalize(V+normalize(r+nm*(.04-k)));ao*=mix(1.,.55,sat(-k*2.5));}}
-  vec3 c=shade(a,n,V,rough,0.,sat(ao),vis); if(wt2>.2)c+=uSunCol*vis*glit(vW,V,dist)*smoothstep(.18,.38,px*130.)*.55*wt2;
+  vec3 c=shade(a,n,V,rough,0.,clamp(ao,0.,1.2),vis); if(wt2>.2)c+=uSunCol*vis*glit(vW,V,dist)*smoothstep(.18,.38,px*130.)*.55*wt2;
   // light thrown back from the sea onto low faces
   c+=a*.3183*(uSH[0]*.45+uSunCol*.035*vis)*smoothstep(9.,0.,vW.y)*sat(1.-n.y);
   c+=a*.3183*beam(vW,n);
