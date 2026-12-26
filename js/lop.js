@@ -5,7 +5,7 @@ import { Craft, JET, BOAT } from './craft.js';
 import { boat } from './bater.js';
 import { PB, mann } from './laan.js';
 import { jetOut } from './parked.js';
-import { chassis, fork, bars, mcWheel, rider } from './moto.js';
+import { chassis, fork, sving, bars, mcWheel, rider } from './moto.js';
 import { tube } from './rigs.js';
 import { F } from './indoor.js';
 import { LINJE } from './loyper.js';
@@ -55,7 +55,7 @@ export class Lop {
   geo(k, i) { const id = k + i, S = this.shell ||= {}; if (S[id]) return S[id]; const g = new Geo(), C = COL[i]; g.at(0, 0, 0); if (k === 'jet') { const o = jetOut(); styrer(o, C); return S[id] = tint(o.build([[0, 0, 0, 0]]), [[235, 235, 235], [235, 236, 235]], C); }
     if (k === 'bat') { const o = boat('rib', 1); const m = mann([0, .86, .96], [-.16, 1.10, .40], [.36, 1.22, .21], 0, C), n0 = o.p.length / 3; for (const a of ['p', 'n', 'c', 'u']) for (const v of m[a]) o[a].push(v); for (const v of m.i) o.i.push(v + n0); return S[id] = tint(o.build([[0, 0, 0, 0]]), RIB, C); }
     if (k === 'seil') { const o = boat('seil', 1); return S[id] = tint(o.build([[0, 0, 0, 0]]), [[14, 41, 56]], C); }
-    chassis(g); fork(g); bars(g); for (const z of [-.765, .70]) { const w = mcWheel(false), n0 = g.p.length / 3; for (let j = 0; j < w.p.length; j += 3) g.p.push(w.p[j], w.p[j + 1] + .345, w.p[j + 2] + z); for (const a of ['n', 'c', 'u']) for (const v of w[a]) g[a].push(v); for (const v of w.i) g.i.push(v + n0); } const r = rider(), n0 = g.p.length / 3; for (const a of ['p', 'n', 'c', 'u']) for (const v of r[a]) g[a].push(v); for (const v of r.i) g.i.push(v + n0); return S[id] = tint(g.build([[0, 0, 0, 0]]), [[176, 24, 104]], C); }
+    chassis(g); fork(g); fork(g, 0, 1); sving(g); bars(g); for (const z of [-.765, .70]) { const w = mcWheel(false), n0 = g.p.length / 3; for (let j = 0; j < w.p.length; j += 3) g.p.push(w.p[j], w.p[j + 1] + .345, w.p[j + 2] + z); for (const a of ['n', 'c', 'u']) for (const v of w[a]) g[a].push(v); for (const v of w.i) g.i.push(v + n0); } const r = rider(), n0 = g.p.length / 3; for (const a of ['p', 'n', 'c', 'u']) for (const v of r[a]) g[a].push(v); for (const v of r.i) g.i.push(v + n0); return S[id] = tint(g.build([[0, 0, 0, 0]]), [[176, 24, 104]], C); }
   begin(r) {
     const { e, cols, mat } = this.G, E = e(), k = r.vs, c = this.st(k); this.end(); this.on = true; this.r = r; this.k = k; this.T = 0; this.sP = -9; this.pl = 6; this.done = []; this.out = null; const lv = c.lv; this.grp ||= new THREE.Group(); if (!this.grp.parent) E.scene.add(this.grp); const pl = k === 'mc' ? 0 : 0; // you start on the inside of the second row
     NAVN.forEach((n, i) => { const w = BREI[k], row = i < 3 ? 0 : 1, lane = (i < 3 ? i - 1 : i === 3 ? -1 : 1) * w, s = -(k === 'bat' || k === 'seil' ? 4 : k === 'mc' ? 1 : 2) - row * (k === 'bat' || k === 'seil' ? 12 : k === 'mc' ? 4 : 7), p = r.L.loop ? r.L.at(s) : (() => { const a = r.L.at(0); return [a[0] + a[2] * s, a[1] + a[3] * s, a[2], a[3]]; })(), sk = GOD[i] * (.985 + .03 * Math.random()), m = new THREE.Mesh(this.geo(k, i), mat()); m.renderOrder = 2; m.frustumCulled = false; this.grp.add(m);

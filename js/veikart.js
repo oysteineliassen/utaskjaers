@@ -14,7 +14,7 @@ export class RoadMap {
   want(i, j) { const b = this.b; return !!b && i >= b[0] && j >= b[1] && i < b[0] + this.n && j < b[1] + this.n; }
   has(i, j) { const k = this.key(i, j); return this.slot[mod(i, this.n) * this.n + mod(j, this.n)] === k && this.cpu.has(k); }
   *lay(i, j, I) {
-    const g = this.r.getContext(), k = this.key(i, j), n = this.n, s = mod(i, n) * n + mod(j, n); let d; if (I) { this.cx.drawImage(I, -(i & 3) * T, -(j & 3) * T); d = new Uint8Array(this.cx.getImageData(0, 0, T, T).data.buffer); const m = new Uint8Array(T * T * 2); for (let a = 0, b = 0; b < m.length; a += 4, b += 2) { m[b] = d[a]; m[b + 1] = d[a + 1]; } this.cpu.set(k, m); } else { d = new Uint8Array(T * T * 4); this.cpu.set(k, null); } yield; if (!this.want(i, j)) { this.cpu.delete(k); return; }
+    const g = this.r.getContext(), k = this.key(i, j), n = this.n, s = mod(i, n) * n + mod(j, n); let d; if (I) { this.cx.drawImage(I, -(i & 3) * T, -(j & 3) * T); d = new Uint8Array(this.cx.getImageData(0, 0, T, T).data.buffer); const m = new Uint8Array(T * T * 2); for (let a = 0, b = 0; b < m.length; a += 4, b += 2) { m[b] = d[a]; m[b + 1] = d[a + 1] & 254 | d[a + 2] >> 7; } this.cpu.set(k, m); } else { d = new Uint8Array(T * T * 4); this.cpu.set(k, null); } yield; if (!this.want(i, j)) { this.cpu.delete(k); return; }
     if (this.slot[s] !== null) { this.slot[s] = null; this.fit(); } write(this.r, this.tex, mod(i, n) * T, mod(j, n) * T, T, T, g.RGBA, g.UNSIGNED_BYTE, d); write(this.r, this.tex); this.slot[s] = k; this.fit(); if (this.jobs.length < 2 && this.busy.size < 2) this.rv = (this.rv || 0) + 1; }
   fit() { const [px, pz] = this.p || [0, 0], ok = (i0, i1, j0, j1) => { for (let i = i0; i <= i1; i++) for (let j = j0; j <= j1; j++) if (!this.want(i, j) || !this.has(i, j)) return false; return true; }; let a = px, b = pz, c = px, d = pz; if (!ok(a, a, b, b)) { U.uRW.value.set(0, 0, -1, -1); return; } for (let go = 1; go;) { go = 0; if (ok(a - 1, a - 1, b, d)) { a--; go = 1; } if (ok(c + 1, c + 1, b, d)) { c++; go = 1; } if (ok(a, c, b - 1, b - 1)) { b--; go = 1; } if (ok(a, c, d + 1, d + 1)) { d++; go = 1; } } U.uRW.value.set(this.D.ox + a * S, this.D.oz + b * S, this.D.ox + (c + 1) * S, this.D.oz + (d + 1) * S); }
   update(x, z, ms = 2) {
@@ -23,6 +23,8 @@ export class RoadMap {
     const end = performance.now() + ms; while (this.jobs.length && performance.now() < end) if (this.jobs[0][1].next().done) this.busy.delete(this.jobs.shift()[0]); }
   ready(x, z) { return this.cpu.has(this.key(Math.floor((x - this.D.ox) / S), Math.floor((z - this.D.oz) / S))); }
   px(i, j, c) { const a = Math.floor(i / T), b = Math.floor(j / T), m = this.cpu.get(a * 1024 + b); return m ? m[((j - b * T) * T + i - a * T) * 2 + c] : 0; }
+  // is the way made of gravel or earth?
+  grus(x, z) { return (this.px(Math.floor((x - this.D.ox) / 1.25), Math.floor((z - this.D.oz) / 1.25), 1) & 1) === 1; }
   // [distance to the edge of the carriageway, of path or car park]; inside is positive
   at(x, z) { const u = (x - this.D.ox) / 1.25 - .5, v = (z - this.D.oz) / 1.25 - .5, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, f = c => ((this.px(i, j, c) * (1 - a) + this.px(i + 1, j, c) * a) * (1 - b) + (this.px(i, j + 1, c) * (1 - a) + this.px(i + 1, j + 1, c) * a) * b - 127.5) * .05; return [f(0), f(1)]; }
 }
