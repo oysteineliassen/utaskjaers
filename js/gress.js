@@ -14,12 +14,12 @@ void main(){ // position: root x, height, root z, how far it leans out. side: ac
  vW=p;vec2 z=vec2(-side.y,side.x);z=vec2(z.x*C+z.y*S,z.y*C-z.x*S);vN=normalize(vec3(0.,1.,0.)+vec3(z.x,0.,z.y)*16.);vC=vec4(t,iS.yz,side.z);vP=iP.xz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);if(k<.01)gl_Position=vec4(2.,2.,2.,1.);}`;
 const FS = COMMON + /* glsl */`
 in vec3 vW,vN; in vec4 vC; in vec2 vP; out vec4 o; uniform sampler2D tRockN,tHeath;
-void main(){vec3 V=uCam-vW;float d=length(V);V/=d;float t=vC.x,gg=texture(tHeath,vP.yx/5.3).g,big=texture(tRockN,vP/173.).b,big2=texture(tRockN,vP/83.+.4).b;
+void main(){vec3 V=uCam-vW;float d=length(V);V/=d;float t=sat(vC.x),gg=texture(tHeath,vP.yx/5.3).g,big=texture(tRockN,vP/173.).b,big2=texture(tRockN,vP/83.+.4).b;
  vec3 gr=mix(vec3(.050,.062,.019),vec3(.158,.150,.056),sat(gg*1.7-.1+(big-.5))),he=pow(texture(tHeath,vP/11.).rgb,vec3(2.2))*1.35,a=mix(he,gr,smoothstep(.30,.62,big2+(gg-.35)*.5+.12));
- vec3 la=mix(vec3(.050,.078,.016),vec3(.105,.125,.034),sat(gg*1.5-.05))*1.25;a=mix(a,la,vC.z)*mix(.75,1.3,vC.y);a*=mix(vec3(1.),mix(vec3(1.75,1.45,.95),vec3(1.30,1.32,1.),vC.z),t*t);a*=mix(1.,.66,uWet);
+ vec3 la=mix(vec3(.050,.078,.016),vec3(.105,.125,.034),sat(gg*1.5-.05))*1.25;a=mix(a,la,vC.z)*mix(.75,1.3,sat(vC.y));a*=mix(vec3(1.),mix(vec3(1.75,1.45,.95),vec3(1.30,1.32,1.),vC.z),t*t);a*=mix(1.,.66,uWet);
  vec3 n=normalize(vN);float ao=mix(.62,1.12,sat(t*1.3)),vis=sunVis(vW.xz,.1)*shm(vW,vec3(0.,1.,0.)),nl=dot(n,uLit);
  vec3 c=a*.3183*(irr(vec3(0.,1.,0.))*ao+uSunCol*vis*ao*(max(nl,0.)*.5+.5*max(uLit.y,0.))*(1.+t*(.55+1.6*pow(sat(dot(-V,uLit)),2.))))+a*.3183*beam(vW,normalize(vec3(0.,1.,0.)+V));
- o=vec4(min(haze(c,-V,d),60.),1.);}`;
+ o=vec4(clamp(haze(c,-V,d),0.,60.),1.);}`;
 export class Grass {
   constructor(e, rockN) {
     this.e = e; const q = e.q.level; this.R = [17, 27, 38][q]; this.den = [11, 11, 12][q]; this.max = [9000, 24000, 46000][q]; this.cells = new Map(); this.rock = rockN; this.on = true;
