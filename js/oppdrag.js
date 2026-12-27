@@ -42,8 +42,8 @@ export class Oppdrag {
   constructor(G) { this.G = G; this.log = G.store.get('oppdrag', {}); this.m = null; this.goal = null; this.left = null; this.venn = new Venn(G); this.kross = new Kross(G); }
   get all() { return LIST; }
   /* ---- the board on the wall ---- */
-  dress() { if (this.brd) return; const { M, e } = this.G, o = this.brd = new THREE.Group(); o.add(M(board())); LIST.forEach((_, i) => { const t = M(tick(i)); o.add(t); }); e().scene.add(o); this.marks(); }
-  marks() { this.brd && LIST.forEach((q, i) => this.brd.children[i + 1].visible = !!this.log[q.id]); }
+  dress() { if (this.brd) return; const { M, e } = this.G, o = this.brd = new THREE.Group(); o.add(M(board())); LIST.slice(0, NOTE.length).forEach((_, i) => { const t = M(tick(i)); o.add(t); }); e().scene.add(o); this.marks(); }
+  marks() { this.brd && LIST.slice(0, NOTE.length).forEach((q, i) => this.brd.children[i + 1].visible = !!this.log[q.id]); }
   /* ---- one errand ---- */
   start(id) { const def = LIST.find(q => q.id === id) || VENN.find(q => q.id === id); this.clear(); this.m = { id, def, st: 0, t: 0 }; def.start?.call(this, this.m); this.G.toast(def.n, 'tip', 2600); }
   clear() { const m = this.m; this.m = this.goal = null; this.drop(); if (m) { this.G.sky(null); } }
