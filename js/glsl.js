@@ -77,7 +77,7 @@ vec3 roadT(vec2 p,float px){if(uRO.w<.5)return vec3(-9.,-9.,0.);vec2 b=min(p-uRW
 // lamps close by
 vec3 lamps(vec3 p,vec3 n){vec3 c=vec3(0.);for(int i=0;i<4;i++){vec3 d=uPL[i].xyz-p;float q=dot(d,d);c+=uPL[i].w*max(dot(n,d)/sqrt(q)*.8+.2,0.)/(.8+q*(.55+q*.004));}return c*vec3(1.,.60,.27)*2.1;}
 vec3 beam0(vec3 p,vec3 n);
-vec3 beam(vec3 p,vec3 n){vec3 c=beam0(p,n);if(uPn>.5)c+=lamps(p,n);if(uFy.w>.5){vec3 d=uFy.xyz-p;float q=length(d);c+=uFyC*max(dot(n,d/q)*.8+.2,0.)*.55/(1.+q*q*.00004);}return c;}
+vec3 beam(vec3 p,vec3 n){vec3 c=beam0(p,n);if(uPn>.5)c+=lamps(p,n);if(uFy.w>.5){vec3 d=uFy.xyz-p;float q=length(d);c+=uFyC*max(dot(n,d/q)*.8+.2,0.)*2.6/(1.+q*q*.00004);}return c;}
 vec3 beam0(vec3 p,vec3 n){if(uHLd.w<.01)return vec3(0.);if(uUw.x>.5){vec3 q=p-uHLp;float l=length(q);q/=l;return vec3(1.,.95,.86)*uHLd.w*smoothstep(.84,.975,dot(q,uHLd.xyz))/(1.+l*l*.07)*(max(dot(n,-q),0.)*.9+.12);}vec3 d=p-uHLp;float L=length(d);d/=L;vec3 f=uHLd.xyz;float lat=dot(d,normalize(vec3(-f.z,0.,f.x))),up=d.y-f.y,fw=dot(d,f);if(fw<.2)return vec3(0.);float c=smoothstep(.62,.10,abs(lat))*smoothstep(.045,-.02,up)+.05*smoothstep(.5,.1,abs(lat))*smoothstep(.4,.0,up);return vec3(1.,.95,.86)*uHLd.w*c*smoothstep(1.,5.,L)*smoothstep(110.,25.,L)/(1.+L*L*.0042)*(max(dot(n,-d),0.)*1.6+.10);}
 // waves coming in to the shore. shz: what makes them arrive unevenly. brk: s metres from the edge -> phase; the crest is at .30
 float shz(vec2 p){return (sin(p.x*.11+1.7*sin(p.y*.07))+.6*sin(p.y*.19+1.3*sin(p.x*.13+2.)))*.55+.18*sin(p.x*.61+p.y*.47);}
