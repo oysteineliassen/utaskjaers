@@ -1,5 +1,5 @@
 // A copy of the save to keep or carry over: everything the game has put by, packed into one line of text.
-const PRE = 'utaskjaers.', NEI = /^(grafikk|bakke|sjo|vakt|flate|skygger|lyd|kamera|igjen)$|tips/, MERKE = 'UTA1:';
+const PRE = 'utaskjaers.', NEI = /^(grafikk|bakke|sjo|vakt|flate|skygger|lyd|kamera|igjen)$|tips|^skygge_/, MERKE = 'UTA1:';
 const strom = async (b, s) => new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(s)).arrayBuffer());
 const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); }, u8 = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
 export async function pakk() { const o = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(PRE) && !NEI.test(k.slice(PRE.length))) o[k.slice(PRE.length)] = localStorage.getItem(k); } const u = new TextEncoder().encode(JSON.stringify({ t: Date.now(), o })); return typeof CompressionStream === 'function' ? MERKE + 'z' + b64(await strom(u, new CompressionStream('gzip'))) : MERKE + 'r' + b64(u); }
