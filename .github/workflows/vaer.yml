@@ -1,0 +1,39 @@
+# Henter været i Kristiansand fra MET Norge en gang i timen og legger det i grenen «vaer», der spillet leser det.
+# Data: MET Norge, CC BY 4.0. https://api.met.no/doc/TermsOfService
+name: Vær
+on:
+  schedule:
+    - cron: '23 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/vaer.yml']
+permissions:
+  contents: write
+concurrency: vaer
+jobs:
+  hent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Hent og lagre
+        env:
+          TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          UA="utaskjaers/1.0 github.com/$REPO"
+          curl -fsS --compressed -A "$UA" 'https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=58.08&lon=8.02' -o luft.json
+          curl -fsS --compressed -A "$UA" 'https://api.met.no/weatherapi/oceanforecast/2.0/complete?lat=58.03&lon=8.08' -o hav.json || echo '{}' > hav.json
+          mkdir ut
+          jq -c --slurpfile h hav.json '
+            def luft: .data as $d | {t: .time, temp: $d.instant.details.air_temperature, vind: $d.instant.details.wind_speed, retn: $d.instant.details.wind_from_direction, sky: $d.instant.details.cloud_area_fraction, regn: ($d.next_1_hours.details.precipitation_amount // ($d.next_6_hours.details.precipitation_amount // 0) / 6), sym: ($d.next_1_hours.summary.symbol_code // $d.next_6_hours.summary.symbol_code // "")};
+            {hentet: (now | todate), kilde: "MET Norge, CC BY 4.0", timer: [.properties.timeseries[:30][] | luft], hav: [($h[0].properties.timeseries // [])[:30][] | {t: .time, bolge: .data.instant.details.sea_surface_wave_height, temp: .data.instant.details.sea_water_temperature}]}' luft.json > ut/vaer.json
+          test -s ut/vaer.json
+          cd ut
+          git init -q -b vaer
+          git config user.name 'vaer'
+          git config user.email 'vaer@users.noreply.github.com'
+          git add vaer.json
+          git commit -q -m "Været $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -q -f "https://x-access-token:$TOKEN@github.com/$REPO" vaer
