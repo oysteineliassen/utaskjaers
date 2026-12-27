@@ -11,6 +11,7 @@ import { REDNING } from './uvaer.js';
 import { ARTER } from './fiske.js';
 import { VENN, Venn, fyr } from './vennopp.js';
 import { Kross } from './kross.js';
+import { HELI } from './heliopp.js';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, hyp = Math.hypot, IN = 40;
 export const BOARD = [278.12, F + 1.47, 628.17], TOP = [-1164, 2196], DOOR = (() => { const c = Math.cos(SHOP.ry), s = Math.sin(SHOP.ry), u = 3.0, v = 21.5; return [SHOP.x + u * c + v * s, SHOP.z - u * s + v * c]; })(), QUAY = [287, 602], BENCH = [275.6, F + .93, 627.56], FRIDGE = [275.9, F + 1.2, 630.3];
 const THE = { jet: 'vannscooteren', bat: 'båten', bil: 'bilen', mc: 'motocrossen', fly: 'paraglideren' }, WHERE = { jet: 'ved brygga', bat: 'ved brygga', bil: 'på grusen ved vika', mc: 'på grusen ved vika', fly: 'på toppen bak bua' };
@@ -56,7 +57,7 @@ export class Oppdrag {
   looked(id) { const m = this.m; if (m?.id === 'klokka' && id === 'klokke') this.done('Klokka på «Øya» har ringt igjen'); }
   bagged() { const m = this.m; if (m?.id === 'jakt') m.n++; }
   motiv(d) { const m = this.m; if (m?.id !== 'foto') return null; let best = null; for (const q of FOTO) { if (m.ok[q.k]) continue; const s = d.sees(q.p, q.r); if (!s) { m.ok[q.k] = 1; const n = Object.keys(m.ok).length; if (n >= FOTO.length) { this.done('Turistkontoret er fornøyd'); return null; } this.G.snd.tone(880, .1, .1, .15); return [`${q.n} er i boks. ${n} av ${FOTO.length}`, 'good']; } if (s !== 'ute') best = [{ liten: `${q.n} blir for liten. Fly nærmere eller zoom inn`, stor: 'For nær. Få med hele', skjult: `Noe står foran ${q.d}` }[s], 'tip']; } return best; }
-  drop() { const { e } = this.G; const L = e()?.lights?.paulen?.list?.[0]; if (L) L.off = false; this.G.S.fog = 0; for (const o of this.props || []) o.parent?.remove(o); this.props = []; for (const c of this.cols || []) c.x = -9999; this.cols = []; if (this.rope) this.rope.visible = false; this.carry(null); this.left = null; }
+  drop() { if (this.slutt) { const f = this.slutt; this.slutt = null; f(); } const { e } = this.G; const L = e()?.lights?.paulen?.list?.[0]; if (L) L.off = false; this.G.S.fog = 0; for (const o of this.props || []) o.parent?.remove(o); this.props = []; for (const c of this.cols || []) c.x = -9999; this.cols = []; if (this.rope) this.rope.visible = false; this.carry(null); this.left = null; }
   carry(k) { this.load = k; if (this.hand) for (const q in this.hand) this.hand[q].forEach(o => o.visible = false); }
   fyr() { this.left = fyr(this); }
   done(msg, bonus = 0, why = '') { const m = this.m, l = this.log[m.id] || { n: 0 }, first = !l.n, rec = !l.t || m.t < l.t; this.log[m.id] = { n: l.n + 1, t: rec ? m.t : l.t }; if (m.def.unit) this.log[m.id].d = Math.min(l.d ?? 1e9, m.d); if (bonus) setTimeout(() => this.G.extra?.(bonus, why), 2600); this.G.store.set('oppdrag', this.log); this.G.pay?.(m.id); this.m = this.goal = null; this.marks(); const { snd, toast, fmt, buzz } = this.G; snd.tone(660, .16, .16); snd.tone(880, .16, .16, .14); snd.tone(1320, .55, .14, .28); buzz(40); toast(m.def.unit ? msg : msg + ' ' + fmt(m.t), 'good', 4200); if (first && LIST.every(q => this.log[q.id])) setTimeout(() => toast('Alle oppdragene er gjort', 'good', 4200), 4600); }
@@ -67,7 +68,7 @@ export class Oppdrag {
   tick(dt) {
     { // the swell out at sea: rises for the errand, and rolls by itself in bad weather
       const q = this.m, on = SEA.on = this.G.paulen(), T = !on ? 0 : q?.id === 'bolger' ? q.sea || 0 : this.G.S.w < .45 ? 1.1 : 0, g = on && this.G.S.uv > .02 && q?.id !== 'bolger' ? 1 : 0, T1 = g !== SEA.gale ? 0 : g ? 1.55 * this.G.S.uv : T; SEA.h += clamp(T1 - SEA.h, -dt * (g !== SEA.gale ? .6 : .14), dt * .26); if (g !== SEA.gale && SEA.h < .02) SEA.gale = g; }
-    const near = hyp(this.G.craft().x - 277.7, this.G.craft().z - 627.5) < 60; if (this.brd) this.brd.visible = near && this.G.paulen(); if (this.left) { const c = this.G.craft(); if (hyp(c.x - this.left.x, c.z - this.left.z) > 150) { this.drop(); } else this.left.f(dt); } this.hands(dt); this.venn.tick(); this.kross.tick(dt, this);
+    const near = hyp(this.G.craft().x - 277.7, this.G.craft().z - 627.5) < 60; if (this.brd) this.brd.visible = near && this.G.paulen(); if (this.left) { const c = this.G.craft(); if (hyp(c.x - this.left.x, c.z - this.left.z) > (this.left.r || 150)) { this.drop(); } else this.left.f(dt); } this.hands(dt); this.venn.tick(); this.kross.tick(dt, this);
     const m = this.m; if (!m) return; if (!this.G.paulen()) return; m.t += dt; { const v = VENN.includes(m.def), h = this.G.e().kart === 'venn'; if (v !== h && !m.def.begge) { this.goal = v ? { t: 'Dra til Vennesla', p: null, sub: 'Ta toget eller kjør oppover dalen' } : { t: 'Dra tilbake til kysten', p: null, sub: 'Ta toget eller kjør nedover dalen' }; return; } } m.def.tick.call(this, m, dt);
   }
   hands(dt) { // the bag swings at your side while you walk
@@ -177,6 +178,7 @@ export const LIST = [
     start(m) { m.by = [-260, -5700]; m.hj = [306, 588]; },
     tick(m) { const G = this.G, c = G.craft(), f = G.sjo(), me = c === f, [x, z] = m.st ? m.hj : m.by, d = hyp(x - c.x, z - c.z); if (!me) { const h = !f || hyp(f.x - m.hj[0], f.z - m.hj[1]) < 60; this.goal = { t: h ? 'Ro ut til sjøflyet fra brygga' : 'Gå om bord i sjøflyet', p: h ? [298.5, 3.4, 615.5] : [f.x, 4, f.z], sub: 'Posten ligger om bord' }; return; }
       this.goal = { t: m.st ? 'Fly returposten hjem til Paulen' : 'Fly posten til Østre havn', p: [x, 5, z], sub: d < 1500 ? c.fl ? d > 420 ? 'Slipp motoren og gå ned' : 'Land og legg til ved merket' : d > 90 ? 'Takse bort til merket' : 'Stopp her' : 'Følg merket over øya' }; },
-    offer(m, c) { if (c !== this.G.sjo() || c.fl || c.ut || !at(c, ...(m.st ? m.hj : m.by), 90) || c.speed > 4) return null; return m.st ? { t: 'Lever returposten', f: () => { this.G.snd.thud(.12); this.done('Posten er framme'); } } : { t: 'Bytt postsekker', f: () => { m.st = 1; this.G.snd.thud(.12); this.G.toast('To sekker ut, én inn. Hjem igjen!', 'good', 2800); } }; } }
+    offer(m, c) { if (c !== this.G.sjo() || c.fl || c.ut || !at(c, ...(m.st ? m.hj : m.by), 90) || c.speed > 4) return null; return m.st ? { t: 'Lever returposten', f: () => { this.G.snd.thud(.12); this.done('Posten er framme'); } } : { t: 'Bytt postsekker', f: () => { m.st = 1; this.G.snd.thud(.12); this.G.toast('To sekker ut, én inn. Hjem igjen!', 'good', 2800); } }; } },
+  ...HELI
 ];
 Oppdrag.prototype.sees = function (c, m, r) { const dx = m.x - c.x, dz = m.z - c.z, d = hyp(dx, dz); if (d > r) return false; const [fx, fz] = c.dir(); return d < 40 || (dx * fx + dz * fz) / d > .35; };

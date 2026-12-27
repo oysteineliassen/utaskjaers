@@ -1,5 +1,6 @@
 // Errands in Vennesla, from the notice board by the square: land on the mark from the chimney, the enduro course in the woods,
 // trout from the lake, firewood up the stairs, and the train down to Kristiansand.
+import { HELIV } from './heliopp.js';
 import * as THREE from 'three';
 import { Geo } from './objects.js';
 import { text } from './landmarks.js';
@@ -63,6 +64,7 @@ export const VENN = [
   { id: 'elgjakt', n: 'Elgjakt', k: 'Rifle', d: 'Lås ut rifla fra våpenskapet ved tavla, ta med hunden inn i skogen øst for sentrum og fell en elg. Hunden finner sporet og loser, så elgen blir stående.',
     start(m) { m.n0 = this.G.jakt().log.elg || 0; }, tick(m, dt) { const c = this.G.craft(), j = this.G.jakt(), V = j.V, d = hyp(c.x - SKOGEN[0], c.z - SKOGEN[1]); if ((j.log.elg || 0) > m.n0) { return this.done('Elgen er berget', j.log.elg === m.n0 + 1 && m.skudd0 !== undefined && (j.log.rskudd || 0) - m.skudd0 <= 1 ? 400 : 0, 'Ett skudd'); } if (d < SKOGEN[2]) V.bestill('elg'); if (!j.rif) { this.goal = { t: 'Lås ut rifla fra våpenskapet', p: [SKAP[0], 13.4, SKAP[1]], sub: 'Ved tavla på torget' }; return; } m.skudd0 ??= j.log.rskudd || 0; const o = V.A.find(o => o.art === 'elg' && o.st === 'dod'), t = V.A.find(o => o.art === 'elg' && o.st === 'truffet');
       if (o) { this.goal = { t: 'Gå til elgen', p: [o.x, o.y + 2.6, o.z] }; return; } if (t) { this.goal = { t: 'Vent, og følg hunden', p: null }; return; } if (d > SKOGEN[2]) { via(this, ['mc', 'bil'], 'Dra til skogen øst for sentrum', [SKOGEN[0], 90, SKOGEN[1]], 'Sett fra deg kjøretøyet før du går inn'); return; } const s = V.spor(c, 'elg'); this.goal = { t: s ? j.on ? 'Ferske elgspor ' + s.t : 'Ta fram rifla' : 'Send hunden på søk', p: null, area: SKOGEN, sub: s ? s.d < 90 ? 'Den er nær. Stå stille.' : `Rundt ${Math.round(s.d / 20) * 20} m` : 'Gå rolig innover' }; } },
+  ...HELIV
 ];
 /* ---- what stands there the whole time ---- */
 export class Venn {
