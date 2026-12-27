@@ -13,6 +13,7 @@ import { VENN, Venn, fyr } from './vennopp.js';
 import { Kross } from './kross.js';
 import { HELI } from './heliopp.js';
 import { DROSJE } from './drosje.js';
+import { NYTTAAR } from './fyrverkeri.js';
 import { HISTORIE, laer } from './historie.js';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, hyp = Math.hypot, IN = 40;
 export const BOARD = [278.12, F + 1.47, 628.17], TOP = [-1164, 2196], DOOR = (() => { const c = Math.cos(SHOP.ry), s = Math.sin(SHOP.ry), u = 3.0, v = 21.5; return [SHOP.x + u * c + v * s, SHOP.z - u * s + v * c]; })(), QUAY = [287, 602], BENCH = [275.6, F + .93, 627.56], FRIDGE = [275.9, F + 1.2, 630.3];
@@ -184,7 +185,7 @@ export const LIST = [
     offer(m, c) { if (c !== this.G.sjo() || c.fl || c.ut || !at(c, ...(m.st ? m.hj : m.by), 90) || c.speed > 4) return null; return m.st ? { t: 'Lever returposten', f: () => { this.G.snd.thud(.12); this.done('Posten er framme'); } } : { t: 'Bytt postsekker', f: () => { m.st = 1; this.G.snd.thud(.12); this.G.toast('To sekker ut, én inn. Hjem igjen!', 'good', 2800); } }; } },
   { id: 'harry', n: 'Harrytur', k: 'Ferje', gr: 'På sjøen', d: 'Bli med M/S Harrytur til Danmark og hjem igjen. Ha med minst tre varer fra butikken om bord, men ikke mer enn kvota på fire.',
     start(m) { m.n = 0; }, tick(m) { const G = this.G, h = G.harry(), o = h?.o; m.n = h?.antall() || 0; if (!o) { this.goal = { t: 'Ta M/S Harrytur fra Vestre havn', p: [-1597, 5, -5968], sub: 'Ferjeterminalen i Kristiansand' }; return; } const s = `${m.n} av 3 varer`; this.goal = h.rute.st === 'kai' && h.dk ? { t: 'Gå i land', p: null, sub: s } : m.n < 3 ? { t: 'Handle i butikken på soldekket', p: null, sub: s } : !h.dk ? { t: 'Ta en lur i en solstol', p: null, sub: 'Så er dere framme før du vet ordet av det' } : { t: 'Ta en lur til, eller nyt turen inn', p: null, sub: s }; } },
-  ...HELI, DROSJE, ...HISTORIE
+  ...HELI, DROSJE, NYTTAAR, ...HISTORIE
 ];
 Oppdrag.prototype.sees = function (c, m, r) { const dx = m.x - c.x, dz = m.z - c.z, d = hyp(dx, dz); if (d > r) return false; const [fx, fz] = c.dir(); return d < 40 || (dx * fx + dz * fz) / d > .35; };
 laer(Oppdrag.prototype);

@@ -75,6 +75,7 @@ void main(){
   c=mix(c,fc,foam*.93);
   if(uNight>.01){float gl=sat(tr.r*1.25)*(.35+.9*lace)+sat(tr.g*tr.g*1.5)*(.42+.5*f3.b)+foam*am*.10; // sea sparkle where the water is stirred: an even glow, and points in it that flash
    float gn=smoothstep(.50,.86,f3.r)*smoothstep(.35,.8,f1.g);c+=(vec3(.006,.30,.50)*(gl*gl*.62+gl*.05)+vec3(.10,.85,1.)*gn*gl*.95)*uNight*uMor;
+   if(uFy.w>.5){vec3 l=uFy.xyz-vW;float q=length(l);l/=q;vec3 h=normalize(V+l);float sp=ggx(max(dot(n,h),0.),clamp(al*1.1,.05,.6))*(.02+.98*pow(1.-max(dot(V,h),0.),5.))/(4.*max(nv,.12));c+=uFyC*(min(sp,14.)*.6+.003)/(1.+q*q*.0000045);}
    if(uPn>.5)for(int i=0;i<4;i++){vec3 d=uPL[i].xyz-vW;float q=dot(d,d);vec3 l=d/sqrt(q),h=normalize(V+l);float sp=ggx(max(dot(n,h),0.),clamp(al*1.1,.05,.6))*(.02+.98*pow(1.-max(dot(V,h),0.),5.))/(4.*max(nv,.12));c+=vec3(1.,.60,.27)*uPL[i].w*(min(sp,14.)*1.4+.006)/(1.+q*.020);}}
   o=vec4(clamp(haze(c,-V,dist),0.,80.),1.);
 }`;
