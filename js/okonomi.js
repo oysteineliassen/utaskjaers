@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { JET, BOAT } from './craft.js';
 import { NAVN } from './laan.js';
 import { PRIS, ender } from './jakt.js';
+import { TING } from './buadi.js';
 const hyp = Math.hypot, $ = s => document.querySelector(s);
 export const kr = n => String(Math.round(n)).replace(/\B(?=(\d{3})+$)/g, '\u00a0') + '\u00a0kr';
 /* ---- wages ---- */
@@ -60,16 +61,17 @@ export class Kasse {
   fetch(c) { const q = this.mine(); if (!q || c.inn || c.y > 3.4) return null; const [x, z] = this.berth(q.k); return hyp(c.x - x, c.z - PLASS.kai - 1.2) < 3 && hyp(q.c.x - x, q.c.z - z) > 14 ? { t: `Hent ${NAVN[q.k]} hit`, f: () => { this.home(); this.G.dip(); this.G.toast('Båten ligger ved brygga', 'good'); } } : null; }
   home() { const q = this.mine(); if (!q) return; const [x, z, yaw] = this.berth(q.k); Object.assign(q.c, { x, z, yaw, vx: 0, vz: 0 }); q.raw = 1; }
   /* ---- the card ---- */
-  cost(what) { const [k, w, v] = what.split(':'); if (w === 'motor' || w === 'skrog') { const i = w === 'motor' ? 0 : 1; return SAL[k].o[i][3][this.lv(k, w)]; } if (w === 'lakk') return !v || this.eier[`e_${k}_${v}`] ? 0 : LP; if (k === 'utst') return UTST[w][2]; if (k === 'baat') return this.eier['b_' + w] ? 0 : BATER[w][2]; }
+  cost(what) { const [k, w, v] = what.split(':'); if (w === 'motor' || w === 'skrog') { const i = w === 'motor' ? 0 : 1; return SAL[k].o[i][3][this.lv(k, w)]; } if (w === 'lakk') return !v || this.eier[`e_${k}_${v}`] ? 0 : LP; if (k === 'utst') return UTST[w][2]; if (k === 'bua') return TING[w][2]; if (k === 'baat') return this.eier['b_' + w] ? 0 : BATER[w][2]; }
   buy(what) {
     const [k, w, v] = what.split(':'), c = this.cost(what); if (c === undefined) return false; if (c > this.kr) { this.G.snd.tone(220, .16, .12); this.say = `Du mangler ${kr(c - this.kr)}`; return false; } this.kr -= c; this.say = ''; const E = this.eier;
-    if (w === 'motor' || w === 'skrog') { E[k + '_' + w] = this.lv(k, w) + 1; this.tune(k, this.G.crafts[k]); this.say = 'Montert og klart'; } else if (w === 'lakk') { if (v) E[`e_${k}_${v}`] = 1; E['l_' + k] = v || ''; this.G.repaint(k); this.say = v ? `Lakkert i ${LAKK[v][0].toLowerCase()}` : 'Tilbake til første farge'; } else if (k === 'utst') { E['u_' + w] = 1; this.tune('fot', this.G.crafts.fot); this.say = UTST[w][0] + ' er kjøpt'; } else if (k === 'baat') { E['b_' + w] = 1; this.launch(w); this.say = 'Ligger klar ved brygga'; }
+    if (w === 'motor' || w === 'skrog') { E[k + '_' + w] = this.lv(k, w) + 1; this.tune(k, this.G.crafts[k]); this.say = 'Montert og klart'; } else if (w === 'lakk') { if (v) E[`e_${k}_${v}`] = 1; E['l_' + k] = v || ''; this.G.repaint(k); this.say = v ? `Lakkert i ${LAKK[v][0].toLowerCase()}` : 'Tilbake til første farge'; } else if (k === 'bua') { E['v_' + w] = 1; this.say = TING[w][0] + ' er på plass'; } else if (k === 'utst') { E['u_' + w] = 1; this.tune('fot', this.G.crafts.fot); this.say = UTST[w][0] + ' er kjøpt'; } else if (k === 'baat') { E['b_' + w] = 1; this.launch(w); this.say = 'Ligger klar ved brygga'; }
     this.keep(); const s = this.G.snd; s.tone(990, .08, .1); s.tone(1320, .18, .1, .09); return true; }
-  tabs() { return [...Object.entries(SAL).map(([k, q]) => [k, q.n]), ['baat', 'Ny båt'], ['utst', 'Utstyr']]; }
+  tabs() { return [...Object.entries(SAL).map(([k, q]) => [k, q.n]), ['baat', 'Ny båt'], ['utst', 'Utstyr'], ['bua', 'Bua di']]; }
   html(tab) {
     const row = (id, n, d, c, state) => `<li><b>${n}</b><span>${d}</span>${state ? `<i>${state}</i>` : `<button data-buy="${id}"${c > this.kr ? ' class="dyr"' : ''}>${c ? kr(c) : 'Velg'}</button>`}</li>`; let h = '';
     if (SAL[tab]) { for (const [w, n, D, P] of SAL[tab].o) { const l = this.lv(tab, w), top = l >= P.length; h += row(`${tab}:${w}`, `${n} <u>${D.map((_, i) => i < l ? '●' : '○').join('')}</u>`, top ? D[l - 1] : D[l], P[l], top ? 'Ferdig trimmet' : ''); }
       const on = this.eier['l_' + tab] || ''; h += `<li class="lakk"><b>Lakk</b><span>${on ? LAKK[on][0] : 'Første farge'}. Nye farger koster ${kr(LP)}, og er din for alltid.</span><div>${['', ...Object.keys(LAKK)].map(k => { const c = k ? LAKK[k][1] : null, own = !k || this.eier[`e_${tab}_${k}`]; return `<button data-buy="${tab}:lakk:${k}" aria-label="${k ? LAKK[k][0] + (own ? '' : ', ' + LP + ' kroner') : 'Første farge'}" aria-pressed="${on === k}" class="${own ? 'eid' : ''}" style="${c ? `--c:rgb(${c.map(v => Math.round(v * 255)).join()})` : '--c:conic-gradient(#e8ecec 0 50%,#8f1f12 0)'}"></button>`; }).join('')}</div></li>`; }
     else if (tab === 'baat') for (const [k, [n, d, p]] of Object.entries(BATER)) { const own = this.eier['b_' + k], out = this.eier.baat === k; h += own && !out ? row('baat:' + k, n, 'Din. Ligger på land', 0, '').replace('Velg', 'Legg ut') : row('baat:' + k, n, d, p, out ? 'Din, ligger ute' : ''); }
+    else if (tab === 'bua') for (const [k, [n, d, p]] of Object.entries(TING)) h += row('bua:' + k, n, d, p, this.eier['v_' + k] ? 'Din' : '');
     else for (const [k, [n, d, p]] of Object.entries(UTST)) h += row('utst:' + k, n, d, p, this.has(k) ? 'Kjøpt' : ''); return h; }
 }

@@ -7,7 +7,7 @@ const clamp = (x, a, b) => x < a ? a : x > b ? b : x, hyp = Math.hypot, wrap = a
 /* ---- the wind over the sea: from the southwest, never quite steady ---- */
 export const LUFT = { W: [6.5, -4.7], U: 8, fra: 0, uv: 0 };
 const A0 = Math.atan2(VIND[0], -VIND[1]);
-export function blaas(t, uv) { const a = A0 + .16 * Math.sin(t * .013) + .07 * Math.sin(t * .041 + 1), U = 8.2 * (1 + .13 * Math.sin(t * .11) + .09 * Math.sin(t * .37 + 2)) + (uv?.v || 0) * 8 * (uv?.gust || 1); LUFT.U = U; LUFT.W = [Math.sin(a) * U, -Math.cos(a) * U]; LUFT.fra = wrap(a + Math.PI); }
+export function blaas(t, uv) { const a = A0 + .16 * Math.sin(t * .013) + .07 * Math.sin(t * .041 + 1), U = 8.2 * (1 + .13 * Math.sin(t * .11) + .09 * Math.sin(t * .37 + 2)) + (uv?.v || 0) * 8 * (uv?.gust || 1); LUFT.U = U; if (LUFT.ekte && !(uv?.v > .02 && !LUFT.ekte.storm)) { const q = LUFT.ekte, u = Math.max(.4, q.U) * (1 + .13 * Math.sin(t * .11) + .09 * Math.sin(t * .37 + 2)), b = (q.fra + 180) * Math.PI / 180 + .06 * Math.sin(t * .041); LUFT.U = u; LUFT.W = [Math.sin(b) * u, -Math.cos(b) * u]; LUFT.fra = wrap(b + Math.PI); return; } LUFT.W = [Math.sin(a) * U, -Math.cos(a) * U]; LUFT.fra = wrap(a + Math.PI); }
 // how much of the wind she can use, by the angle between her bow and where it blows from
 const POL = [[0, 0], [28, 0], [36, .38], [45, .62], [60, .80], [80, .93], [100, .97], [120, .92], [140, .76], [160, .60], [180, .52]];
 export const polar = a => { a = Math.abs(a) * D; for (let i = 1; i < POL.length; i++) if (a <= POL[i][0]) { const [x0, y0] = POL[i - 1], [x1, y1] = POL[i]; return y0 + (y1 - y0) * (a - x0) / (x1 - x0); } return .52; };
