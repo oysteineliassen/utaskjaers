@@ -13,6 +13,7 @@ import { VENN, Venn, fyr } from './vennopp.js';
 import { Kross } from './kross.js';
 import { HELI } from './heliopp.js';
 import { DROSJE } from './drosje.js';
+import { HISTORIE, laer } from './historie.js';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, hyp = Math.hypot, IN = 40;
 export const BOARD = [278.12, F + 1.47, 628.17], TOP = [-1164, 2196], DOOR = (() => { const c = Math.cos(SHOP.ry), s = Math.sin(SHOP.ry), u = 3.0, v = 21.5; return [SHOP.x + u * c + v * s, SHOP.z - u * s + v * c]; })(), QUAY = [287, 602], BENCH = [275.6, F + .93, 627.56], FRIDGE = [275.9, F + 1.2, 630.3];
 const THE = { jet: 'vannscooteren', bat: 'båten', bil: 'bilen', mc: 'motocrossen', fly: 'paraglideren' }, WHERE = { jet: 'ved brygga', bat: 'ved brygga', bil: 'på grusen ved vika', mc: 'på grusen ved vika', fly: 'på toppen bak bua' };
@@ -56,6 +57,7 @@ export class Oppdrag {
   // from under water: a scallop picked, a find looked at
   shell() { const m = this.m; if (m?.id !== 'skjell' || m.st) return false; m.n++; this.G.toast(`${m.n} av 6 kamskjell`, 'good', 1500); if (m.n >= 6) m.st = 1; return true; }
   looked(id) { const m = this.m; if (m?.id === 'klokka' && id === 'klokke') this.done('Klokka på «Øya» har ringt igjen'); }
+  iland(n, bust, dk) { const m = this.m; this.hist?.iland?.(n, bust, dk); if (m?.id !== 'harry') return; if (!dk) this.G.toast('Du må være med helt til Danmark', 'tip', 2600); else if (n >= 3) this.done(bust ? 'Hjemme igjen, litt fattigere' : 'Kvota er fylt', bust ? 0 : 200, 'Gjennom tollen'); else this.G.toast('Du trenger minst tre varer', 'tip', 2600); }
   bagged() { const m = this.m; if (m?.id === 'jakt') m.n++; }
   motiv(d) { const m = this.m; if (m?.id !== 'foto') return null; let best = null; for (const q of FOTO) { if (m.ok[q.k]) continue; const s = d.sees(q.p, q.r); if (!s) { m.ok[q.k] = 1; const n = Object.keys(m.ok).length; if (n >= FOTO.length) { this.done('Turistkontoret er fornøyd'); return null; } this.G.snd.tone(880, .1, .1, .15); return [`${q.n} er i boks. ${n} av ${FOTO.length}`, 'good']; } if (s !== 'ute') best = [{ liten: `${q.n} blir for liten. Fly nærmere eller zoom inn`, stor: 'For nær. Få med hele', skjult: `Noe står foran ${q.d}` }[s], 'tip']; } return best; }
   drop() { if (this.slutt) { const f = this.slutt; this.slutt = null; f(); } const { e } = this.G; const L = e()?.lights?.paulen?.list?.[0]; if (L) L.off = false; this.G.S.fog = 0; for (const o of this.props || []) o.parent?.remove(o); this.props = []; for (const c of this.cols || []) c.x = -9999; this.cols = []; if (this.rope) this.rope.visible = false; this.carry(null); this.left = null; }
@@ -180,6 +182,9 @@ export const LIST = [
     tick(m) { const G = this.G, c = G.craft(), f = G.sjo(), me = c === f, [x, z] = m.st ? m.hj : m.by, d = hyp(x - c.x, z - c.z); if (!me) { const h = !f || hyp(f.x - m.hj[0], f.z - m.hj[1]) < 60; this.goal = { t: h ? 'Ro ut til sjøflyet fra brygga' : 'Gå om bord i sjøflyet', p: h ? [298.5, 3.4, 615.5] : [f.x, 4, f.z], sub: 'Posten ligger om bord' }; return; }
       this.goal = { t: m.st ? 'Fly returposten hjem til Paulen' : 'Fly posten til Østre havn', p: [x, 5, z], sub: d < 1500 ? c.fl ? d > 420 ? 'Slipp motoren og gå ned' : 'Land og legg til ved merket' : d > 90 ? 'Takse bort til merket' : 'Stopp her' : 'Følg merket over øya' }; },
     offer(m, c) { if (c !== this.G.sjo() || c.fl || c.ut || !at(c, ...(m.st ? m.hj : m.by), 90) || c.speed > 4) return null; return m.st ? { t: 'Lever returposten', f: () => { this.G.snd.thud(.12); this.done('Posten er framme'); } } : { t: 'Bytt postsekker', f: () => { m.st = 1; this.G.snd.thud(.12); this.G.toast('To sekker ut, én inn. Hjem igjen!', 'good', 2800); } }; } },
-  ...HELI, DROSJE
+  { id: 'harry', n: 'Harrytur', k: 'Ferje', gr: 'På sjøen', d: 'Bli med M/S Harrytur til Danmark og hjem igjen. Ha med minst tre varer fra butikken om bord, men ikke mer enn kvota på fire.',
+    start(m) { m.n = 0; }, tick(m) { const G = this.G, h = G.harry(), o = h?.o; m.n = h?.antall() || 0; if (!o) { this.goal = { t: 'Ta M/S Harrytur fra Vestre havn', p: [-1597, 5, -5968], sub: 'Ferjeterminalen i Kristiansand' }; return; } const s = `${m.n} av 3 varer`; this.goal = h.rute.st === 'kai' && h.dk ? { t: 'Gå i land', p: null, sub: s } : m.n < 3 ? { t: 'Handle i butikken på soldekket', p: null, sub: s } : !h.dk ? { t: 'Ta en lur i en solstol', p: null, sub: 'Så er dere framme før du vet ordet av det' } : { t: 'Ta en lur til, eller nyt turen inn', p: null, sub: s }; } },
+  ...HELI, DROSJE, ...HISTORIE
 ];
 Oppdrag.prototype.sees = function (c, m, r) { const dx = m.x - c.x, dz = m.z - c.z, d = hyp(dx, dz); if (d > r) return false; const [fx, fz] = c.dir(); return d < 40 || (dx * fx + dz * fz) / d > .35; };
+laer(Oppdrag.prototype);
