@@ -1,9 +1,9 @@
-# Henter været i Kristiansand fra MET Norge en gang i timen og legger det i grenen «vaer», der spillet leser det.
+# Henter været i Kristiansand fra MET Norge to ganger i timen og legger det i grenen «vaer», der spillet leser det.
 # Data: MET Norge, CC BY 4.0. https://api.met.no/doc/TermsOfService
 name: Vær
 on:
   schedule:
-    - cron: '23 * * * *'
+    - cron: '11,41 * * * *'
   workflow_dispatch:
   push:
     branches: [main]
@@ -28,7 +28,7 @@ jobs:
           mkdir ut
           jq -c --slurpfile h hav.json '
             def luft: .data as $d | {t: .time, temp: $d.instant.details.air_temperature, vind: $d.instant.details.wind_speed, retn: $d.instant.details.wind_from_direction, sky: $d.instant.details.cloud_area_fraction, regn: ($d.next_1_hours.details.precipitation_amount // ($d.next_6_hours.details.precipitation_amount // 0) / 6), sym: ($d.next_1_hours.summary.symbol_code // $d.next_6_hours.summary.symbol_code // "")};
-            {hentet: (now | todate), kilde: "MET Norge, CC BY 4.0", timer: [.properties.timeseries[:30][] | luft], hav: [($h[0].properties.timeseries // [])[:30][] | {t: .time, bolge: .data.instant.details.sea_surface_wave_height, temp: .data.instant.details.sea_water_temperature}]}' luft.json > ut/vaer.json
+            {hentet: (now | todate), kilde: "MET Norge, CC BY 4.0", timer: [.properties.timeseries[:60][] | luft], hav: [($h[0].properties.timeseries // [])[:60][] | {t: .time, bolge: .data.instant.details.sea_surface_wave_height, temp: .data.instant.details.sea_water_temperature}]}' luft.json > ut/vaer.json
           test -s ut/vaer.json
           cd ut
           git init -q -b vaer
