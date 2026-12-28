@@ -1,0 +1,39 @@
+// Something to steer by at sea and in the air: a compass across the top, and a course round islands and shallows to the pin or the errand.
+const hyp = Math.hypot, clamp = (x, a, b) => x < a ? a : x > b ? b : x, vri = (a, b) => Math.atan2(Math.sin(b - a), Math.cos(b - a)), D = Math.PI / 180;
+export class SjoRute {
+  constructor(e) { this.e = e; this.p = null; this.L = null; this.i = 0; this.l = 0; this.t = 0; }
+  dyp(x, z) { const e = this.e; return (e.kart === 'venn' ? e.waterY(x, z) : 0) - e.hAt(x, z); }
+  fri(ax, az, bx, bz, m = 1.6) { const l = hyp(bx - ax, bz - az), n = Math.ceil(l / 9); for (let i = 1; i < n; i++) { const u = i / n; if (this.dyp(ax + (bx - ax) * u, az + (bz - az) * u) < m) return false; } return true; }
+  // worked out a little at a time, so that the picture never stops
+  *finn(a, b) {
+    const L = hyp(b[0] - a[0], b[1] - a[1]), s = clamp(L / 150, 14, 42), mg = Math.max(500, L * .35), x0 = Math.min(a[0], b[0]) - mg, z0 = Math.min(a[1], b[1]) - mg, nx = Math.ceil((Math.abs(a[0] - b[0]) + 2 * mg) / s), nz = Math.ceil((Math.abs(a[1] - b[1]) + 2 * mg) / s), N = nx * nz, dy = new Float32Array(N).fill(NaN), d = i => { let v = dy[i]; if (v !== v) v = dy[i] = this.dyp(x0 + (i % nx + .5) * s, z0 + ((i / nx | 0) + .5) * s); return v; };
+    const snap = ([x, z]) => { const cx = clamp((x - x0) / s | 0, 0, nx - 1), cz = clamp((z - z0) / s | 0, 0, nz - 1); let be = -1, bd = 1e9; for (let r = 0; r < 26 && be < 0; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) { if (Math.max(Math.abs(i), Math.abs(j)) !== r) continue; const X = cx + i, Z = cz + j; if (X < 0 || Z < 0 || X >= nx || Z >= nz) continue; const k = Z * nx + X; if (d(k) > 1.8 && i * i + j * j < bd) { bd = i * i + j * j; be = k; } } return be; };
+    const A = snap(a), B = snap(b); if (A < 0 || B < 0) return null; const g = new Float32Array(N).fill(1e9), fra = new Int32Array(N).fill(-1), done = new Uint8Array(N), H = [], F = [], bx = B % nx, bz = B / nx | 0, h = i => { const u = Math.abs(i % nx - bx), v = Math.abs((i / nx | 0) - bz); return Math.max(u, v) + .4142 * Math.min(u, v); };
+    const push = (i, f) => { let k = H.length; H.push(i); F.push(f); while (k) { const q = k - 1 >> 1; if (F[q] <= f) break; H[k] = H[q]; F[k] = F[q]; k = q; } H[k] = i; F[k] = f; }, pop = () => { const r = H[0], i = H.pop(), f = F.pop(), n = H.length; if (n) { let k = 0; for (;;) { let q = 2 * k + 1; if (q >= n) break; if (q + 1 < n && F[q + 1] < F[q]) q++; if (F[q] >= f) break; H[k] = H[q]; F[k] = F[q]; k = q; } H[k] = i; F[k] = f; } return r; };
+    g[A] = 0; push(A, h(A)); let n = 0, ok = 0; while (H.length) { const i = pop(); if (done[i]) continue; done[i] = 1; if (i === B) { ok = 1; break; } if (++n % 160 === 0) yield; const X = i % nx, Z = i / nx | 0; for (let q = -1; q <= 1; q++) for (let p = -1; p <= 1; p++) { if (!p && !q) continue; const u = X + p, v = Z + q; if (u < 0 || v < 0 || u >= nx || v >= nz) continue; const k = v * nx + u; if (done[k]) continue; const w = d(k); if (w < 1.6) continue; if (p && q && (d(Z * nx + u) < 1.6 || d(v * nx + X) < 1.6)) continue; const c = g[i] + (p && q ? 1.4142 : 1) * (1 + (w < 6 ? (6 - w) * .16 : 0)); if (c < g[k]) { g[k] = c; fra[k] = i; push(k, c + h(k)); } } }
+    if (!ok) return null; const P = []; for (let i = B; i >= 0; i = fra[i]) P.push([x0 + (i % nx + .5) * s, z0 + ((i / nx | 0) + .5) * s]); P.reverse(); yield;
+    const R = [a]; let i = 0, fr = a; while (i < P.length - 1) { let j = Math.min(P.length - 1, i + 60); while (j > i + 1 && !this.fri(fr[0], fr[1], P[j][0], P[j][1], 2)) { j -= Math.max(1, (j - i) >> 3); } i = Math.max(j, i + 1); fr = P[i]; R.push(fr); yield; } if (hyp(b[0] - fr[0], b[1] - fr[1]) < s * 2 && this.dyp(b[0], b[1]) > 1.2) R[R.length - 1] = b; return R; }
+  // c: the boat, P: [x, z] where to
+  tick(dt, c, P) {
+    if (!P) { this.L = this.p = this.j = this.m = null; return; } if (!this.m || hyp(this.m[0] - P[0], this.m[1] - P[1]) > 25) { this.m = [P[0], P[1]]; this.L = this.p = this.j = null; this.vent = 0; this.nei = 0; }
+    if (!this.L && !this.j && (this.vent = (this.vent || 0) - dt) <= 0) { this.fra = [c.x, c.z]; this.j = this.finn(this.fra, this.m); }
+    if (this.j) { const t = performance.now(); while (performance.now() - t < 2.2) { const r = this.j.next(); if (r.done) { this.j = null; if (r.value) { this.L = r.value; this.i = 1; this.t = 0; this.tapt = 0; this.nei = 0; } else { this.vent = 12; this.nei = 1; } break; } } }
+    const L = this.L; if (!L) return; if ((this.t -= dt) <= 0) { this.t = .35; const s = (k, m) => this.fri(c.x, c.z, L[k][0], L[k][1], m); while (this.i < L.length - 1 && (s(this.i + 1, 1.8) || hyp(c.x - L[this.i][0], c.z - L[this.i][1]) < 22)) this.i++; if (s(this.i, .9)) this.tapt = 0; else if (this.i > 1 && s(this.i - 1, .9)) this.i--; else if ((this.tapt += .35) > 1.6) { this.j = this.finn([c.x, c.z], this.m); this.tapt = 0; } }
+    let l = 0, a = [c.x, c.z]; const p = [a]; for (let k = this.i; k < L.length; k++) { l += hyp(L[k][0] - a[0], L[k][1] - a[1]); a = L[k]; p.push(a); } this.p = p; this.l = l; }
+  gater() { } // no street names at sea
+  get sikt() { return this.L ? this.L[this.i] : null; }
+  tegn(x, k, ox, oy, lw) { const P = this.p; if (!P || P.length < 2) return; x.lineJoin = x.lineCap = 'round'; x.save(); x.setLineDash([lw * 2.6, lw * 2]); for (const [c, w] of [['#fff', 1.7], ['#b01f6f', 1]]) { x.strokeStyle = c; x.lineWidth = lw * w; x.beginPath(); P.forEach((p, i) => i ? x.lineTo(p[0] * k + ox, p[1] * k + oy) : x.moveTo(p[0] * k + ox, p[1] * k + oy)); x.stroke(); } x.restore(); }
+}
+/* ---- the strip across the top ---- */
+const NAVN = ['N', 'NØ', 'Ø', 'SØ', 'S', 'SV', 'V', 'NV'], VID = 66 * D; // half of what the strip shows
+export class Kompass {
+  constructor(cv) { this.cv = cv; this.x = cv.getContext('2d'); this.id = ''; }
+  // m: [{a: bearing, k: 'kurs' | 'naal' | 'jobb'}], t: what stands under it
+  tegn(yaw, m, t) {
+    const cv = this.cv, w = cv.clientWidth, h = cv.clientHeight; if (!w) return; const r = Math.min(2, devicePixelRatio || 1), id = [w, h, r, (yaw / D * 5 | 0), t, ...m.map(q => q.k + (vri(yaw, q.a) / D * 5 | 0))].join(); if (id === this.id) return; this.id = id; if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
+    const x = this.x, c = w / 2, X = a => c + a / VID * (c - 12), y = 25; x.setTransform(r, 0, 0, r, 0, 0); x.clearRect(0, 0, w, h); x.fillStyle = '#071a2580'; x.beginPath(); x.roundRect(0, 0, w, 32, 3); x.fill(); x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+    for (let d = 0; d < 360; d += 15) { const a = vri(yaw, d * D), f = clamp((1 - Math.abs(a) / VID) * 4, 0, 1); if (!f) continue; const q = X(a); x.globalAlpha = f; if (d % 45) { x.fillStyle = '#cfe0e8'; x.fillRect(q - .75, 13, 1.5, 8); } else { const n = NAVN[d / 45]; x.fillStyle = d ? '#fff' : '#ff9d7a'; x.font = `${n.length > 1 ? '500 14px' : '600 18px'} Barlow,system-ui,sans-serif`; x.fillText(n, q, 22); } } x.globalAlpha = 1;
+    x.fillStyle = '#fff'; x.beginPath(); x.moveTo(c - 5, 0); x.lineTo(c + 5, 0); x.lineTo(c, 6); x.fill();
+    for (const q of m) { const a = vri(yaw, q.a), ut = Math.abs(a) > VID * .97, s = Math.sign(a) || 1, p = ut ? c + s * (c - 13) : X(a), g = q.k === 'jobb'; x.fillStyle = g ? '#f5b81c' : '#d8318c'; x.strokeStyle = g ? '#0c1c27' : '#fff'; x.lineWidth = 2; x.lineJoin = 'round'; x.beginPath(); if (q.k === 'mal') { x.arc(p, 29, 3.4, 0, 6.3); x.fill(); x.stroke(); continue; } if (ut) { x.moveTo(p + s * 9, 16); x.lineTo(p - s * 5, 6); x.lineTo(p - s * 5, 26); x.closePath(); } else { x.moveTo(p, 33); x.lineTo(p - 8, 23); x.lineTo(p, 13); x.lineTo(p + 8, 23); x.closePath(); } x.stroke(); x.fill(); }
+    if (t) { x.font = '600 16px Barlow,system-ui,sans-serif'; x.lineWidth = 3.5; x.strokeStyle = '#071a25b0'; x.strokeText(t, c, 50); x.fillStyle = '#fff'; x.fillText(t, c, 50); } }
+}
