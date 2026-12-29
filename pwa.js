@@ -17,6 +17,6 @@ if ('serviceWorker' in navigator && location.protocol === 'https:' || location.h
   if (r.waiting) found(r.waiting, true); r.addEventListener('updatefound', () => { const w = r.installing; w?.addEventListener('statechange', () => { if (w.state === 'installed') found(w, false); }); });
   document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => { }); });
   // resten av kartet hentes i ro og mak på trådløst nett, så spillet virker uten dekning
-  const all = () => { const c = navigator.connection; if (c && (c.saveData || c.type === 'cellular')) return; navigator.storage?.persist?.(); (r.active || navigator.serviceWorker.controller)?.postMessage('alt'); }; setTimeout(all, had ? 15000 : 40000); navigator.connection?.addEventListener?.('change', all);
+  const all = () => { if (window.__game?.e?.qname === 'enkel') return; /* an old tablet has no memory to spare for the whole map */ const c = navigator.connection; if (c && (c.saveData || c.type === 'cellular')) return; navigator.storage?.persist?.(); (r.active || navigator.serviceWorker.controller)?.postMessage('alt'); }; setTimeout(all, had ? 15000 : 40000); navigator.connection?.addEventListener?.('change', all);
   let note; navigator.serviceWorker.addEventListener('message', ev => { if (ev.data?.ferdig) { note ||= document.createElement('small'); note.textContent = 'Kartet er lagret. Spillet virker uten nett.'; box.append(note); setTimeout(() => { note?.remove(); note = null; }, 9000); } });
 })().catch(() => { });
