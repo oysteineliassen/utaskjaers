@@ -6,15 +6,15 @@ export class Rutebat {
   at(s) { s = clamp(s, 0, this.n); let a = 0, b = this.L.length - 1; while (b - a > 1) { const m = a + b >> 1; if (this.L[m] > s) b = m; else a = m; } const t = (s - this.L[a]) / (this.L[b] - this.L[a] || 1), p = this.q[a], q = this.q[b]; return [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]; }
   ax(s) { if (s >= 0) return this.at(s); const a = this.at(0), b = this.at(40); return [a[0] + (b[0] - a[0]) * s / 40, a[1] + (b[1] - a[1]) * s / 40]; }
   dir(s) { const a = this.ax(s - 55), b = this.ax(s + 55); return Math.atan2(b[0] - a[0], -(b[1] - a[1])); }
-  kai(t = 25) { this.st = 'kai'; this.s = 0; this.v = 0; this.t = t; }
+  kai(t = 25) { this.fri = null; this.st = 'kai'; this.s = 0; this.v = 0; this.t = t; }
   // moves on by dt and says where she is: [x, z, heading, speed along the heading, out of sight]
   step(dt) {
-    this.t += dt; const to = (v, a) => { this.v += clamp(v - this.v, -a * dt, a * dt); }, st = this.st, go = s => { this.st = s; this.t = 0; }; let turn = 0;
+    if (this.fri) return this.sist = this.fri.steg(dt); this.t += dt; const to = (v, a) => { this.v += clamp(v - this.v, -a * dt, a * dt); }, st = this.st, go = s => { this.st = s; this.t = 0; }; let turn = 0;
     if (st === 'kai') { this.v = 0; this.s = 0; if (this.t > 95) { go('ut'); this.tut = 1; } }
     else if (st === 'ut') { to(Math.min(V, 1.6 + this.s * .0125), .16); this.s += this.v * dt; if (this.s >= this.n) go('borte'); }
     else if (st === 'borte') { this.s = this.n; if (this.t > 70) { this.v = V; go('inn'); } }
     else if (st === 'inn') { to(clamp((this.s - TURN) * .0125, .8, V), .16); this.s -= this.v * dt; turn = 1; if (this.s <= TURN + 1) go('snu'); }
     else if (st === 'snu') { this.v = 0; turn = 1 - clamp(this.t / 75, 0, 1); turn = turn * turn * (3 - 2 * turn); if (this.t > 77) go('bakk'); }
     else { to(-clamp(this.s * .03, .4, 4.2), .12); this.s += this.v * dt; if (this.s <= .4) go('kai'); }
-    const [x, z] = this.at(this.s); return [x, z, this.dir(this.s) + Math.PI * turn, st === 'inn' ? this.v : st === 'ut' || st === 'bakk' ? this.v : 0, this.st === 'borte']; }
+    const [x, z] = this.at(this.s); return this.sist = [x, z, this.dir(this.s) + Math.PI * turn, st === 'inn' ? this.v : st === 'ut' || st === 'bakk' ? this.v : 0, this.st === 'borte']; }
 }
