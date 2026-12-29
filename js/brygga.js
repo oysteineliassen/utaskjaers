@@ -8,7 +8,7 @@ const hyp = Math.hypot, clamp = (x, a, b) => x < a ? a : x > b ? b : x, S01 = t 
 const PLASS = [[278.7, 618.2], [277.1, 618.4], [276.9, 619.8], [277.0, 621.2], [279.1, 621.4]], STAA = [0, 2, 3, 4], SE = [.1, .5, -.4, -.8, .25]; // where he stops, and which way he likes to look
 const LANG = .056;
 /* ---- a little smoke: the card moves it, we only say where it starts ---- */
-class Royk {
+export class Royk {
   constructor(e, n = 72) {
     this.n = n; this.i = 0; this.t = 0; this.til = 0; const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const A = k => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; }; this.P = A('iP'); this.V = A('iV'); this.S = A('iS'); for (let q = 0; q < n; q++) this.P.array[q * 4 + 3] = -99; g.instanceCount = n; this.uT = { value: 0 };
     this.mesh = new THREE.Mesh(g, new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, uniforms: { ...U, uT: this.uT },
