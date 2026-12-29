@@ -16,6 +16,7 @@ import { HELI } from './heliopp.js';
 import { DROSJE } from './drosje.js';
 import { TURIST } from './turist.js';
 import { VOGN } from './camping.js';
+import { FOTOJAKT, AVIS } from './avis.js';
 import { NYTTAAR } from './fyrverkeri.js';
 import { HISTORIE, laer } from './historie.js';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, hyp = Math.hypot, IN = 40;
@@ -66,7 +67,7 @@ export class Oppdrag {
   iland(n, bust, dk) { const m = this.m; this.hist?.iland?.(n, bust, dk); if (m?.id !== 'harry') return; if (!dk) this.G.toast('Du må være med helt til Danmark', 'tip', 2600); else if (n >= 3) this.done(bust ? 'Hjemme igjen, litt fattigere' : 'Kvota er fylt', bust ? 0 : 200, 'Gjennom tollen'); else this.G.toast('Du trenger minst tre varer', 'tip', 2600); }
   arend() { const m = this.m; if (m?.id === 'stamgjest' && ++m.n >= 3) this.done('Nå kjenner alle deg om bord'); }
   bagged() { const m = this.m; if (m?.id === 'jakt') m.n++; }
-  motiv(d) { const m = this.m; if (m?.id !== 'foto') return null; let best = null; for (const q of FOTO) { if (m.ok[q.k]) continue; const s = d.sees(q.p, q.r); if (!s) { m.ok[q.k] = 1; const n = Object.keys(m.ok).length; if (n >= FOTO.length) { this.done('Turistkontoret er fornøyd'); return null; } this.G.snd.tone(880, .1, .1, .15); return [`${q.n} er i boks. ${n} av ${FOTO.length}`, 'good']; } if (s !== 'ute') best = [{ liten: `${q.n} blir for liten. Fly nærmere eller zoom inn`, stor: 'For nær. Få med hele', skjult: `Noe står foran ${q.d}` }[s], 'tip']; } return best; }
+  motiv(d) { const m = this.m; if (m?.id === 'avis') return AVIS.a?.vurder(d); if (m?.id !== 'foto') return null; let best = null; for (const q of FOTO) { if (m.ok[q.k]) continue; const s = d.sees(q.p, q.r); if (!s) { m.ok[q.k] = 1; const n = Object.keys(m.ok).length; if (n >= FOTO.length) { this.done('Turistkontoret er fornøyd'); return null; } this.G.snd.tone(880, .1, .1, .15); return [`${q.n} er i boks. ${n} av ${FOTO.length}`, 'good']; } if (s !== 'ute') best = [{ liten: `${q.n} blir for liten. Fly nærmere eller zoom inn`, stor: 'For nær. Få med hele', skjult: `Noe står foran ${q.d}` }[s], 'tip']; } return best; }
   drop() { if (this.slutt) { const f = this.slutt; this.slutt = null; f(); } const { e } = this.G; const L = e()?.lights?.paulen?.list?.[0]; if (L) L.off = false; this.G.S.fog = 0; for (const o of this.props || []) o.parent?.remove(o); this.props = []; for (const c of this.cols || []) c.x = -9999; this.cols = []; if (this.rope) this.rope.visible = false; this.carry(null); this.left = null; }
   carry(k) { this.load = k; if (this.hand) for (const q in this.hand) this.hand[q].forEach(o => o.visible = false); }
   fyr() { this.left = fyr(this); }
@@ -202,7 +203,7 @@ export const LIST = [
     start(m) { m.t0 = 0; }, tick(m) { const G = this.G, h = G.harry(), o = h?.o, r = h?.ror; if (!o) { m.st = 0; this.goal = { t: 'Gå om bord i M/S Harrytur', p: [-1597, 5, -5968], sub: 'Vestre havn. Skiltene viser hvor' }; return; } if (o.rom !== 'bro') { m.st = 0; this.goal = { t: 'Gå opp på broa', p: null, sub: 'Døra lengst framme på sidedekket' }; return; } if (r.fort) { this.goal = { t: 'Fortøyer', p: null }; return; }
       if (!r.R.fri || !m.st && !r.on) { m.st = 0; this.goal = { t: 'Ta roret', p: null, sub: 'Midt på broa' }; return; } if (!m.st) { m.st = 1; r.flytt(1250, 6); G.dip(); G.toast('Kapteinen: Ta henne inn, du. Snu først, så rygg', 'tip', 4200); }
       const [a, b, d] = r.avvik(), l = hyp(a, b), snudd = Math.abs(d) < .5, p = r.snu; this.goal = !snudd ? { t: 'Snu henne i den grønne ringen på kartskjermen', p: null, sub: `Skade: ${Math.round(r.sk / 1000)} 000 kr`.replace('Skade: 0 000 kr', 'Ikke en ripe så langt') } : { t: r.kanFortoy() ? 'Fortøy' : 'Rygg inn til rampa', p: null, sub: l > 40 ? `${Math.round(l / 5) * 5} m igjen${r.leie ? '. Sidepropellene hjelper deg' : ''}` : 'Sakte nå' }; } },
-  ...HELI, DROSJE, TURIST, VOGN, NYTTAAR, ...HISTORIE
+  ...HELI, DROSJE, TURIST, VOGN, FOTOJAKT, NYTTAAR, ...HISTORIE
 ];
 Oppdrag.prototype.sees = function (c, m, r) { const dx = m.x - c.x, dz = m.z - c.z, d = hyp(dx, dz); if (d > r) return false; const [fx, fz] = c.dir(); return d < 40 || (dx * fx + dz * fz) / d > .35; };
 laer(Oppdrag.prototype);
