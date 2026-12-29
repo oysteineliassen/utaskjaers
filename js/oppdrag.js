@@ -14,6 +14,7 @@ import { VENN, Venn, fyr } from './vennopp.js';
 import { Kross } from './kross.js';
 import { HELI } from './heliopp.js';
 import { DROSJE } from './drosje.js';
+import { TURIST } from './turist.js';
 import { NYTTAAR } from './fyrverkeri.js';
 import { HISTORIE, laer } from './historie.js';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, hyp = Math.hypot, IN = 40;
@@ -200,7 +201,7 @@ export const LIST = [
     start(m) { m.t0 = 0; }, tick(m) { const G = this.G, h = G.harry(), o = h?.o, r = h?.ror; if (!o) { m.st = 0; this.goal = { t: 'Gå om bord i M/S Harrytur', p: [-1597, 5, -5968], sub: 'Vestre havn. Skiltene viser hvor' }; return; } if (o.rom !== 'bro') { m.st = 0; this.goal = { t: 'Gå opp på broa', p: null, sub: 'Døra lengst framme på sidedekket' }; return; } if (r.fort) { this.goal = { t: 'Fortøyer', p: null }; return; }
       if (!r.R.fri || !m.st && !r.on) { m.st = 0; this.goal = { t: 'Ta roret', p: null, sub: 'Midt på broa' }; return; } if (!m.st) { m.st = 1; r.flytt(1250, 6); G.dip(); G.toast('Kapteinen: Ta henne inn, du. Snu først, så rygg', 'tip', 4200); }
       const [a, b, d] = r.avvik(), l = hyp(a, b), snudd = Math.abs(d) < .5, p = r.snu; this.goal = !snudd ? { t: 'Snu henne i den grønne ringen på kartskjermen', p: null, sub: `Skade: ${Math.round(r.sk / 1000)} 000 kr`.replace('Skade: 0 000 kr', 'Ikke en ripe så langt') } : { t: r.kanFortoy() ? 'Fortøy' : 'Rygg inn til rampa', p: null, sub: l > 40 ? `${Math.round(l / 5) * 5} m igjen${r.leie ? '. Sidepropellene hjelper deg' : ''}` : 'Sakte nå' }; } },
-  ...HELI, DROSJE, NYTTAAR, ...HISTORIE
+  ...HELI, DROSJE, TURIST, NYTTAAR, ...HISTORIE
 ];
 Oppdrag.prototype.sees = function (c, m, r) { const dx = m.x - c.x, dz = m.z - c.z, d = hyp(dx, dz); if (d > r) return false; const [fx, fz] = c.dir(); return d < 40 || (dx * fx + dz * fz) / d > .35; };
 laer(Oppdrag.prototype);
