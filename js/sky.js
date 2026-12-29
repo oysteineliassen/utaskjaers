@@ -21,12 +21,14 @@ vec3 stars(vec3 d,float px){vec3 c=vec3(0.);float mw=exp(-pow(dot(d,normalize(ve
  for(int i=0;i<2;i++){float K=i==0?70.:150.;vec3 p=d*K,q=floor(p);float h=h31(q+float(i)*41.);float th=i==0?.985:.972-.05*mw;if(h>th){vec3 s=normalize(q+.5+(vec3(h31(q+7.),h31(q+13.),h31(q+29.))-.5)*.5);float a=length(d-s),r=max(px*.85,.0010);float b=pow((h-th)/(1.-th),i==0?3.:5.)*(i==0?1.7:.55)+.04;b*=.80+.20*sin(uTime*(2.+5.*h31(q+3.))+h*90.);c+=mix(vec3(1.,.82,.62),vec3(.72,.84,1.),h31(q+19.))*b*smoothstep(r,r*.25,a)*min(1.,.0016*.0016/(r*r)*2.2);}}
  return c*1.5+vec3(.62,.70,1.)*mw*.012*(.5+nb);}
 vec3 moon(vec3 d,vec3 m,float a){float R=.0125;vec3 u=normalize(cross(vec3(0,1,0),m)),v=cross(m,u);vec2 q=vec2(dot(d,u),dot(d,v))/R;float l=length(q),f=smoothstep(1.,.93,l);float mr=vn(vec3(q*1.7+4.,2.))*.6+vn(vec3(q*4.1,7.))*.4;return vec3(1.,.96,.88)*(f*(.52+.62*smoothstep(.62,.30,mr))*sqrt(max(1.-l*l*.45,0.))*.95+exp(-a*46.)*.075+exp(-a*9.)*.016);}
+uniform vec3 uS0,uS1;uniform vec2 uSk; // a shooting star: from, to, how far it has come and how bright it is
+vec3 skudd(vec3 d){vec3 n=normalize(cross(uS0,uS1)),t=cross(n,uS0);float h=dot(d,n),L=acos(clamp(dot(uS0,uS1),-1.,1.)),s=atan(dot(d,t),dot(d,uS0))/L,q=uSk.x-s;if(abs(h)>.03||q<-.03||q>.62)return vec3(0.);float k=1.-sat(q/.60),w=mix(.0004,.0016,k*k)*(1.+6.*smoothstep(.0,-.02,q)),l=exp(-h*h/(w*w))*k*k*k*smoothstep(-.012,.0,q);return (mix(vec3(.45,.75,1.),vec3(1.,.95,.85),k)*l*2.6+vec3(.7,.85,1.)*exp(-(h*h+q*q*L*L)*70000.)*.9)*uSk.y;}
 void main(){vec3 d=normalize(vD);if(uUw.x>.5){o=vec4(uwc(d),1.);return;}vec3 c=sky(vec3(d.x,max(d.y,.0),d.z),0.);float f=smoothstep(.10,-.01,d.y);c=mix(c,fogc(d),f*(1.-exp(-9000.*uFog.x))*.65);
  c=mix(c,fogc(d),sat((uFog.x-.004)*70.)*smoothstep(1.15,.10,d.y));
- float a=acos(clamp(dot(d,uSunDir),-1.,1.));if(uStar>.001){vec3 m=moon(d,uSunDir,a);float lum=dot(c,vec3(.33));c+=stars(d,length(fwidth(d)))*uStar*smoothstep(.01,.22,d.y)*smoothstep(.10,.02,lum)*step(.0135,a)+m*uStar;}vec3 s=uSunCol*uDisc*(1.-uStar);c+=s*(smoothstep(.0072,.0058,a)*46.+exp(-a*a*2600.)*1.5+exp(-a*30.)*.35);o=vec4(min(c,vec3(400.)),1.);}`;
+ float a=acos(clamp(dot(d,uSunDir),-1.,1.));if(uStar>.001){vec3 m=moon(d,uSunDir,a);float lum=dot(c,vec3(.33));c+=stars(d,length(fwidth(d)))*uStar*smoothstep(.01,.22,d.y)*smoothstep(.10,.02,lum)*step(.0135,a)+m*uStar;}vec3 s=uSunCol*uDisc*(1.-uStar);c+=s*(smoothstep(.0072,.0058,a)*46.+exp(-a*a*2600.)*1.5+exp(-a*30.)*.35);if(uSk.y>0.)c+=skudd(d);if(uSko.w>0.)c=mix(c,skoc(d),skodde(d,4e4));o=vec4(min(c,vec3(400.)),1.);}`;
 export class Sky {
   constructor() {
-    this.uni = { uDisc: { value: 0 }, uStar: { value: 0 } };
+    this.uni = { uDisc: { value: 0 }, uStar: { value: 0 }, uS0: { value: new THREE.Vector3(0, 1, 0) }, uS1: { value: new THREE.Vector3(1, 0, 0) }, uSk: { value: new THREE.Vector2() } };
     this.mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 16), new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.BackSide, depthWrite: false, uniforms: { ...U, ...this.uni },
       vertexShader: VPRE + `in vec3 position; out vec3 vD; void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(viewMatrix))*vec4(position,1.);gl_Position=p.xyww*vec4(1.,1.,.99999,1.);}`, fragmentShader: FS }));
     this.mesh.frustumCulled = false; this.mesh.renderOrder = 20; this.cur = { ...KEYS[0] }; this.az = SUN_AZ;

@@ -63,7 +63,7 @@ void main(){
   // sun
   vec3 H=normalize(V+uSunDir); float nh=max(dot(n,H),0.); float al=clamp(sqrt(var*1.35+.00035),.018,.6);
   float vh=max(dot(V,H),0.); float D=ggx(nh,al); float spec=D*(.02+.98*pow(1.-vh,5.))/(4.*max(nv,.10)); spec=min(spec,90.);
-  vec3 c=body*(1.-F)+sk*F+uSunCol*spec*vis*step(0.,uSunDir.y)*max(dot(n,uSunDir),0.)*1.6;
+  vec3 c=body*(1.-F)+sk*F+uSunCol*spec*vis*step(0.,uSunDir.y)*max(dot(n,uSunDir),0.)*(1.6+uMane);
   // foam: whitecaps, shore wash and wakes
   vec3 f1=texture(tFoam,vP*.115+S*.05).rgb,f2=texture(tFoam,vP*.031-uTime*.004).rgb,f3=texture(tFoam,vP*.43+S*.08).rgb;
   float cap=smoothstep(.62,1.05,s0.a*A*1.10+s1.a*.42*a1-.16+max(uStorm-1.,0.)*1.0+(f2.b-.5)*.55)*smoothstep(.30,.75,A);
