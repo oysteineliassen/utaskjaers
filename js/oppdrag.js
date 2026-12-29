@@ -7,6 +7,7 @@ import { F } from './indoor.js';
 import { HOME } from './bua.js';
 import { VARE, KASSE, place } from './rom.js';
 import { SEA, DIR } from './donning.js';
+import { STORMTUR } from './sjogang.js';
 import { REDNING } from './uvaer.js';
 import { ARTER } from './fiske.js';
 import { VENN, Venn, fyr } from './vennopp.js';
@@ -74,7 +75,7 @@ export class Oppdrag {
   via(kinds, t, p, sub) { const { craft, crafts, foot } = this.G, c = craft(); if (foot() && hyp(p[0] - c.x, p[2] - c.z) > 130) { let b = null; for (const k of kinds) { const o = crafts[k], near = o && (hyp(o.x - c.x, o.z - c.z) < 300 || hyp(c.x - 277, c.z - 627) > 200), q = near ? [o.x, (o.y || 0) + 1.6, o.z] : [HOME[k][0], (k === 'fly' ? 12 : 2.4), HOME[k][1]], d = hyp(q[0] - c.x, q[2] - c.z); if (!b || d < b.d - 20) b = { d, k, q, near }; } this.goal = { t: (b.near ? 'Ta ' : 'Hent ') + THE[b.k] + (hyp(b.q[0] - HOME[b.k][0], b.q[2] - HOME[b.k][1]) < 14 ? ' ' + WHERE[b.k] : ''), p: b.q, sub }; } else this.goal = { t, p, sub }; }
   tick(dt) {
     { // the swell out at sea: rises for the errand, and rolls by itself in bad weather
-      const q = this.m, on = SEA.on = this.G.paulen(), T = !on ? 0 : q?.id === 'bolger' ? q.sea || 0 : this.G.S.w < .45 ? 1.1 : 0, g = on && this.G.S.uv > .02 && q?.id !== 'bolger' ? 1 : 0, T1 = g !== SEA.gale ? 0 : g ? 1.55 * this.G.S.uv : T; SEA.h += clamp(T1 - SEA.h, -dt * (g !== SEA.gale ? .6 : .14), dt * .26); if (g !== SEA.gale && SEA.h < .02) SEA.gale = g; }
+      const q = this.m, on = SEA.on = this.G.paulen(), T = !on ? 0 : q?.id === 'bolger' ? q.sea || 0 : this.G.S.w < .45 ? 1.1 : 0, g = on && this.G.S.uv > .02 && q?.id !== 'bolger' ? 1 : 0, T1 = g !== SEA.gale ? 0 : g ? (this.G.harry?.()?.o ? 2.0 : 1.55) * this.G.S.uv : T; SEA.h += clamp(T1 - SEA.h, -dt * (g !== SEA.gale ? .6 : .14), dt * .26); if (g !== SEA.gale && SEA.h < .02) SEA.gale = g; }
     const near = hyp(this.G.craft().x - 277.7, this.G.craft().z - 627.5) < 60; if (this.brd) this.brd.visible = near && this.G.paulen(); if (this.left) { const c = this.G.craft(); if (hyp(c.x - this.left.x, c.z - this.left.z) > (this.left.r || 150)) { this.drop(); } else this.left.f(dt); } this.hands(dt); this.venn.tick(); this.kross.tick(dt, this);
     const m = this.m; if (!m) return; if (!this.G.paulen()) return; m.t += dt; { const v = VENN.includes(m.def), h = this.G.e().kart === 'venn'; if (v !== h && !m.def.begge) { this.goal = v ? { t: 'Dra til Vennesla', p: null, sub: 'Ta toget eller kjør oppover dalen' } : { t: 'Dra tilbake til kysten', p: null, sub: 'Ta toget eller kjør nedover dalen' }; return; } } m.def.tick.call(this, m, dt);
   }
@@ -188,6 +189,7 @@ export const LIST = [
     offer(m, c) { if (c !== this.G.sjo() || c.fl || c.ut || !at(c, ...(m.st ? m.hj : m.by), 90) || c.speed > 4) return null; return m.st ? { t: 'Lever returposten', f: () => { this.G.snd.thud(.12); this.done('Posten er framme'); } } : { t: 'Bytt postsekker', f: () => { m.st = 1; this.G.snd.thud(.12); this.G.toast('To sekker ut, én inn. Hjem igjen!', 'good', 2800); } }; } },
   { id: 'harry', n: 'Harrytur', k: 'Ferje', gr: 'På sjøen', d: 'Bli med M/S Harrytur til Danmark og hjem igjen. Ha med minst tre varer fra butikken om bord, men ikke mer enn kvota på fire.',
     start(m) { m.n = 0; }, tick(m) { const G = this.G, h = G.harry(), o = h?.o; m.n = h?.antall() || 0; if (!o) { this.goal = { t: 'Ta M/S Harrytur fra Vestre havn', p: [-1597, 5, -5968], sub: 'Ferjeterminalen i Kristiansand' }; return; } const s = `${m.n} av 3 varer`; this.goal = h.rute.st === 'kai' && h.dk ? { t: 'Gå i land', p: null, sub: s } : m.n < 3 ? { t: 'Handle i butikken på soldekket', p: null, sub: s } : !h.dk ? { t: 'Ta en lur i en solstol', p: null, sub: 'Så er dere framme før du vet ordet av det' } : { t: 'Ta en lur til, eller nyt turen inn', p: null, sub: s }; } },
+  STORMTUR,
   { id: 'stamgjest', n: 'Stamgjest', k: 'Ferje', gr: 'På sjøen', d: 'Hjelp folk om bord på M/S Harrytur. Gjør tre småærend for dem, på samme tur eller flere.',
     start(m) { m.n = 0; }, tick(m) { const h = this.G.harry(), o = h?.o, s = `${m.n} av 3 ærend`; this.goal = !o ? { t: 'Gå om bord i M/S Harrytur', p: [-1597, 5, -5968], sub: s } : { t: 'Finn noen som trenger hjelp', p: null, sub: s + ' · Se etter utropstegnet' }; } },
   { id: 'rorgjenger', n: 'Rorgjenger', k: 'Ferje', gr: 'På sjøen', d: 'Ta roret på M/S Harrytur. Snu henne utenfor havna, rygg henne inn til rampa og fortøy, helst uten en ripe.',

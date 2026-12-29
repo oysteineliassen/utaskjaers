@@ -14,10 +14,11 @@ void main(){
 }`;
 const FS = COMMON + WAVE_GLSL + /* glsl */`
 in vec2 vP; in vec3 vW; in float vA; out vec4 o;
-uniform sampler2D tFoam,tTrail,tRefl; uniform vec4 uTrail; uniform vec2 uRes; uniform float uReflOn; uniform mat4 viewMatrix;
+uniform sampler2D tFoam,tTrail,tRefl; uniform vec4 uTrail,uSkr; uniform float uSkO; uniform vec2 uRes; uniform float uReflOn; uniform mat4 viewMatrix;
 float lod(vec2 g,float t){return log2(max(length(g)*128./t,1e-4));}
 void main(){
   vec3 V=uCam-vW; float dist=length(V); V/=dist; vec2 g=fwidth(vP);
+  if(uSkO>.5){vec2 h=vW.xz-uSkr.xy;h=vec2(h.x*uSkr.z+h.y*uSkr.w,-h.x*uSkr.w+h.y*uSkr.z);if(abs(h.x)<12.4&&abs(h.y)<105.)discard;} // no sea inside the ferry when you stand on her car deck
   float l0=max(lod(g,187.),0.),l1=max(lod(g,31.),0.),l2=max(lod(g,5.3),0.);
   float A=vA, a1=min(A*1.25+.18,1.15), gust=.72+.56*texture(tFoam,vP*.0011+uTime*.0012).b, a2=(.45+.75*min(A*1.3,1.))*gust;
   vec4 s0=arrg(tS0,vP/187.,16.,64.),s1=arrg(tS1,vP/31.,6.,64.),s2=arrg(tS2,vP/5.3,2.,48.);
@@ -100,7 +101,7 @@ export class Ocean {
     for (let i = 0; i <= rings; i++) for (let j = 0; j <= seg; j++) { const a = (j / seg * 2 - 1) * half; P.push(i === 0 ? 0 : r0 * ratio ** i, Math.sin(a), -Math.cos(a)); }
     for (let i = 0; i < rings; i++) for (let j = 0; j < seg; j++) { const a = i * (seg + 1) + j, b = a + seg + 1; I.push(a, a + 1, b, a + 1, b + 1, b); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I);
-    this.uni = { ...waves.uniforms, uYaw: { value: new THREE.Vector2(1, 0) }, uRatio: { value: Math.max(ratio - 1, 2 * half / seg) }, uWide: { value: 1 }, tFoam: { value: null }, tTrail: { value: null }, tRefl: { value: null }, uTrail: { value: new THREE.Vector4(0, 0, 200, 0) }, uRes: { value: new THREE.Vector2(1, 1) }, uReflOn: { value: q.refl ? 1 : 0 } };
+    this.uni = { ...waves.uniforms, uYaw: { value: new THREE.Vector2(1, 0) }, uRatio: { value: Math.max(ratio - 1, 2 * half / seg) }, uWide: { value: 1 }, tFoam: { value: null }, tTrail: { value: null }, tRefl: { value: null }, uTrail: { value: new THREE.Vector4(0, 0, 200, 0) }, uRes: { value: new THREE.Vector2(1, 1) }, uReflOn: { value: q.refl ? 1 : 0 }, uSkr: { value: new THREE.Vector4(0, 0, 1, 0) }, uSkO: { value: 0 } };
     this.mat = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VS, fragmentShader: FS, uniforms: { ...U, ...this.uni }, side: THREE.DoubleSide });
     this.mesh = new THREE.Mesh(g, this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 5; this.mode = 0;
   }

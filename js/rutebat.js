@@ -11,9 +11,9 @@ export class Rutebat {
   step(dt) {
     if (this.fri) return this.sist = this.fri.steg(dt); this.t += dt; const to = (v, a) => { this.v += clamp(v - this.v, -a * dt, a * dt); }, st = this.st, go = s => { this.st = s; this.t = 0; }; let turn = 0;
     if (st === 'kai') { this.v = 0; this.s = 0; if (this.t > 95) { go('ut'); this.tut = 1; } }
-    else if (st === 'ut') { to(Math.min(V, 1.6 + this.s * .0125), .16); this.s += this.v * dt; if (this.s >= this.n) go('borte'); }
+    else if (st === 'ut') { to(Math.min(this.maks || V, 1.6 + this.s * .0125), .16); this.s += this.v * dt; if (this.s >= this.n) go('borte'); }
     else if (st === 'borte') { this.s = this.n; if (this.t > 70) { this.v = V; go('inn'); } }
-    else if (st === 'inn') { to(clamp((this.s - TURN) * .0125, .8, V), .16); this.s -= this.v * dt; turn = 1; if (this.s <= TURN + 1) go('snu'); }
+    else if (st === 'inn') { to(clamp((this.s - TURN) * .0125, .8, this.maks || V), .16); this.s -= this.v * dt; turn = 1; if (this.s <= TURN + 1) go('snu'); }
     else if (st === 'snu') { this.v = 0; turn = 1 - clamp(this.t / 75, 0, 1); turn = turn * turn * (3 - 2 * turn); if (this.t > 77) go('bakk'); }
     else { to(-clamp(this.s * .03, .4, 4.2), .12); this.s += this.v * dt; if (this.s <= .4) go('kai'); }
     const [x, z] = this.at(this.s); return this.sist = [x, z, this.dir(this.s) + Math.PI * turn, st === 'inn' ? this.v : st === 'ut' || st === 'bakk' ? this.v : 0, this.st === 'borte']; }

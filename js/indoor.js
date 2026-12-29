@@ -13,7 +13,7 @@ vec3 room(vec3 a,vec3 p,vec3 n,vec3 V,float r){
    if(R.y>.05&&g>.02){vec2 rl=vec2(R.x*uRc.z-R.z*uRc.w,R.x*uRc.w+R.z*uRc.z),h=l+rl*(3.2-y)/R.y;float s=.10+r*.55,q=abs(fract((h.x+6.6)/3.2+.5)-.5)*3.2;c+=uIx*F*g*(.35+2.6*smoothstep(s+.09,.02,q));}return c;}
   // rooms on board the ferry, in her own axes (bow toward -z). uRw: half width out to the side windows, where the front windows stand, their lower and upper edge.
   // uRt: ceiling height, strength of the lamps, what is left between them, colour (0 warm, 1 red for the night on the bridge, 2 dance floor)
-  if(uRoom>6.5){vec3 q=vec3(l.x,y,l.y),N=vec3(n.x*uRc.z-n.z*uRc.w,n.y,n.x*uRc.w+n.z*uRc.z),skl=uSH[0]*6.6+uSunCol*.05;float hw=uRw.w-uRw.z,day=0.;
+  if(uRoom>6.5){y-=dot(l,uRs);l+=y*uRs;vec3 q=vec3(l.x,y,l.y),N=vec3(n.x*uRc.z-n.z*uRc.w,n.y,n.x*uRc.w+n.z*uRc.z),skl=uSH[0]*6.6+uSunCol*.05;float hw=uRw.w-uRw.z,day=0.;
    if(hw>.1){for(int i=0;i<3;i++){vec3 w=i<2?vec3(i==0?uRw.x:-uRw.x,clamp(y,uRw.z,uRw.w),q.z):vec3(clamp(q.x,-uRw.x,uRw.x),clamp(y,uRw.z,uRw.w),uRw.y);vec3 d3=w-q;float d2=dot(d3,d3);d3/=sqrt(d2+1e-3);day+=(max(dot(N,d3),0.)*.70+.16)/(1.+d2/11.);}day*=.40*hw;}
    vec3 W=uRt.w>.5&&uRt.w<1.5?vec3(1.,.16,.06):vec3(1.,.90,.76);vec2 gs=vec2(3.4,3.2),g0=floor(q.xz/gs);float lam=0.;for(int i=0;i<4;i++){vec2 k=(g0+vec2(float(i&1),float(i>>1)))*gs;lam+=lmp(q+N*.04,N,vec3(k.x,uRt.x,k.y),1.);}
    vec3 c=a*(skl*day*.9+W*(lam*uRt.y+uRt.z*(1.+.4*max(N.y,0.)))*uIx);
