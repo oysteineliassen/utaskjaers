@@ -19,18 +19,18 @@ const ID = [0, 0, 0, 1], raw = (s, T) => { const b = atob(s), u = new Uint8Array
 const VS = VPRE + `in vec4 position,normal,wi,ww,ms,mb;in vec2 uv;uniform vec4 uB[${NB * 3}];uniform vec2 uF;out vec3 vW,vN;out vec2 vU;out float vA,vY;flat out int vP;
 void main(){vec3 p=position.xyz/16000.+(ms.xyz*uF.x+mb.xyz*uF.y)*.025,n=normal.xyz;ivec4 j=ivec4(wi+.5)*3;vec4 a=uB[j.x]*ww.x+uB[j.y]*ww.y+uB[j.z]*ww.z+uB[j.w]*ww.w,b=uB[j.x+1]*ww.x+uB[j.y+1]*ww.y+uB[j.z+1]*ww.z+uB[j.w+1]*ww.w,c=uB[j.x+2]*ww.x+uB[j.y+2]*ww.y+uB[j.z+2]*ww.z+uB[j.w+2]*ww.w;
  vec4 q=vec4(p,1.);vec4 w=modelMatrix*vec4(dot(a,q),dot(b,q),dot(c,q),1.);vN=mat3(modelMatrix)*vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n));vY=w.y;float far=length(w.xz-uCam.xz);w.y-=far*far*3.2e-7;vW=w.xyz;vU=uv;vA=normal.w;vP=int(position.w+.5);gl_Position=projectionMatrix*viewMatrix*w;}`;
-const FS = COMMON + INDOOR + `in vec3 vW,vN;in vec2 vU;in float vA,vY;flat in int vP;out vec4 o;uniform sampler2D tMap,tNor;uniform float uIn,uNm;
+const FS = COMMON + INDOOR + `in vec3 vW,vN;in vec2 vU;in float vA,vY;flat in int vP;out vec4 o;uniform sampler2D tMap,tNor;uniform float uIn,uNm;uniform vec4 uMal;
 void main(){vec4 t=texture(tMap,vU);bool hair=vP==2,lash=vP==5;if((hair||lash)&&t.a<(hair?.42:.38))discard;vec3 V=uCam-vW;float d=length(V);V/=d;vec3 g=normalize(vN),n=g;bool bk=!gl_FrontFacing&&dot(n,V)<0.;if(bk)n=-n;
  vec3 a=pow(t.rgb,vec3(2.2));float ao=mix(vP==0?.46:.30,1.,vA),r=.62;
  if(uNm>.5&&d<14.){vec3 dx=dFdx(vW),dy=dFdy(vW);vec2 ux=dFdx(vU),uy=dFdy(vU);vec3 T=dx*uy.y-dy*ux.y,Bi=dy*ux.x-dx*uy.x;float k=inversesqrt(max(max(dot(T,T),dot(Bi,Bi)),1e-20));vec3 m=texture(tNor,vU).xyz*2.-1.;float s=sign(ux.x*uy.y-ux.y*uy.x);n=normalize(n+(T*m.x-Bi*m.y)*k*s*.8);}
- bool skin=vP==0;if(skin){a*=vec3(.86,.87,.90);float l=dot(t.rgb,vec3(.333));r=.47+.10*(1.-l);}else if(vP==1)r=1.;else if(vP==3)r=.55;else if(vP==6)r=.95;else if(hair)r=.42;else if(vP==4)r=.10;else r=.8;
+ bool skin=vP==0;if(skin){a*=vec3(.86,.87,.90);float l=dot(t.rgb,vec3(.333));r=.47+.10*(1.-l);}else if(vP==1)r=1.;else if(vP==3)r=.55;else if(vP==6)r=.95;else if(hair)r=.42;else if(vP==4)r=.10;else r=.8;bool mal=uMal.w>.5&&vP!=4;if(mal){a=uMal.rgb*(.70+.65*sqrt(dot(a,vec3(.3,.5,.2))));skin=false;hair=false;r=.36;}
  float nv=max(dot(n,V),0.);
  if(uIn>.5){vec3 c=indoor(a,vW,n,V,r)*mix(.45,1.,vA);if(skin)c+=a*vec3(.10,.02,.01)*dot(c,vec3(.5));if(vP==4)c+=.05*pow(max(dot(reflect(-V,n),normalize(vec3(.2,.9,.3))),0.),40.)*uIx;o=vec4(min(c,60.),1.);return;}
  float vis=sunVis(vW.xz,max(vY-hTex(vW.xz),0.)*mix(1.6,1.,uDet))*shm(vW,g),sh=smoothstep(.10,.62,vA),ndl=dot(n,uLit),gl0=dot(g,uLit);if(bk)gl0=-gl0;vec3 c;
  if(skin){vec3 w=vec3(.46,.20,.11);vec3 L=clamp((ndl+w)/(1.+w),0.,1.);L*=L*.35+.65;L*=smoothstep(-.42,.12,gl0);c=a*.31831*(irr(n)*mix(vec3(ao),vec3(1.),vec3(.11,.05,.035))+uSunCol*vis*L*mix(vec3(sh),vec3(1.),vec3(.08,.03,.02)));c+=shade(vec3(0.),n,V,r,0.,ao,vis*sh)*.85;}
  else if(hair){vec3 T=normalize(cross(n,cross(vec3(0,1,0),n))+vec3(1e-4,0,0));vec3 h=normalize(V+uLit);float th=dot(T,h),sp=pow(max(1.-th*th,0.),42.),s2=pow(max(1.-(th+.12)*(th+.12),0.),14.);float L=clamp(ndl*.7+.3,0.,1.);c=a*.31831*(irr(n)*ao+uSunCol*vis*sh*L);c+=uSunCol*vis*sh*max(ndl+.15,0.)*(sp*.05*(a+.012)*3.+s2*.16*a)*(.5+t.g)+irr(n)*ao*.012*pow(1.-nv,3.);c+=a*uSunCol*vis*pow(max(dot(-V,uSunDir),0.),6.)*.10;}
  else if(vP==4){vec3 h=normalize(V+uLit);c=a*.31831*(irr(n)*ao+uSunCol*vis*sh*clamp(ndl*.8+.2,0.,1.));vec3 R=reflect(-V,n);R.y=abs(R.y);c+=sky(normalize(R),2.5)*(.03+.5*pow(1.-nv,5.))*ao+uSunCol*vis*pow(max(dot(n,h),0.),900.)*1.6*sh;}
- else if(vP==1||vP==6){c=a*.31831*(irr(n)*ao+uSunCol*vis*sh*max(ndl,0.))+irr(g)*ao*.010*pow(1.-max(dot(g,V),0.),3.);}
+ else if((vP==1||vP==6)&&!mal){c=a*.31831*(irr(n)*ao+uSunCol*vis*sh*max(ndl,0.))+irr(g)*ao*.010*pow(1.-max(dot(g,V),0.),3.);}
  else c=shade(a,n,V,r,0.,ao,vis*sh);
  c*=1.-.88*uTy.w*smoothstep(26.,12.,d);c+=a*.3183*beam(vW,n);o=vec4(min(haze(c,-V,d),60.),1.);}`;
 // soft shadow from the body, worked out from its limbs as capsules on the ground
@@ -55,7 +55,7 @@ export { dress, cast, I, NB, PAR, qm, qc, qv, nl, ax, sub, add, dot, cr, nz, bas
 const SEGS = [[I.shinL, I.footL, .062, .05], [I.shinR, I.footR, .062, .05], [I.thighL, I.shinL, .095, .065], [I.thighR, I.shinR, .095, .065], [I.hips, I.uchest, .155, .16], [I.uarmL, I.uarmR, .075, .075], [I.uarmL, I.farmL, .06, .048], [I.uarmR, I.farmR, .06, .048], [I.farmL, I.fingAL, .046, .04], [I.farmR, I.fingAR, .046, .04], [I.neck, -1, .055, .10]];
 // the mesh with its material, and the shadow under it
 function dress(q) {
-  const w = q.who; q.u = { uB: { value: new Float32Array(NB * 12) }, uF: { value: new THREE.Vector2() }, tMap: { value: w.map }, tNor: { value: w.nor }, uIn: { value: q.o.ind ? 1 : 0 }, uNm: { value: 1 } }; const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, vertexShader: VS, fragmentShader: FS }); m.uniforms = { ...U, ...q.u }; q.mesh = new THREE.Mesh(w.geo[1], m); q.mesh.renderOrder = 2; q.g.add(q.mesh);
+  const w = q.who; q.u = { uB: { value: new Float32Array(NB * 12) }, uF: { value: new THREE.Vector2() }, tMap: { value: w.map }, tNor: { value: w.nor }, uIn: { value: q.o.ind ? 1 : 0 }, uNm: { value: 1 }, uMal: { value: new THREE.Vector4(0, 0, 0, 0) } }; const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, side: THREE.DoubleSide, vertexShader: VS, fragmentShader: FS }); m.uniforms = { ...U, ...q.u }; q.mesh = new THREE.Mesh(w.geo[1], m); q.mesh.renderOrder = 2; q.g.add(q.mesh);
   q.su = { uS: { value: new Float32Array(NS * 4) }, uR: { value: new Float32Array(NS * 4) }, uC: { value: new THREE.Vector4(1, 0, 99, 1) }, uQ: { value: new THREE.Vector4() }, uP: { value: new THREE.Vector4() }, uFt: { value: new THREE.Vector4() }, uIn: q.u.uIn }; const s = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, vertexShader: SV, fragmentShader: SF }); s.uniforms = { ...U, ...q.su }; q.sh = new THREE.Mesh(q.P.quad, s); q.sh.frustumCulled = false; q.sh.renderOrder = 4; q.g.add(q.sh);
 }
 function cast(me, o, segs, top, feet) {
