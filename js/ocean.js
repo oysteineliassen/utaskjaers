@@ -57,8 +57,8 @@ void main(){
   vec3 teal=mix(vec3(.010,.105,.088),vec3(.008,.070,.072),uDet);teal=mix(teal,vec3(.030,.052,.026),uFV*.8);
   vec3 body=deep*E*1.35+teal*(crest*crest*(.35+1.7*back)*(1.-nv*.5))*(uSunCol*.115*vis+uSH[0]*.30);
   // sea bed through clear shallow water
-  float k=1.-exp(-depth*.05); vec3 tint=exp(-depth*(1.+.7/max(nv,.25))*mix(vec3(.42,.095,.13),vec3(.55,.17,.19),uDet));
-  vec3 bedc=mix(1.,.55,uDet)*mix(vec3(.17,.165,.12),vec3(.07,.075,.035),sat(texture(tFoam,vW.xz*.03).b*1.8-.5)); float ca=texture(tFoam,vP*.09+S*.15+uTime*.02).r*texture(tFoam,vP*.12-S*.15-uTime*.017).r;
+  float far=smoothstep(140.,460.,dist),dep=far>0.?mix(depth,1.6*pow(depth,1.6),far*insW(vW.xz)):depth; vec3 tint=exp(-dep*(1.+.7/max(nv,.25))*mix(vec3(.42,.095,.13),vec3(.55,.17,.19),uDet));
+  vec3 bedc=mix(1.,.55,uDet)*mix(vec3(.17,.165,.12),vec3(.07,.075,.035),mix(sat(texture(tFoam,vW.xz*.03).b*1.8-.5),.42,far*.92)); float ca=texture(tFoam,vP*.09+S*.15+uTime*.02).r*texture(tFoam,vP*.12-S*.15-uTime*.017).r;
   body=mix(body,bedc*.3183*(uSH[0]*2.8+uSunCol*max(uSunDir.y,.08)*vis*(1.2+ca*4.)),dot(tint,vec3(.2,.5,.3))*step(-20.,bed)*vec3(1.)*tint/max(max(tint.r,tint.g),tint.b));
   // sun
   vec3 H=normalize(V+uSunDir); float nh=max(dot(n,H),0.); float al=clamp(sqrt(var*1.35+.00035),.018,.6);

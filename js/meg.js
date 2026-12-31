@@ -62,6 +62,7 @@ export class Forer {
   tick(dt) {
     const { G } = this, c = G.craft(), S = G.S, k = c?.p.kind, e = G.e(), O = G.out(), mine = G.mine; if (!c || !G.people()) return; const cam = e.cam.position, D = hyp(cam.x - c.x, cam.y - c.y, cam.z - c.z), enkel = (o, f) => { if (o) o.visible = f; };
     if (k !== 'ski' && !S.cam && !c.down) { if (this.m) this.m.g.visible = false; return; } const m = this.meg; if (!m.ready) return; if (!m.mesh) m.make(); if (dt > .1) dt = .1;
+    if (k === 'fot') { if (c.gl?.luft) c.gl.H.figur(this, m, dt, D); else m.g.visible = false; return; }
     if (k === 'bat') { this.ror(m, O.bat, G.rig(), c, dt, D); return; }
     if (k === 'bil') { if (c.p.ter) this.ror(m, O.bil, G.rig(), c, dt, D); else m.g.visible = false; return; }
     if (k === 'fly') { const o = mine.man; enkel(mine.pilot, false); enkel(mine.sele, true); mine.legs.visible = false; mine.run.forEach(q => q.visible = false); this.into(o); m.wear('fly', ''); const gr = c.mode === 'bakke', H = this.hands(G.rig(), m.g), st = c.steer || 0, a = (c.step0 || 0) * 2.1, A = Math.min(1, (c.run || 0) / 3); const F = {}, ft = {}, sw = Math.sin(S.clock * 1.1) * .02; [['R', 1, 0], ['L', -1, Math.PI]].forEach(([s, q, p]) => { if (gr) { const u = Math.sin(a + p) * A; F[s] = [q * .11, -.932 + Math.max(0, Math.cos(a + p)) * .20 * A, .02 - u * .42 + (1 - A) * q * .06]; ft[s] = ax(1, 0, 0, -.5 * Math.max(0, -u) * A); } else { F[s] = [q * .13 + st * .05, -.43 + sw * q, -.80 + sw]; ft[s] = ax(1, 0, 0, .55); } });
