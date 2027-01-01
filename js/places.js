@@ -106,6 +106,7 @@ export const VENN = [
   { n: 'Vennesla kulturhus', s: 'Bibliotek, kafé og scene under trespanter', x: -2232, z: -20045, r: 48 },
   { n: 'Fru Moseid', s: 'Kafé og bakeri i Meierigården. Gå inn og kjøp deg en bolle', x: -2236, z: -20148, r: 17 },
   { n: 'Eurofis', s: 'Alt du ikke visste at du manglet', x: -2311, z: -20158, r: 19 },
+  { n: 'Atrium', s: 'Tolv butikker, en takhage og én kø', x: -2286, z: -20111, r: 46 },
   { n: 'Vennesla stasjon', s: 'På Sørlandsbanen', x: -1935, z: -19672, r: 75 },
   { n: 'Venneslabrua', s: 'Bruvegen over Otra', x: -2320, z: -19822, r: 85 },
   { n: 'Kaninøya', s: 'Holmen midt i elva', x: -2290, z: -19790, r: 40 },

@@ -5,12 +5,20 @@ export const GLSL = /* glsl */`
 const float BF=${F.toFixed(2)};
 float opn(vec3 p,vec3 n,vec3 c,vec3 wn,float A){vec3 d=c-p;float l2=dot(d,d);d/=sqrt(l2);return A*max(dot(n,d)*.86+.14,0.)*max(-dot(wn,d),0.)/(l2+A*.45);}
 float lmp(vec3 p,vec3 n,vec3 c,float s){vec3 d=c-p;float l2=dot(d,d);return s*max(dot(n,d)/sqrt(l2)*.75+.25,0.)/(l2+.35);}
+float gZone=2.; // which kind of place inside Atrium: 0 the walk, 1 the food hall, 2 a shop, 3 somewhere to sit
 float inbox(vec2 a,vec2 lo,vec2 hi,float s){vec2 q=smoothstep(lo-s,lo+s,a)*smoothstep(hi+s,hi-s,a);return q.x*q.y;}
 // the shop and the lighthouse: steady light from above, the same to the eye whatever the weather
 vec3 room(vec3 a,vec3 p,vec3 n,vec3 V,float r){
   vec2 d=p.xz-uRc.xy,l=vec2(d.x*uRc.z-d.y*uRc.w,d.x*uRc.w+d.y*uRc.z);float y=p.y-uRy;vec3 R=reflect(-V,n);float F=.04+.96*pow(1.-max(dot(n,V),0.),5.),g=clamp(1.-r*1.2,0.,1.);
   if(uRoom<1.5){float k=abs(fract((l.x+6.6)/3.2+.5)-.5)*3.2;float E=.50+.42*max(n.y,0.)+.16*max(-n.y,0.);E*=.70+.30*smoothstep(0.,1.5,y);E+=.34*exp(-k*k*1.1)*(n.y*.5+.5);vec3 c=a*E*vec3(1.,.985,.95)*uIx*.98;
    if(R.y>.05&&g>.02){vec2 rl=vec2(R.x*uRc.z-R.z*uRc.w,R.x*uRc.w+R.z*uRc.z),h=l+rl*(3.2-y)/R.y;float s=.10+r*.55,q=abs(fract((h.x+6.6)/3.2+.5)-.5)*3.2;c+=uIx*F*g*(.35+2.6*smoothstep(s+.09,.02,q));}return c;}
+  // the ground floor of Atrium: each place has its own rows of lamps, and the floors are polished. uRt.x: how high the ceilings are lifted at the top of the ramp
+  if(uRoom>7.5){vec3 q=vec3(l.x,y,l.y),N=vec3(n.x*uRc.z-n.z*uRc.w,n.y,n.x*uRc.w+n.z*uRc.z),skl=uSH[0]*6.6+uSunCol*.05,RL=vec3(R.x*uRc.z-R.z*uRc.w,R.y,R.x*uRc.w+R.z*uRc.z);float day=0.;
+   for(int i=0;i<3;i++){vec3 d=(i==0?vec3(0.,1.3,-2.9):i==1?vec3(25.6,2.,-25.6):vec3(32.1,1.3,44.5))-q;float d2=dot(d,d);day+=(max(dot(N,d)/sqrt(d2+.01),0.)*.65+.15)/(1.+d2/9.);}
+   if(gZone>.5&&gZone<1.5){float k=abs(fract(q.z/2.4+.5)-.5)*2.4;vec3 W=vec3(1.,.985,.95);float E=.46+.36*max(N.y,0.)+.12*max(-N.y,0.)+.10*abs(N.z);E*=.72+.28*smoothstep(0.,1.4,y);E+=.13*exp(-k*k*1.6)*(N.y*.5+.5);vec3 c=a*(E*W*uIx+skl*day*.5);if(R.y>.05&&g>.02){vec2 h=q.xz+RL.xz*(3.5-y)/RL.y;float s=.10+r*.6,e=abs(fract(h.y/2.4+.5)-.5)*2.4;c+=uIx*F*g*(.30+1.0*smoothstep(s+.30,.0,e));}return c;}
+   vec2 gs=gZone<.5?vec2(3.,2.8):gZone<2.5?vec2(2.4,2.4):vec2(3.,2.6);float hh=gZone<.5?3.25+uRt.x*smoothstep(-17.,-23.,q.z):gZone<2.5?2.95:2.7,st=gZone<.5?.62:gZone<2.5?.66:.80,am=gZone<.5?.30:gZone<2.5?.40:.25;vec3 W=gZone<.5?vec3(1.,.935,.83):gZone<2.5?vec3(1.,.955,.89):vec3(1.,.79,.53);
+   vec2 g0=floor(q.xz/gs);float lam=0.;for(int i=0;i<4;i++){vec2 k=(g0+vec2(float(i&1),float(i>>1)))*gs;lam+=lmp(q+N*.04,N,vec3(k.x,hh,k.y),1.);}
+   vec3 c=a*(skl*day*.8+W*(lam*st+am*(1.+.45*max(N.y,0.)))*uIx);if(g>.02){c+=W*uIx*F*g*(st*.22+am*.3);if(R.y>.08){vec2 h=q.xz+RL.xz*(hh-y)/RL.y,e=(fract(h/gs+.5)-.5)*gs;float s=.07+r*.9;c+=W*uIx*F*g*1.15*exp(-dot(e,e)/(s*s*1.7+.010));}}return c;}
   // rooms on board the ferry, in her own axes (bow toward -z). uRw: half width out to the side windows, where the front windows stand, their lower and upper edge.
   // uRt: ceiling height, strength of the lamps, what is left between them, colour (0 warm, 1 red for the night on the bridge, 2 dance floor)
   if(uRoom>6.5){y-=dot(l,uRs);l+=y*uRs;vec3 q=vec3(l.x,y,l.y),N=vec3(n.x*uRc.z-n.z*uRc.w,n.y,n.x*uRc.w+n.z*uRc.z),skl=uSH[0]*6.6+uSunCol*.05;float hw=uRw.w-uRw.z,day=0.;
