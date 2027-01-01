@@ -5,13 +5,14 @@ import { rbox } from './rigs.js';
 import { carGeo, PAINT } from './car.js';
 import { seeded } from './paulen.js';
 import { Body, CARB, dent } from './crash.js';
+import { parker } from './atriumute.js';
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, GAL = [.56, .57, .58];
 export class Roads {
   constructor(e, D, im, group) {
     this.e = e; this.D = D; this.map = im;
     this.N = D.n.map(p => ({ x: p[0], z: p[1], e: [] })); const rc = D.r;
     this.E = D.e.map(([a, b, w, one, gr, q], i) => { let X = 0, Z = 0; const p = []; for (let k = 0; k < q.length; k += 2) { X += q[k]; Z += q[k + 1]; p.push([X / 10, Z / 10]); } const L = [0]; for (let k = 1; k < p.length; k++) L.push(L[k - 1] + Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1])); const E = { i, a, b, w: w / 10, one, gr, p, s: L, L: L[L.length - 1], bb: [Math.min(...p.map(r => r[0])), Math.min(...p.map(r => r[1])), Math.max(...p.map(r => r[0])), Math.max(...p.map(r => r[1]))] }; this.N[a].e.push(E); if (b !== a) this.N[b].e.push(E); return E; });
-    this.rc = rc; this.cells = new Map(); D.p.forEach(p => { const k = Math.floor(p[0] / 40) * 4096 + Math.floor(p[1] / 40); let a = this.cells.get(k); if (!a) this.cells.set(k, a = []); a.push(p); });
+    this.rc = rc; this.cells = new Map(); parker(D.p).forEach(p => { const k = Math.floor(p[0] / 40) * 4096 + Math.floor(p[1] / 40); let a = this.cells.get(k); if (!a) this.cells.set(k, a = []); a.push(p); });
     const hi = e.q.level ? 1 : 0, g = new THREE.Group(); this.group = g; group.add(g); this.R = [85, 170, 260][e.q.level]; const cap = [40, 90, 150][e.q.level];
     this.lo = PAINT.map((c, i) => carGeo(c, false, false, i % 3)); this.Rn = [26, 45, 70][e.q.level]; this.pk = PAINT.map((c, i) => { const b = this.lo[i].build([[0, 0, 0, 0]]), q = Geo.inst(b, Array.from({ length: cap }, () => [0, -99, 0, 0])); q.instanceCount = 0; q.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); const o = new THREE.Mesh(q, e.objects.mat); o.renderOrder = 2; o.frustumCulled = false; g.add(o); return o; }); this.kinds = this.lo.map(b => b.build([[0, 0, 0, 0]])); this.lo = null; this.cap = cap; this.ph = []; this.nh = PAINT.map(() => 0); for (let k = 0; k < 3; k++) e.fine.get('type' + k, () => carGeo([.4, .2, .6], true, false, k));
     this.plan(); this.cars = []; this.t = -9; this.nT = [8, 13, 18][e.q.level]; this.nB = [13, 20, 28][e.q.level]; this.posts = D.l.map((l, i) => ({ x: l[0], z: l[1], r: .10, brk: 7.5, i, snap: (dx, dz, v) => this.fell(i, dx, dz, v) })); this.wrecks = []; this.falling = [];
