@@ -23,7 +23,7 @@ vec3 room(vec3 a,vec3 p,vec3 n,vec3 V,float r){
    return c;}
   // the library: a wall of glass toward the square, and light from covers between the ribs (uRw: middle and half width of the glass, where it stands, its height)
   if(uRoom>5.5){vec3 q=vec3(l.x,y,l.y),N=vec3(n.x*uRc.z-n.z*uRc.w,n.y,n.x*uRc.w+n.z*uRc.z),skl=uSH[0]*6.6+uSunCol*.05;vec3 d3=vec3(clamp(q.x,uRw.x-uRw.y,uRw.x+uRw.y)-q.x,clamp(y,.6,uRw.w)-y,uRw.z-q.z);float d2=dot(d3,d3);d3/=sqrt(d2+1e-4);float day=(max(dot(N,d3),0.)*.62+.20)/(1.+d2/34.)*.55;
-   float hi=smoothstep(0.,4.5,y),E=(.30+.30*max(N.y,0.)+.20*max(-N.y,0.)+.13*(1.-abs(N.y)))*mix(1.,.86,hi);vec3 W=vec3(1.,.90,.74);vec3 c=a*(skl*day*.85+W*E*uIx*1.02);vec3 R2=vec3(R.x*uRc.z-R.z*uRc.w,R.y,R.x*uRc.w+R.z*uRc.z);
+   float hi=smoothstep(0.,4.5,y),E=(.30+.30*max(N.y,0.)+.20*max(-N.y,0.)+.13*(1.-abs(N.y)))*mix(1.,.86,hi);vec3 W=vec3(1.,.935,.83);vec3 c=a*(skl*day*.85+W*E*uIx*1.02);vec3 R2=vec3(R.x*uRc.z-R.z*uRc.w,R.y,R.x*uRc.w+R.z*uRc.z);
    if(g>.02&&R2.z<-.03){vec3 h=q+R2*(uRw.z-q.z)/R2.z;float s=.05+r*1.4;c+=sky(normalize(vec3(R.x,max(R.y,.06),R.z)),3.)*F*g*.55*inbox(h.xy,vec2(uRw.x-uRw.y,.05),vec2(uRw.x+uRw.y,uRw.w),s);}
    if(g>.02&&R.y>.1)c+=W*uIx*F*g*.42;return c;}
   // the bunker and the gun shield: no daylight, only lamps in the ceiling in even rows (uRw: distance between, where they start. uRt: height, strength, what is left between them)
