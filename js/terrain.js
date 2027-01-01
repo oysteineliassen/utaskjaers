@@ -18,15 +18,15 @@ void main(){
   // hide the coarse level under the finer one
   vec2 f=abs(w-uFine.xy); if(uFine.z>0.&&max(f.x,f.y)<uFine.z-s*.6)q.y-=2.5+s*.8;
   float far=length(w-uCam.xz); q.y+=uDet*m.r*smoothstep(uTF*.62,uTF*.98,far)*(4.5+5.*(textureLod(tRockN,cu/47.,2.).b-.4)); q.y-=far*far*3.2e-7;
-  vW=q;vR=q-uCam;gl_Position=projectionMatrix*viewMatrix*vec4(q,1.);
+  vW=q;vR=q-uCam;gl_Position=sted(q);
 }`;
 // heights handed over ready made (land.js): [height, height at the even neighbour, grain of the rock, forest far off]
 const VS1 = /* glsl */`precision highp float;
-uniform mat4 projectionMatrix,viewMatrix; uniform vec3 uCam; uniform float uTF,uDet,uHalf,uNr; uniform vec4 uOrg; uniform vec3 uFine; in vec2 position; in vec4 aY; out vec3 vW,vR;
+uniform mat4 projectionMatrix,viewMatrix; uniform vec3 cameraPosition; vec4 sted(vec3 w){return projectionMatrix*vec4(mat3(viewMatrix)*(w-cameraPosition),1.);} uniform vec3 uCam; uniform float uTF,uDet,uHalf,uNr; uniform vec4 uOrg; uniform vec3 uFine; in vec2 position; in vec4 aY; out vec3 vW,vR;
 void main(){ float s=uOrg.z; vec2 w=uOrg.xy+position*s; vec2 d=abs(w-uCam.xz)/(uHalf*s); float a=clamp((max(d.x,d.y)-.70)/.20,0.,1.); w-=fract(position*.5)*2.*s*a;
   vec3 q=vec3(w.x,mix(aY.x+aY.z*(1.-uNr*.92*smoothstep(48.,9.,length(w-uCam.xz))),aY.y,a),w.y);
   vec2 f=abs(w-uFine.xy); if(uFine.z>0.&&max(f.x,f.y)<uFine.z-s*.6)q.y-=2.5+s*.8;
-  float far=length(w-uCam.xz); q.y+=uDet*aY.w*smoothstep(uTF*.62,uTF*.98,far); q.y-=far*far*3.2e-7; vW=q; vR=q-uCam; gl_Position=projectionMatrix*viewMatrix*vec4(q,1.); }`;
+  float far=length(w-uCam.xz); q.y+=uDet*aY.w*smoothstep(uTF*.62,uTF*.98,far); q.y-=far*far*3.2e-7; vW=q; vR=q-uCam; gl_Position=sted(q); }`;
 const FS = COMMON + DET + /* glsl */`
 in vec3 vW,vR; out vec4 o; uniform sampler2D tRock,tHeath; uniform float uQ,uClip;
 float swA(vec2 p){return uAmp*.42;}

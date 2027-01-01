@@ -10,7 +10,7 @@ void main(){
   if(f1>0.)o+=(arr(tD1,p/LL.y,6.,64.,log2(max(sp/.242,1.))).xyz*2.-1.)*uDs1*min(A*1.2,1.)*f1;
   {vec3 sg;o+=swell(p,A,sg);o.y+=wake(p,sg)*(uWl.w>0.&&uWl.w<1.?1.:min(1.,A*2.4));} if(!(dot(o,o)<1e4))o=vec3(0.);
   float far=length(p-uCam.xz); vec3 w=vec3(p.x+o.x,o.y-far*far*3.2e-7,p.y+o.z);
-  vP=p;vW=w;vA=A;gl_Position=projectionMatrix*viewMatrix*vec4(w,1.);
+  vP=p;vW=w;vA=A;gl_Position=sted(w);
 }`;
 const FS = COMMON + WAVE_GLSL + /* glsl */`
 in vec2 vP; in vec3 vW; in float vA; out vec4 o;
@@ -93,7 +93,7 @@ void main(){ vec3 V=uCam-vW; float dist=length(V); V/=dist; if(uUw.x>.5){o=vec4(
 // 3: and not even waves lifted by pictures, only a few long swells worked out on the spot
 const VS3 = VPRE + /* glsl */`
 in vec3 position; uniform vec2 uYaw; uniform float uWide; out vec2 vP; out vec3 vW; out float vA;
-void main(){ float r=position.x; vec2 d=position.yz; if(uWide>1.){float a=atan(d.x,-d.y)*uWide;d=vec2(sin(a),-cos(a));} d=vec2(d.x*uYaw.x-d.y*uYaw.y,d.x*uYaw.y+d.y*uYaw.x); vec2 p=uCam.xz+d*r; float y=(sin(p.x*.21+uTime*1.1)+sin(p.y*.17-uTime*.9+p.x*.05))*.05*smoothstep(200.,40.,r),f=length(p-uCam.xz); vP=p;vA=.35;vW=vec3(p.x,y-f*f*3.2e-7,p.y);gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`;
+void main(){ float r=position.x; vec2 d=position.yz; if(uWide>1.){float a=atan(d.x,-d.y)*uWide;d=vec2(sin(a),-cos(a));} d=vec2(d.x*uYaw.x-d.y*uYaw.y,d.x*uYaw.y+d.y*uYaw.x); vec2 p=uCam.xz+d*r; float y=(sin(p.x*.21+uTime*1.1)+sin(p.y*.17-uTime*.9+p.x*.05))*.05*smoothstep(200.,40.,r),f=length(p-uCam.xz); vP=p;vA=.35;vW=vec3(p.x,y-f*f*3.2e-7,p.y);gl_Position=sted(vW); }`;
 export class Ocean {
   setMode(m) { if (m === this.mode) return; this.mode = m; this.mat.vertexShader = m > 2 ? VS3 : VS; this.mat.fragmentShader = m > 1 ? FS2 : m ? LEAN(FS) : FS; this.mat.needsUpdate = true; }
   constructor(waves, q) {

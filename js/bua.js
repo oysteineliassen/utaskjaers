@@ -137,7 +137,7 @@ export function build() {
   return { ex, g, far, gl, solid, floors, doors, deckP };
 }
 /* ---- glass you can see through ---- */
-const GV = VPRE + `in vec3 position,normal;out vec3 vW,vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vN=mat3(modelMatrix)*normal;vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
+const GV = VPRE + `in vec3 position,normal;out vec3 vW,vN;void main(){vec4 w=modelMatrix*vec4(position,1.);vN=mat3(modelMatrix)*normal;vW=w.xyz;gl_Position=sted(w.xyz);}`;
 const GF = COMMON + `in vec3 vW,vN;out vec4 o;void main(){vec3 V=normalize(uCam-vW),n=normalize(vN);if(dot(n,V)<0.)n=-n;float F=.05+.95*pow(1.-max(dot(n,V),0.),5.);vec3 R=reflect(-V,n);R.y=abs(R.y)+.02;vec3 c=sky(normalize(R),1.5);float al=clamp(F+.03,0.,1.);o=vec4(min(c,vec3(30.))*F/al,al);}`;
 export class Bua {
   constructor(e, D) {

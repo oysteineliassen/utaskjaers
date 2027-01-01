@@ -8,7 +8,7 @@ import { kildenForm } from './kilden.js';
 const VS = VPRE + /* glsl */`
 in vec3 position,normal; in vec4 color; in vec3 uvm; in vec4 iP; in vec4 iS; out vec3 vW,vN,vC; out vec3 vU; out float vI;
 void main(){float c=cos(iP.w),s=sin(iP.w);mat3 R=mat3(c,0.,-s,0.,1.,0.,s,0.,c);vec3 p=R*(position*iS.x)+iP.xyz;if(iS.w>.5){float t=uTime*1.15+iP.x*.7+iP.z*.31;p.y+=(sin(t)*.045+sin(t*1.7+2.)*.03);p+=R*vec3(-position.y,position.x,0.)*(sin(t*.8+1.)*.030+iS.w-1.);}vec4 w=modelMatrix*vec4(p,1.);vN=normalize(mat3(modelMatrix)*(R*normal));
- float far=length(w.xz-uCam.xz);w.y-=far*far*3.2e-7;vW=w.xyz;vC=color.rgb*mix(vec3(1.),vec3(iS.y),step(color.a*255.,.5)+step(abs(color.a*255.-1.),.5));vU=vec3(uvm.xy,color.a*255.);vI=iS.z+uvm.z;gl_Position=projectionMatrix*viewMatrix*w;}`;
+ float far=length(w.xz-uCam.xz);w.y-=far*far*3.2e-7;vW=w.xyz;vC=color.rgb*mix(vec3(1.),vec3(iS.y),step(color.a*255.,.5)+step(abs(color.a*255.-1.),.5));vU=vec3(uvm.xy,color.a*255.);vI=iS.z+uvm.z;gl_Position=sted(w.xyz);}`;
 const FS = COMMON + INDOOR + /* glsl */`
 in vec3 vW,vN,vC; in vec3 vU; in float vI; out vec4 o; uniform float uClip; uniform sampler2D tFoam,tRock,tRockN;
 void main(){
@@ -175,7 +175,7 @@ export function trees(data, tC, tN, a2c, lim, o = {}) {
 in vec3 position; in vec4 iP; in float iK; uniform float uFar,uNaer; uniform sampler2D tBr; uniform vec4 uBr; out vec3 vW,vR,vF; out vec2 vU; out float vS; flat out float vL,vB,vBr;
 void main(){vBr=0.;if(uBr.w>.5){vec2 q=(iP.xz-uBr.xy)/uBr.z+.5;if(q.x>0.&&q.y>0.&&q.x<1.&&q.y<1.)vBr=textureLod(tBr,q,0.).r;}vL=step(4.5,iK)*step(iK,6.5);vec3 d=iP.xyz-uCam;float L=length(d.xz);vec3 f=vec3(-d.x,0.,-d.z)/max(L,.01),r=vec3(f.z,0.,-f.x);float h=hash(iP.xz);float fl=h>.5?1.:-1.;if(iK>2.5&&iK<3.5)fl=dot(r,vec3(.8,0,-.6))>0.?1.:-1.;
  float s=iP.w*step(L,uFar);vB=smoothstep(uNaer-5.,uNaer,L);/*naer*/s*=step(.001,vB);/*slutt*/float el=atan(max(uCam.y-iP.y-iP.w*.5,0.)/max(L,1.))*.8;vec3 up=vec3(0,1,0)*cos(el)-f*sin(el);vec3 p=iP.xyz-vec3(0.,.06*iP.w,0.)+r*position.x*s+up*position.y*s;float sw=sin(uTime*1.7+h*20.+iP.x*.05)*.5+sin(uTime*3.1+h*9.)*.3;p+=r*sw*.022*s*position.y*position.y*(.35+uAmp*.7);p.y-=L*L*3.2e-7;
- vW=p;vR=r*fl;vF=f;vS=h;vec2 c=vec2(position.x*fl+.5,position.y);vU=(vec2(mod(iK,4.),1.-floor(iK/4.+.01))+clamp(c,.004,.996))/vec2(4.,2.);gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`, fragmentShader: COMMON + /* glsl */`
+ vW=p;vR=r*fl;vF=f;vS=h;vec2 c=vec2(position.x*fl+.5,position.y);vU=(vec2(mod(iK,4.),1.-floor(iK/4.+.01))+clamp(c,.004,.996))/vec2(4.,2.);gl_Position=sted(p);}`, fragmentShader: COMMON + /* glsl */`
 in vec3 vW,vR,vF; in vec2 vU; in float vS; flat in float vL,vB,vBr; out vec4 o; uniform sampler2D tC,tN; uniform float uClip;
 void main(){if(vB<1.&&hash(floor(gl_FragCoord.xy)+.5)>=vB)discard;vec4 t=texture(tN,vU);float lod=log2(max(length(fwidth(vU*vec2(2048.,1024.))),1.));float a=t.g*(1.+lod*.28)*(1.-uSnow*vL*.20)*(1.-.40*vBr);${a2c ? 'a=(a-.42)/max(fwidth(a),.001)+.5;if(a<.02)discard;' : 'if(a<.42||vW.y<uClip)discard;'}
  vec3 V=uCam-vW;float dist=length(V);V/=dist;vec3 k=pow(texture(tC,vU,-.4).rgb,vec3(2.2))*(.44+.30*vS)*mix(1.,1.65,uDet);vec2 q=t.rb*2.-1.;if(uSnow>.01){float up=smoothstep(.12,.80,q.y+step(vU.y,.5)*step(vU.x,.25)*(.10+2.2*dot(k,vec3(1.)))+(t.g-.6)*.5+.10*sin(vU.x*310.)*sin(vU.y*270.));k=mix(k,snc(vW.xz)*mix(.62,.95,up),uSnow*mix(up*.78,.72,vL));}vec3 n=normalize(vR*q.x+vec3(0,1,0)*(q.y+.12)+vF*sqrt(max(.05,1.-dot(q,q))));

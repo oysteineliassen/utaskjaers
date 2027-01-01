@@ -11,7 +11,7 @@ void main(){ // position: root x, height, root z, how far it leans out. side: ac
  vec3 q=vec3(r.x+o.x+b.x,t*h*(1.-.22*position.w*t),r.y+o.y+b.y);q.xz=vec2(q.x*C+q.z*S,q.z*C-q.x*S);vec3 p=iP.xyz+q;
  float w=(.35+uAmp*.75)*(sin(uTime*1.9+iP.x*.35+iP.z*.21+side.z)*.5+sin(uTime*3.7+iP.x*1.1+side.z*2.)*.2+.35);p.xz+=vec2(.92,-.38)*w*t*t*h*.42;
  vec2 d=p.xz-uMe.xy;float m=length(d),f=smoothstep(uMe.z,uMe.z*.35,m)*step(abs(iP.y-uMe.w),1.6);p.xz+=d/max(m,.05)*f*t*h*.9;p.y-=f*t*h*.62;
- vW=p;vec2 z=vec2(-side.y,side.x);z=vec2(z.x*C+z.y*S,z.y*C-z.x*S);vN=normalize(vec3(0.,1.,0.)+vec3(z.x,0.,z.y)*16.);vC=vec4(t,iS.yz,side.z);vP=iP.xz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);if(k<.01)gl_Position=vec4(2.,2.,2.,1.);}`;
+ vW=p;vec2 z=vec2(-side.y,side.x);z=vec2(z.x*C+z.y*S,z.y*C-z.x*S);vN=normalize(vec3(0.,1.,0.)+vec3(z.x,0.,z.y)*16.);vC=vec4(t,iS.yz,side.z);vP=iP.xz;gl_Position=sted(p);if(k<.01)gl_Position=vec4(2.,2.,2.,1.);}`;
 const FS = COMMON + /* glsl */`
 in vec3 vW,vN; in vec4 vC; in vec2 vP; out vec4 o; uniform sampler2D tRockN,tHeath;
 void main(){vec3 V=uCam-vW;float d=length(V);V/=d;float t=sat(vC.x),gg=texture(tHeath,vP.yx/5.3).g,big=texture(tRockN,vP/173.).b,big2=texture(tRockN,vP/83.+.4).b;

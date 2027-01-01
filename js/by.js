@@ -5,7 +5,7 @@ import { VPRE, COMMON, U } from './glsl.js';
 const K = 1 / 80;
 const VS = VPRE + /* glsl */`
 in vec4 aP; in vec4 aN; in vec4 aU; in vec4 aA; in vec4 aB; out vec3 vW; out vec2 vU; flat out vec3 vN,vC; flat out vec4 vL,vB; flat out float vS;
-void main(){ vec3 p=(modelMatrix*vec4(aP.xyz*.0125,1.)).xyz; float far=length(p.xz-uCam.xz); p.y-=far*far*3.2e-7; vW=p; vN=normalize(aN.xyz); vU=vec2(aU.x*.01,aU.y*.01-20.); vL=vec4(aU.z*.01,aU.w*.01,aB.x*255.,aB.z*25.5); vC=aA.rgb; vS=aA.a*255.; vB=vec4(aB.y*255.,aP.w,aB.w*255.,0.); gl_Position=projectionMatrix*viewMatrix*vec4(p,1.); }`;
+void main(){ vec3 p=(modelMatrix*vec4(aP.xyz*.0125,1.)).xyz; float far=length(p.xz-uCam.xz); p.y-=far*far*3.2e-7; vW=p; vN=normalize(aN.xyz); vU=vec2(aU.x*.01,aU.y*.01-20.); vL=vec4(aU.z*.01,aU.w*.01,aB.x*255.,aB.z*25.5); vC=aA.rgb; vS=aA.a*255.; vB=vec4(aB.y*255.,aP.w,aB.w*255.,0.); gl_Position=sted(p); }`;
 const FS = COMMON + /* glsl */`
 in vec3 vW; in vec2 vU; flat in vec3 vN,vC; flat in vec4 vL,vB; flat in float vS; out vec4 o; uniform float uClip; uniform sampler2D tFoam,tRock,tSk;
 float h1(float x){return fract(sin(x*12.9898+4.1414)*43758.5453);}

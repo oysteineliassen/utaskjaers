@@ -18,7 +18,7 @@ const ID = [0, 0, 0, 1], raw = (s, T) => { const b = atob(s), u = new Uint8Array
 /* ---- shaders ---- */
 const VS = VPRE + `in vec4 position,normal,wi,ww,ms,mb;in vec2 uv;uniform vec4 uB[${NB * 3}];uniform vec2 uF;out vec3 vW,vN;out vec2 vU;out float vA,vY;flat out int vP;
 void main(){vec3 p=position.xyz/16000.+(ms.xyz*uF.x+mb.xyz*uF.y)*.025,n=normal.xyz;ivec4 j=ivec4(wi+.5)*3;vec4 a=uB[j.x]*ww.x+uB[j.y]*ww.y+uB[j.z]*ww.z+uB[j.w]*ww.w,b=uB[j.x+1]*ww.x+uB[j.y+1]*ww.y+uB[j.z+1]*ww.z+uB[j.w+1]*ww.w,c=uB[j.x+2]*ww.x+uB[j.y+2]*ww.y+uB[j.z+2]*ww.z+uB[j.w+2]*ww.w;
- vec4 q=vec4(p,1.);vec4 w=modelMatrix*vec4(dot(a,q),dot(b,q),dot(c,q),1.);vN=mat3(modelMatrix)*vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n));vY=w.y;float far=length(w.xz-uCam.xz);w.y-=far*far*3.2e-7;vW=w.xyz;vU=uv;vA=normal.w;vP=int(position.w+.5);gl_Position=projectionMatrix*viewMatrix*w;}`;
+ vec4 q=vec4(p,1.);vec4 w=modelMatrix*vec4(dot(a,q),dot(b,q),dot(c,q),1.);vN=mat3(modelMatrix)*vec3(dot(a.xyz,n),dot(b.xyz,n),dot(c.xyz,n));vY=w.y;float far=length(w.xz-uCam.xz);w.y-=far*far*3.2e-7;vW=w.xyz;vU=uv;vA=normal.w;vP=int(position.w+.5);gl_Position=sted(w.xyz);}`;
 const FS = COMMON + INDOOR + `in vec3 vW,vN;in vec2 vU;in float vA,vY;flat in int vP;out vec4 o;uniform sampler2D tMap,tNor;uniform float uIn,uNm;uniform vec4 uMal;
 void main(){vec4 t=texture(tMap,vU);bool hair=vP==2,lash=vP==5;if((hair||lash)&&t.a<(hair?.42:.38))discard;vec3 V=uCam-vW;float d=length(V);V/=d;vec3 g=normalize(vN),n=g;bool bk=!gl_FrontFacing&&dot(n,V)<0.;if(bk)n=-n;
  vec3 a=pow(t.rgb,vec3(2.2));float ao=mix(vP==0?.46:.30,1.,vA),r=.62;
@@ -34,7 +34,7 @@ void main(){vec4 t=texture(tMap,vU);bool hair=vP==2,lash=vP==5;if((hair||lash)&&
  else c=shade(a,n,V,r,0.,ao,vis*sh);
  c*=1.-.88*uTy.w*smoothstep(26.,12.,d);c+=a*.3183*beam(vW,n);o=vec4(min(haze(c,-V,d),60.),1.);}`;
 // soft shadow from the body, worked out from its limbs as capsules on the ground
-const NS = 11, SV = VPRE + `in vec3 position;out vec3 vW;out vec2 vL;uniform vec4 uQ,uP;void main(){vec2 l=mix(uQ.xy,uQ.zw,position.xy);vL=l;vec4 w=modelMatrix*vec4(l.x,0.,l.y,1.);w.y=uP.x+uP.y*(w.x-modelMatrix[3].x)+uP.z*(w.z-modelMatrix[3].z)+.012;float far=length(w.xz-uCam.xz);w.y-=far*far*3.2e-7;vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}`;
+const NS = 11, SV = VPRE + `in vec3 position;out vec3 vW;out vec2 vL;uniform vec4 uQ,uP;void main(){vec2 l=mix(uQ.xy,uQ.zw,position.xy);vL=l;vec4 w=modelMatrix*vec4(l.x,0.,l.y,1.);w.y=uP.x+uP.y*(w.x-modelMatrix[3].x)+uP.z*(w.z-modelMatrix[3].z)+.012;float far=length(w.xz-uCam.xz);w.y-=far*far*3.2e-7;vW=w.xyz;gl_Position=sted(w.xyz);}`;
 const SF = COMMON + `in vec3 vW;in vec2 vL;out vec4 o;uniform vec4 uS[${NS}],uR[${NS}],uC;uniform vec4 uFt;uniform float uIn;
 void main(){float k=1.,c=1.;for(int i=0;i<${NS};i++){vec2 a=uS[i].xy,b=uS[i].zw-a,p=vL-a;float t=clamp(dot(p,b)/max(dot(b,b),1e-6),0.,1.);float d=length(p-b*t),r=mix(uR[i].x,uR[i].y,t),s=.012+mix(uR[i].z,uR[i].w,t)*.085;k*=1.-smoothstep(r+s,r-s,d)*clamp(r/s*1.6,0.,1.);}
  for(int i=0;i<2;i++){vec2 q=vL-(i==0?uFt.xy:uFt.zw);c*=1.-.62*exp(-dot(q,q)*52.);}

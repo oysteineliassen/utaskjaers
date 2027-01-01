@@ -102,4 +102,6 @@ export function mat(vs, fs, uniforms = {}, opt = {}) {
   const m = new THREE.RawShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: 'uniform mat4 projectionMatrix,viewMatrix,modelMatrix;\n' + vs, fragmentShader: fs, ...opt });
   m.vertexShader = vs; m.uniforms = { ...U, ...uniforms }; return m;
 }
-export const VPRE = COMMON + /* glsl */`uniform mat4 projectionMatrix,viewMatrix,modelMatrix;\n`;
+export const VPRE = COMMON + /* glsl */`uniform mat4 projectionMatrix,viewMatrix,modelMatrix;uniform vec3 cameraPosition;
+/* from a place on the map to the picture. Measured from the eye first: Vennesla lies 20 km from the origin, and there a phone rounds off so much that two surfaces a centimetre apart swap places from one picture to the next */
+vec4 sted(vec3 w){return projectionMatrix*vec4(mat3(viewMatrix)*(w-cameraPosition),1.);}\n`;

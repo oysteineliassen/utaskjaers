@@ -29,7 +29,7 @@ void main(){ // position = corner x, height step, corner z, part (0 long wall, 1
   else if(k==2){float ov=iC.z>1.5?.1:.42;p=vec3(position.x*(w+ov*.8),0.,0.);if(position.y<.5){p.z=position.z*(d+ov);p.y=h-ov*sl+.15;}else if(position.y<1.5){p.y=h+rh+.15;}else{p.z=position.z*(d+ov);p.y=h-ov*sl-.06;}n=normalize(vec3(0,1.,position.z*sl));u=vec2(p.x,position.y<.5?0.:length(vec2(d+ov,rh)));}
   else{p=vec3(w*.36+position.x*.38,h+rh*.5+position.y*(rh*.5+.9),position.z*.34)*step(iC.z,.5);n=vec3(0,0,1);u=vec2(0.);}
   float c=cos(iP.w),s=sin(iP.w);mat3 R=mat3(c,0.,-s,0.,1.,0.,s,0.,c);vec3 q=R*p+iP.xyz;float far=length(q.xz-uCam.xz);q.y-=far*far*3.2e-7;
-  vW=q;vN=R*n;vT=R*(k==1?vec3(0,0,-position.x):vec3(k==0?position.z:1.,0,0));vU=vec3(u,float(k));vK=vec4(h,rh,iC.z,iC.w);vL=vec2(L,iD.y);vC=k==2?uRoof[int(iC.y+.5)]:k==3?vec3(.55,.30,.24):uWall[int(iC.x+.5)];gl_Position=iD.x<.01?vec4(2.,2.,2.,1.):projectionMatrix*viewMatrix*vec4(q,1.);
+  vW=q;vN=R*n;vT=R*(k==1?vec3(0,0,-position.x):vec3(k==0?position.z:1.,0,0));vU=vec3(u,float(k));vK=vec4(h,rh,iC.z,iC.w);vL=vec2(L,iD.y);vC=k==2?uRoof[int(iC.y+.5)]:k==3?vec3(.55,.30,.24):uWall[int(iC.x+.5)];gl_Position=iD.x<.01?vec4(2.,2.,2.,1.):sted(q);
 }`;
 const FS = COMMON + /* glsl */`
 in vec3 vW,vN,vC,vT; in vec3 vU; flat in vec4 vK; flat in vec2 vL; out vec4 o; uniform float uClip;
