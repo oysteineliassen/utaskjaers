@@ -12,7 +12,8 @@ import { butikker, inn3, folk3 } from './butikker.js';
 import { atrium, innA, folkA } from './atrium.js';
 import { innO } from './avokado.js';
 import { innE } from './ekstrem.js';
-const inn = [...inn0, ...inn1, ...inn2, ...inn3, ...innA, ...innO, ...innE];
+import { kebab, innK, folkK } from './kebab.js';
+const inn = [...inn0, ...inn1, ...inn2, ...inn3, ...innA, ...innO, ...innE, ...innK];
 const I = 40, clamp = (x, a, b) => x < a ? a : x > b ? b : x, hyp = Math.hypot, hash = n => { const v = Math.sin(n * 63.7 + 9.1) * 43758.5453; return v - Math.floor(v); };
 const TILE = I + 31, PLAIN = I, GLOSS = I + 9, STEEL = I + 7, LAMP = I + 6, CLOTH = I + 30, WOOD = I + 28;
 /* ---- the shop, in its own axes: u to the right seen from outside, v out through the door ---- */
@@ -56,7 +57,7 @@ function tower(Y) {
 }
 export const place = (u, v) => { const p = L2(u, 0, v); return [p[0], p[2]]; };
 export class Rom {
-  constructor(G) { this.G = G; this.k = null; this.agn = G.store.get('agn', 0); this.K = { ...rooms(this), ...fort(this, () => G.kanon()), ...kul(this), ...butikker(this), ...atrium(this) }; }
+  constructor(G) { this.G = G; this.k = null; this.agn = G.store.get('agn', 0); this.K = { ...rooms(this), ...fort(this, () => G.kanon()), ...kul(this), ...butikker(this), ...atrium(this), ...kebab(this) }; }
   get e() { return this.G.e(); }
   set(k) { const e = this.e; this.k = k; const pl = this.K[k]?.plan; if (k === 'kul') HUS(); else if (pl) U.uHus.value.set(...pl); else U.uHus.value.set(0, 0, 0, 0); U.uKas.value.set(...(this.K[k]?.kas || [0, 0, 0, 0])); if (this.K[k]) this.K[k].sp = null; e.room = k ? this.def(k) : null; const inn = k && e.room.inn; U.uRoom.value = !inn ? 0 : k === 'butikk' ? 1 : 2; if (inn && e.room.u) { const u = e.room.u; U.uRoom.value = u.room; U.uRc.value.set(u.c[0], u.c[1], Math.cos(u.c[2]), Math.sin(u.c[2])); U.uRy.value = u.y; U.uRo.value = u.open; U.uRw.value.set(...u.win); U.uRt.value.set(...u.t); U.uCut.value.z = 0; if (e.room.grav) U.uCut.value.set(0, 0, -1, e.room.grav); /* the ground behind the front is left out */ } else if (inn) { const q = k === 'butikk' ? SHOP : ANSTEN; U.uRc.value.set(q.x, q.z, Math.cos(q.ry), Math.sin(q.ry)); U.uRy.value = e.room.y; U.uCut.value.set(q.x, q.z, k === 'butikk' ? 34 : 3.2, e.room.y - 3); } else U.uCut.value.z = 0; if (this.m) for (const q in this.m) this.m[q].visible = inn && q === k; if (this.clerk) this.clerk.visible = k === 'butikk'; }
   def(k) {
@@ -79,5 +80,5 @@ export class Rom {
     const dx0 = c.x - ANSTEN.x, dz0 = c.z - ANSTEN.z, [dx, dz] = Tl(dx0, dz0); if (this.k === 'fyr') { const [fx, fz] = Tl(...c.dir()), L = [['Gå ut', 0, -1.45, () => this.go(null, ...this.door())], ['Opp til lykta', 0, 1.0, () => this.go('galleri', ...T2(0, 1.35), Math.PI * 1.25)], ['Skriv i gjesteboka', -1.15, .05, () => { const n = this.G.store.get('gjestebok', 0) + 1; this.G.store.set('gjestebok', n); this.G.toast(n === 1 ? 'Første gang du skriver deg inn her' : `Besøk nummer ${n}`, 'good', 2600); }]]; let b = null; for (const q of L) { const ax = q[1] - dx, az = q[2] - dz, l = hyp(ax, az), k = (ax * fx + az * fz) / (l || 1); if (l < 1.35 && k > .2 && (!b || k > b[1])) b = [q, k]; } return b ? { t: b[0][0], f: b[0][3] } : null; }
     return dz > .5 ? { t: 'Ned i fyret', f: () => this.go('fyr', ...T2(0, .5), Math.PI / 4) } : null;
   }
-  tick(dt = 1 / 60) { if (this.k === 'kul' || this.kul) folk(this, dt); if (this.K[this.k]?.disk || this.b3) folk3(this, dt); if (this.k === 'atrium' || this.at) folkA(this, dt); if (this.k === 'butikk' && this.cq) { const g = this.clerk, c = this.G.e().cam.position; this.cq.P.tick(dt, { mode: 'staa', dist: hyp(c.x - g.position.x, c.z - g.position.z), look: [c.x, c.y - .05, c.z], near: 1, smile: this.cq.P.talk > 0 ? .8 : .4, plane: null }); } if (this.k === 'butikk' && !this.clerk && this.G.liv().ready) { const q = this.cq = { seed: 77, ind: 1, who: 'butikk' }; this.G.liv().figure(q); this.clerk = q.g; const p = L2(8.35, 0, 15.5); q.g.position.set(p[0], FL, p[2]); q.g.rotation.y = -(SHOP.ry * -1 - Math.PI / 2); } }
+  tick(dt = 1 / 60) { if (this.k === 'kul' || this.kul) folk(this, dt); if (this.K[this.k]?.disk || this.b3) folk3(this, dt); if (this.k === 'atrium' || this.at) folkA(this, dt); if (this.k === 'kebab' || this.kb) folkK(this, dt); if (this.k === 'butikk' && this.cq) { const g = this.clerk, c = this.G.e().cam.position; this.cq.P.tick(dt, { mode: 'staa', dist: hyp(c.x - g.position.x, c.z - g.position.z), look: [c.x, c.y - .05, c.z], near: 1, smile: this.cq.P.talk > 0 ? .8 : .4, plane: null }); } if (this.k === 'butikk' && !this.clerk && this.G.liv().ready) { const q = this.cq = { seed: 77, ind: 1, who: 'butikk' }; this.G.liv().figure(q); this.clerk = q.g; const p = L2(8.35, 0, 15.5); q.g.position.set(p[0], FL, p[2]); q.g.rotation.y = -(SHOP.ry * -1 - Math.PI / 2); } }
 }
