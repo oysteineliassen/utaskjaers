@@ -2,7 +2,7 @@
 // and the garden on top of the shops, between the three white blocks. Same axes as in atrium.js. The garden's layout is made up.
 import { Geo } from './objects.js';
 import { EKSBIL } from './eksplan.js';
-import { HUSBIL } from './husplan.js';
+import { HUSBIL, SLBIL, GJBIL } from './husplan.js';
 import { AT, FL, mot, sk, flate, plante, hash, dim } from './atrium.js';
 import { kap, rundt, stol, midt, inn as paa } from './butikker.js';
 import { benk, bot } from './sentrum.js';
@@ -100,4 +100,4 @@ export const kolA = () => { KOL.length = 0; YTTER.forEach((a, i) => stopp(a, YTT
 export const lysA = [[-2.4, -3, 14.2, 1.3], [-2.4, -9, 14.2, 1.0], [-3.4, -17, 15.0, 1.2], [-3.6, -23.5, 15.0, 1.1], [26.6, -27.6, 14.1, 1.2], [37.2, 36.5, 14.4, 1.3], [36.2, 43.4, 14.4, 1.2], [40.2, 20.4, 15.0, .9], ...STOLPE.map(([u, v]) => [u, v, TAK + 3.1, 1.2]), [-6.6, 25, 18.2, .8]].map(([u, v, y, k]) => { const p = AT.W(u, v); return [p[0], y, p[1], k, [1, .82, .56], .35]; });
 /* ---- the cars on the parking are ordinary parked cars, so that they can be borrowed. And none of them in the pedestrian street ---- */
 const LEDIG = [[-2430, -20763, 6], [-2252.5, -20356.5, 5], [-2098, -19880, 9], [-2258.8, -20167.5, 4]], BILER = [[-41.75, -5.9, 0, 0], [-36.75, -5.7, 1, 1], [-31.75, -6.0, 3, 0], [-29.25, -5.8, 2, 1], [-24.25, -5.8, 5, 1], [-41.75, -16.8, 6, 0], [-39.25, -17.0, 4, 1], [-34.25, -17.0, 2, 1], [-29.25, -16.8, 0, 0], [-26.75, -21.9, 4, 0], [-21.75, -21.8, 3, 1], [-36.75, -21.9, 7, 1], [-19.25, -16.9, 1, 0]];
-export const parker = p => p.some(q => q[1] < -19000) ? [...p.filter(q => !LEDIG.some(([x, z, r]) => hyp(q[0] - x, q[1] - z) < r)), ...BILER.map(([u, v, k, s]) => [...AT.W(u, v), -AT.ry - s * PI, k]), [...AT.W(-4.2, -21.85), -AT.ry + PI / 2, 7], ...EKSBIL, ...HUSBIL] : p;
+export const parker = p => p.some(q => q[1] < -19000) ? [...p.filter(q => !LEDIG.some(([x, z, r]) => hyp(q[0] - x, q[1] - z) < r)), ...BILER.map(([u, v, k, s]) => [...AT.W(u, v), -AT.ry - s * PI, k]), [...AT.W(-4.2, -21.85), -AT.ry + PI / 2, 7], ...EKSBIL, ...HUSBIL, ...SLBIL, ...GJBIL] : p;
