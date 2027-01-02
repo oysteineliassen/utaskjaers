@@ -10,7 +10,8 @@ import { rom as fort, inn as inn1 } from './movik.js';
 import { rom as kul, inn as inn2, folk, HUS } from './kultur.js';
 import { butikker, inn3, folk3 } from './butikker.js';
 import { atrium, innA, folkA } from './atrium.js';
-const inn = [...inn0, ...inn1, ...inn2, ...inn3, ...innA];
+import { innO } from './avokado.js';
+const inn = [...inn0, ...inn1, ...inn2, ...inn3, ...innA, ...innO];
 const I = 40, clamp = (x, a, b) => x < a ? a : x > b ? b : x, hyp = Math.hypot, hash = n => { const v = Math.sin(n * 63.7 + 9.1) * 43758.5453; return v - Math.floor(v); };
 const TILE = I + 31, PLAIN = I, GLOSS = I + 9, STEEL = I + 7, LAMP = I + 6, CLOTH = I + 30, WOOD = I + 28;
 /* ---- the shop, in its own axes: u to the right seen from outside, v out through the door ---- */
