@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { Geo } from './objects.js';
 import { Bridge } from './bridge.js';
 const CONC = [.56, .55, .52], CONC2 = [.46, .455, .435], ASPH = [.30, .30, .305], GALV = [.50, .51, .52];
-class Bru extends Bridge {
+export class Bru extends Bridge {
   constructor(e, B, group) { super(e, B, group); this.feet = this.pier; const P = this.P, m = P[P.length >> 1]; this.mid = [m.x, m.z]; }
   build() {
     const g = new Geo(), f = new Geo(), P = this.P, n = P.length, W = this.w / 2, V = (p, u, y) => [p.x - p.tz * u, y, p.z + p.tx * u], gnd = p => this.e.hAt(p.x, p.z), gang = this.w < 4, D = gang ? .42 : this.w > 16 ? 1.7 : .95, K = gang ? .12 : this.w > 20 ? 1.6 : .5, top = gang ? [.40, .34, .27] : ASPH; this.pier = [];
@@ -16,7 +16,7 @@ class Bru extends Bridge {
   }
 }
 export class Bruer {
-  constructor(e, main, L, group) { this.main = main; this.L = L.map(b => new Bru(e, b, group)); this.all = [main, ...this.L]; }
+  constructor(e, main, L, group, egne = {}) { this.main = main; this.L = L.map(b => new (egne[b.n] || Bru)(e, b, group)); this.all = [main, ...this.L]; }
   get P() { return this.main.P; } get det() { return this.main.det; } get mesh() { return this.main.mesh; } get w() { return this.main.w; }
   deck(x, z, pad) { for (const b of this.all) { const d = b.deck(x, z, pad); if (d !== null) { this.u = b.u; return d; } } return null; }
   rails(x, z, y, out) { for (const b of this.all) b.rails(x, z, y, out); return out; }

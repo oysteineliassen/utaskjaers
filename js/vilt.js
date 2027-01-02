@@ -44,7 +44,7 @@ const HIM = ['nord', 'nordøst', 'øst', 'sørøst', 'sør', 'sørvest', 'vest',
 export class Vilt {
   constructor(G) { this.G = G; this.A = []; this.D = []; this.next = 6; this.t = 0; this.ord = null; this.hint = 0; this.v0 = v0(); }
   // is this among houses? A shed or a lone cabin in the woods does not count, the line of fire is looked at when you shoot
-  tett(x, z, R = 62) { const E = this.G.e(), S = new Set(); for (const a of [-40, 0, 40]) for (const b of [-40, 0, 40]) for (const h of E.stream.boxes(x + a, z + b)) S.add(h); let n = 0; for (const h of S) { const d = hyp(h[0] - x, h[1] - z), A = h[2] * h[3]; if (d > R || A < 18) continue; if (A > 45 && d < 24) return true; n += A > 45 ? 1 : .5; } return n >= 2.5; }
+  tett(x, z, R = 62) { if (hyp(x + 2230, z + 19960) < 330) return true; const E = this.G.e(), S = new Set(); for (const a of [-40, 0, 40]) for (const b of [-40, 0, 40]) for (const h of E.stream.boxes(x + a, z + b)) S.add(h); let n = 0; for (const h of S) { const d = hyp(h[0] - x, h[1] - z), A = h[2] * h[3]; if (d > R || A < 18) continue; if (A > 45 && d < 24) return true; n += A > 45 ? 1 : .5; } return n >= 2.5; }
   // inside the map with m metres to spare? You cannot follow an animal past the edge, so they keep away from it
   inne(x, z, m) { const L = this.G.e().worlds.paulen.lim; return x > L[0] + m && x < L[2] - m && z > L[1] + m && z < L[3] - m; }
   // forest here, away from houses, water and roads?
